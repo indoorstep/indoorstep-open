@@ -1,0 +1,17 @@
+CC0 1.0 Universal (Public Domain Dedication) — IndoorStep Specification & Test Vectors
+
+The IndoorStep Technical Specification (spec/INDOORSTEP-SPEC-1.0.html),
+the official conformance test suite (spec/test-vectors.json), and the
+IndoorStep format grammar, math definitions, and GF(32) checksum definition
+are dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Anyone may implement IndoorStep encoders, decoders, hardware chips, GIS
+plugins, signage, or commercial services in any programming language
+without royalties, API keys, or licensing restrictions.
+
+Note on City Registry Attribution:
+Derived city names and coordinates in spec/registry-v1.0.json and
+indoorstep-cities*.js incorporate data from GeoNames (https://www.geonames.org)
+licensed under Creative Commons Attribution 4.0 International (CC-BY 4.0).
+Please retain GeoNames attribution when redistributing the city packs.

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndoorStep Technical Specification v1.0.0 (Frozen Public Standard · CC0-1.0)</title>
+<link rel="icon" type="image/svg+xml" href="../web/assets/favicon.svg">
+<style>
+:root{
+  --ink:#10151C; --ink-2:#28323F; --muted:#5D6875; --paper:#FBFAF7; --card:#FFFFFF;
+  --line:#E3DDD3; --line-2:#EFECE5; --teal:#0E7C7B; --teal-soft:#E5F2F1;
+  --ok:#1D7A44; --ok-soft:#E3F3E9; --gold:#9C7010; --bright-gold:#F5C518;
+  --mono:ui-monospace,SFMono-Regular,Menlo,'Atkinson Hyperlegible Mono',Consolas,Menlo,'DejaVu Sans Mono',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:0 28px}
+header{background:#10151C;color:#fff;padding:44px 0 38px;border-bottom:3px solid var(--bright-gold)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--bright-gold);font-weight:750}
+header h1{margin:8px 0 10px;font-size:clamp(26px,4vw,40px);letter-spacing:-.03em}
+header p{margin:0;color:#C2CCD6;max-width:74ch}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.nav a{color:#D5DCE4;border:1px solid #334050;padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:650;text-decoration:none}
+.nav a:hover{border-color:var(--bright-gold);color:#fff}
+section{padding:38px 0;border-bottom:1px solid var(--line)}
+h2{margin:0 0 12px;font-size:23px;letter-spacing:-.02em}
+h3{margin:20px 0 8px;font-size:17px}
+code{font-family:var(--mono);font-size:12.6px;background:#F2EFE9;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
+pre{background:#121922;color:#E3ECF5;padding:15px 18px;border-radius:11px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.55;border:1px solid #293545}
+table{width:100%;border-collapse:collapse;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13.8px}
+th,td{padding:10px 13px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:top}
+th{background:#F7F4EE;font-family:var(--mono);font-size:10.8px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.callout{border-left:3.5px solid var(--teal);background:var(--teal-soft);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0;color:#0A4746}
+footer{background:#10151C;color:#9BA7B4;padding:28px 0;font-size:13px}
+footer a{color:var(--bright-gold);text-decoration:none}
+</style>
+
+<script>(function(){try{var p=localStorage.getItem("indoorstep_theme")||"auto";var d=(p==="dark")||(p==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+<link rel="stylesheet" href="../web/theme.css">
+<script src="../web/theme.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">indoorstep.org &middot; Frozen Open Technical Specification &middot; CC0-1.0 Public Domain</div>
+    <h1>IndoorStep Code Specification v1.0.0 (Engine v2.4.2)</h1>
+    <p>Normative mathematical definition of the fixed 15-character human-readable <strong>IndoorStep Code</strong> location standard, latitude-coupled WGS84 projection, Power-of-2 Constant Meridian grid, GF(32) Crockford Base-32 checksum, optional checked 3D floors, and prefix-delta city pack encoding.</p>
+    <div class="nav">
+      <a href="../web/index.html">Live Interactive App</a>
+      <a href="../examples/integrations-guide.html">Integration Playbook</a>
+      <a href="test-vectors.json">test-vectors.json</a>
+      <a href="registry-v1.0.sha256">Registry SHA-256</a>
+      <a href="openapi.yaml">OpenAPI 3.1</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>1. Code Grammar &amp; Precision Tiers (Universal Fixed 15 Characters)</h2>
+    <p>Every 2D IndoorStep Code consists of <strong>exactly 15 alphanumeric characters</strong> grouped for human readability as <code>AAAAA-NDDD-EDDD-PC</code> (or visual display <code>AAAAA &middot; NDDD &middot; EDDD &middot; P&middot;C</code>):</p>
+    <table>
+      <thead><tr><th>Positions</th><th>Field</th><th>Alphabet &amp; Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>1..5</code></td><td><strong>Anchor</strong></td><td>City: <code>[A-Z]{2}[A-Z2-7]{3}</code><br>Grid: <code>[01][0-9A-HJKMNP-TV-Z]{4}</code></td><td>Either a 5-char frozen City/Metro alias (zero <code>0/1</code> in pos 1) or a zero-database Power-of-2 Global Grid tile index (<code>0..1,626,047</code>).</td></tr>
+        <tr><td><code>6..9</code></td><td><strong>North/South Offset</strong></td><td><code>[NS]</code> + <code>000..999</code> (or <code>DDX</code>)</td><td>10-meter units North or South of anchor center (<code>0..9,990 m</code>). <code>X</code> in pos 9 denotes a 100 m Privacy Block.</td></tr>
+        <tr><td><code>10..13</code></td><td><strong>East/West Offset</strong></td><td><code>[EW]</code> + <code>000..999</code> (or <code>DDX</code>)</td><td>10-meter units East or West of anchor center (<code>0..9,990 m</code>), computed at the exact decoded latitude <code>latCell</code>.</td></tr>
+        <tr><td><code>14</code></td><td><strong>Sub-Spot Keypad <code>P</code></strong></td><td><code>1..9</code> (3.33 m) or <code>0</code> (10 m / 100 m)</td><td>Visual 3&times;3 telephone keypad inside the 10 m block (<code>1=NW, 2=N, 3=NE, 4=W, 5=Center, 6=E, 7=SW, 8=S, 9=SE</code>). <code>0</code> selects the whole 10 m or 100 m block.</td></tr>
+        <tr><td><code>15</code></td><td><strong>Check Char <code>C</code></strong></td><td>Crockford Base-32 (<code>0-9A-HJKMNP-TV-Z</code>)</td><td>GF(32) polynomial checksum over positions <code>1..14</code>. <strong>Never emits <code>I, L, O, U</code></strong>. Detects 100% of single-char typos and 100% of adjacent swaps.</td></tr>
+        <tr><td><em>Optional</em></td><td><strong>6-Way 3D Vertical Suffix &amp; Sign</strong></td><td><code>-U0</code>, <code>-U3</code>, <code>-D2.5:C42</code>, <code>:GATE2</code>, <code>-U38M</code>, <code>-2580M</code><br>Checked: <code>-U3::N</code>, <code>-D2.5:C42::W</code></td><td>Completes the 6-way compass (<code>N/S &middot; E/W &middot; U/D</code>) with <strong>0 slashes</strong>: <code>-U</code> Up, <code>-D</code> Down, <code>.5</code> half-decks, <code>M</code> meters, optional colon label <code>:&lt;SIGN&gt;</code> (1&ndash;12 chars; works outdoors without fake <code>U0</code>). Appending <code>::K</code> adds a GF(32) check char over <code>core14 + level + sign</code> so <code>code === urlCode</code> while staying immune to WhatsApp/Markdown <code>*bold*</code> stripping. Forgivingly normalizes human floor inputs (<code>-F</code>/<code>-B</code>/<code>-G0</code>).</td></tr>
+      </tbody>
+    </table>
+    <h3>1.1 10-Character Local Mode (Inside Any 20 &times; 20 km City Anchor)</h3>
+    <p>Because each Layer-1 Metro covers <strong>400 km&sup2;</strong> (<code>&plusmn;9.98 km</code> around downtown &mdash; encompassing 95%+ of world cities completely, plus all of Paris, Manhattan, Central London, central Tokyo, and central Sydney), users within the same city may omit the 5-character anchor prefix and share the <strong>10-character Local Code</strong> <code>NDDD-EDDD-PC</code> (e.g. <code>N055-W398-82</code> in <code>FRPAR</code>). Forgiving parsers also accept zero-trimmed local speech/text such as <code>N55 W398 8&middot;2</code> (6&ndash;9 characters near city center). Crucially, check character <code>C</code> remains mathematically computed over the full 14-character core <em>including</em> the omitted 5-char city prefix: decoding a local code under the wrong city anchor fails GF(32) validation <strong>31/32 times (96.9%)</strong>, enabling 100% offline local anchor resolution via <code>findMatchingAnchorsForLocal()</code>.</p>
+
+    <h3>1.2 Complete Delimiters, Multi-Stop Routing &amp; Format Versioning</h3>
+    <p>IndoorStep v1.0 freezes a clean, slash-free single-pin grammar so 100% of pins stay inside ISO 18004 QR Alphanumeric Mode, never need URL escaping, and reserve <code>/</code> strictly for ordered multi-stop journeys:</p>
+    <table>
+      <thead><tr><th>Category</th><th>Delimiter / Token</th><th>Canonical Example</th><th>Role &amp; Parser Rules</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Core &amp; 3D Axis</strong></td><td><code>-</code> (hyphen)</td><td><code>FRPAR-N055-W398-82-U4</code><br><code>GBLON-N398-E843-30-D2.5</code></td><td>Unifies all 3 spatial axes (<code>Anchor-NS-EW-PC-Level</code>) with 0 slashes. Parsers forgivingly accept space, <code>&middot;</code>, <code>_</code>, human floor habits (<code>-F3</code>, <code>-B2</code>, <code>-G0</code>), or zero-stripped shorthand (<code>gboxfN12E21q</code> when GF(32) uniquely verifies it).</td></tr>
+        <tr><td><strong>Short Label / Sign</strong></td><td><code>:</code> (colon)</td><td><code>PIN-D2.5:C42</code><br><code>PIN:GATE2</code></td><td>Optional 1&ndash;12 char label (<code>[A-Z0-9-]</code>, e.g. <code>:PARK</code>, <code>:GATE2</code>, <code>:DOCK</code>, <code>:C42</code>). Works directly on outdoor 2D pins with no fake <code>U0</code>, never auto-linkifies as a domain in chat apps, and stays 100% ISO QR Alphanumeric.</td></tr>
+        <tr><td><strong>Checked 3D Guard</strong></td><td><code>::</code> (double colon)</td><td><code>PIN-U3::N</code><br><code>PIN-D2.5:C42::W</code></td><td>Optional GF(32) check character over <code>core14 + floor + sign</code>. Immune to WhatsApp/Discord/Markdown <code>*bold*</code> mangling and shell globs, 100% ISO QR Alphanumeric, and <code>code === urlCode</code> (zero percent-encoding).</td></tr>
+        <tr><td><strong>Multi-Stop Route</strong></td><td><code>/</code> (URL)<br><code>-&gt;</code> (text)</td><td><code>indoorstep.org/X1:PARKING/X2:ENTRANCE/X3-U1:FLAT2</code><br><code>X1:PARKING -&gt; X2:ENTRANCE -&gt; X3-U1:FLAT2</code></td><td><strong>One unified chronological route model (Step 1 &rarr; Step 2 &rarr; &hellip; &rarr; Final, max 50 stops)</strong> covering Park &amp; Walk, Delivery Gate-to-Door, and Hospital Fingerposts &mdash; 100% QR Alphanumeric with zero query params. Routes from the user&rsquo;s <strong>live GPS</strong> to Step 1 by default (<code>originMode: &quot;gps&quot;</code>), or anchors at Step 1 automatically when fixed-plaque <code>?p=1</code> or optional <code>?d=</code> wall facing is present (<code>originMode: &quot;step1&quot;</code>). <strong>All-Same-Anchor Rule:</strong> emitters compress stops 2..N to 10-char Local Mode <em>only</em> when all stops share one anchor; cross-city routes emit full 15-char codes on every stop, and decoders accept both full expanded repeats and valid same-anchor local stops while rejecting ambiguous bare local stops when 2+ anchors appear in a route. Also accepts natural chronological English (<code>from X1 to X2 to X3</code>) and multi-line pasted blocks.</td></tr>
+        <tr><td><strong>Plaque &amp; Label Flags</strong></td><td><code>?p=1</code> &middot; <code>?a=1</code> &middot; <code>?m=1</code></td><td><code>?p=1</code> <em>(fixed wall)</em><br><code>?p=1&amp;a=1</code> <em>(step-free)</em><br><code>?m=1</code> <em>(parcel box)</em></td><td><code>?p=1</code> marks a fixed physical wall plaque (anchors &ldquo;You Are Here&rdquo; with <strong>zero compass facing required</strong>); <code>?a=1</code> attests confirmed public step-free access at that plaque/Hub; <code>?m=1</code> marks a movable parcel shipping label so scanning a box in a van never overwrites the courier&rsquo;s real GPS/anchor location.</td></tr>
+        <tr><td><strong>Multi-Target Hub</strong></td><td><code>?hub=</code></td><td><code>indoorstep.org/&lt;HERE&gt;?hub=T1,T2&amp;p=1</code></td><td>Lists up to 10 selectable destination codes on a single physical lobby/junction plaque (<code>buildHubUrl</code> / <code>parseHub</code>), allowing visitors to anchor &ldquo;You Are Here&rdquo; and choose their destination offline.</td></tr>
+        <tr><td><strong>Plaque Note</strong></td><td><code>?n=</code> (aliases: <code>note=</code>, <code>label=</code>)</td><td><code>?n=Ring+Bell+2</code></td><td>Optional non-canonical human note (max 40 chars; spaces as <code>+</code> or <code>%20</code>). Never alters <code>canonicalCode</code>. Anti-phishing filter MUST block URLs, domains, emails (<code>@</code>), and 6+ digit phone numbers.</td></tr>
+        <tr><td><strong>Wall Facing</strong></td><td><code>?d=</code> (aliases: <code>dir=</code>, <code>face=</code>, <code>facing=</code>)</td><td><code>?d=S</code> or <code>?d=180</code></td><td>Strictly optional outward-facing compass direction of a fixed wall plaque (<code>N/NE/E/SE/S/SW/W/NW</code> or <code>0..359</code>&deg;), enabling compass-free <em>Turn Left/Right</em> on Scan #1 in steel-rebar basements.</td></tr>
+        <tr><td><strong>Format Versioning</strong></td><td>unprefixed v1<br><code>/v1/</code> &middot; <code>/v2/</code>+</td><td><code>indoorstep.org/X1/X2</code> <em>(default v1)</em><br><code>indoorstep.org/v1/X1/X2</code> <em>(alias)</em></td><td>Canonical v1 URLs omit <code>/v1/</code> to keep printed QR codes compact; <code>/v1/</code> is accepted transparently everywhere; <code>/v2/</code>, <code>/v3/</code>+ are reserved so v1 clients report <code>unsupportedVersion</code> with a clean upgrade prompt.</td></tr>
+      </tbody>
+    </table>
+<pre>// Complete Frozen Grammar Summary (v1.0 URL &amp; Text Form)
+PIN      = ANCHOR "-" NS "-" EW "-" P C [ "-" VERT ] [ ":" SIGN ] [ "::" CHK3D ]
+ROUTE    = PIN ( " -> " LEG )+                                // Chronological text: Step 1 -> Step 2 -> Final
+URL      = "https://indoorstep.org/" [ "v1/" ] ( PIN | PIN ( "/" LEG )+ ) [ "?" PARAM ( "&amp;" PARAM )* ]
+FUTURE   = "https://indoorstep.org/v" [2-9][0-9]* "/" ...           // Reserved: v1 clients emit unsupportedVersion
+PARAM    = "n=" NOTE40 | "d=" DIR8_OR_DEG | "p=1" | "a=1" | "m=1" | "hub=" PIN ("," PIN)* | "v=" KID "." SIG</pre>
+  </section>
+
+  <section>
+    <h2>2. Exact Latitude-Coupled WGS84 Ellipsoid Math</h2>
+    <p>To eliminate high-latitude corner skew (0.0 m error at 60&deg;N, 75&deg;N, and poles), IndoorStep decodes the latitude strip center <code>latCell</code> <strong>first</strong>, then computes longitude meters-per-degree at <code>latCell</code>:</p>
+<pre>CELL_M       = 10.0 / 3.0
+mPerDegLat(φ) = 111132.954 - 559.822 * cos(2φ) + 1.175 * cos(4φ)
+mPerDegLon(φ) = max(0.001, 111412.84 * cos(φ) - 93.5 * cos(3φ))   (φ in radians)
+
+// 1. Quantize N/S offset from anchor.lat
+dN   = (lat - anchor.lat) * mPerDegLat(anchor.lat)
+n10  = min(max10, floor(|dN| / 10.0))                 // max10 = 997 for Layer-1 Metros, 999 otherwise
+remN = max(0, |dN| - n10 * 10.0)
+row  = (dN >= 0) ? (2 - min(2, floor(remN / CELL_M))) : min(2, floor(remN / CELL_M))
+cellCenterDN = (dN >= 0) ? (n10*10 + (2-row+0.5)*CELL_M) : -(n10*10 + (row+0.5)*CELL_M)
+latCell = clamp(-89.995, 89.995, anchor.lat + cellCenterDN / mPerDegLat(anchor.lat))
+
+// 2. Quantize E/W offset at EXACT decoded latCell
+dE   = wrapDeltaLon(lon - anchor.lon) * mPerDegLon(latCell)
+e10  = min(max10, floor(|dE| / 10.0))
+remE = max(0, |dE| - e10 * 10.0)
+col  = (dE >= 0) ? min(2, floor(remE / CELL_M)) : (2 - min(2, floor(remE / CELL_M)))
+keypad = row * 3 + col + 1</pre>
+  </section>
+
+  <section>
+    <h2>3. Two-Layer Partition &amp; Power-of-2 Constant Meridian Grid</h2>
+    <ul>
+      <li><strong>Layer 1 (1,257 Frozen Downtown Metros):</strong> Non-overlapping <code>&plusmn;9,980.0 m</code> strict boxes (<code>|dN| &lt; 9980.0</code> and <code>|dE(latCell)| &lt; 9980.0</code>) centered on real historic landmarks (Notre Dame <code>FRPAR</code>, Tokyo Station <code>JPTYO</code>, Charing Cross <code>GBLON</code>, Times Square <code>USNYC</code>, Circular Quay <code>AUSYD</code>).</li>
+      <li><strong>Layer 2 (Power-of-2 Global Grid + 38,414 Named Tiles = 39,671 Canonical Places):</strong> <code>TILE_LAT_DEG = 0.178</code> (<code>1,012</code> latitude rows). Columns per row follow strict powers of 2: <code>2048</code> for <code>|lat| &lt; 60.5&deg;</code> (99.7% of humanity &rarr; <strong>0.00 m East-West cliff across North-South seams</strong>), <code>1024</code> for <code>&lt;76.0&deg;</code>, <code>512</code> for <code>&lt;83.2&deg;</code>, <code>256</code> for <code>&lt;86.7&deg;</code>, <code>128</code> for <code>&lt;88.5&deg;</code>, <code>64</code> at poles (total <code>1,626,048</code> tiles &lt; <code>2 &times; 32<sup>4</sup></code>). An optional non-canonical rural search pack adds <strong>+171,018</strong> exact-GPS towns &amp; villages (<code>210,689</code> searchable places total) for <code>&lt;0.05 ms</code> offline <code>nearestPlace()</code> reverse-geocoding without altering any canonical 15-char code.</li>
+      <li><strong>Universal Fixed-Point Boundary Guard:</strong> If an encoded 3.33 m cell's decoded center falls across a Layer-1 border or Layer-2 seam into a different anchor, the encoder evaluates both adjacent fixed-point cells and selects the closer valid fixed point — guaranteeing <strong>0 / 10,000 idempotency flips</strong> (<code>encode(decode(code)) == code</code>).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. GF(32) Checksum &amp; O(1) Offline Typo Recovery</h2>
+    <p>Multiplication occurs in the finite field <code>GF(2<sup>5</sup>)</code> modulo primitive polynomial <code>x<sup>5</sup> + x<sup>2</sup> + 1</code> (reduction mask <code>0x05</code>):</p>
+<pre>B32          = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"   // indices 0..31 (no I, L, O, U)
+CITY_SAFE    = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"   // indices 0..31 for pos 0..4 when pos 0 in A..Z
+GF32_WEIGHTS = [1, 2, 4, 8, 16, 5, 10, 20, 13, 26, 17, 7, 14, 28]
+
+checkIndex = XOR_{i=0..13} gf32Mul(symbolValue(core14[i]), GF32_WEIGHTS[i])
+checkChar  = B32[checkIndex]
+
+// O(1) Single-Character Recovery at any position i (0..13):
+neededVal  = gf32Mul(givenCheckVal XOR otherPositionsAcc, GF32_INV[GF32_WEIGHTS[i]])
+
+// Optional Checked 6-Way 3D Level + Sign (-U3::N, -D2.5:C42::W, :GATE2::K):
+acc = B32.indexOf(checkChar)
+payload = (level || "") + (spot ? ":" + spot : "")
+for i, ch in enumerate(payload):
+    v = B32.indexOf(ch) (or '+'->29, '-'->30, '.'->27, '/' or ':'->28, else charCode & 31)
+    acc ^= gf32Mul(v, GF32_WEIGHTS[(i + 5) % 14])
+floorCheckChar = B32[acc]</pre>
+  </section>
+
+  <section>
+    <h2>5. Compact Prefix-Delta City Pack Format (v2)</h2>
+    <p>City packs (`indoorstep-cities.js`, `indoorstep-cities-lite.js`, and `spec/registry-v1.0.json`) store Layer-1 Metros in <code>m</code> (`ID|lat|lon|name\n`) and Layer-2 tile aliases in <code>d</code>, sorted by ascending <code>tileIdx</code>:</p>
+<pre>&lt;base36_delta_tileIdx&gt;|&lt;3_char_suffix_if_same_country_else_5_char_alias&gt;|&lt;display_name&gt;
+// Example:
+7w|USSRN|Springfield, IL
+1a|SPA|Springfield, OH</pre>
+    <div class="callout">
+      <strong>Conformance Rule:</strong> Any implementation claiming IndoorStep v1.0 compliance MUST match all 19 vectors in <code>spec/test-vectors.json</code> bit-for-bit across <code>code_3m</code>, <code>code_10m</code>, <code>code_100m</code>, <code>grid_code</code>, and decoded coordinates within <code>10<sup>-6</sup></code> degrees.
+    </div>
+  </section>
+
+  <section>
+    <h2>6. Branded ECC-Q QR Codes, Optional Query Hints &amp; Fingerpost / Maze Extensions</h2>
+    <ul>
+      <li><strong>Branded ISO 18004 ECC-Q QR (V2&ndash;V9, 25% Damage Recovery):</strong> Share URLs use <code>https://indoorstep.org/&lt;CODE&gt;</code>, which serves the dedicated offline-capable Usage App (<code>app.html</code>) directly with HTTP 200 (zero redirect hop) and dynamic OpenGraph social cards. Plain uppercase codes stay in ISO Alphanumeric Mode (<strong>V3-Q 29&times;29</strong>, ~2.5 m scan). The official <strong>Option 1: The Footstep Pin</strong> center medallion clears &le;4.2% of modules, preserving &gt;20% physical scratch tolerance.</li>
+      <li><strong>Non-Canonical Plaque Notes (<code>?n=</code>, max 40 chars):</strong> Optional human descriptions live strictly in the query string (never changing <code>canonicalCode</code>). Compliant clients MUST enforce anti-phishing filtering blocking URLs (<code>http</code>, <code>www.</code>), web domains, emails (<code>@</code>), and phone numbers (6+ digits).</li>
+      <li><strong>Plaque Wall-Facing Hint (<code>?d=N|NE|E|SE|S|SW|W|NW</code>):</strong> Records which compass direction a fixed wall plaque faces outward, enabling instant compass-free <em>Turn Left / Right / Behind You</em> directions on Scan #1 even in steel-rebar basements.</li>
+      <li><strong>Unified Chronological Multi-Stop Routes (Park &amp; Walk, Delivery &amp; Fingerposts):</strong> Every multi-stop journey &mdash; whether 2-step Park &amp; Walk (<code>PARKING -&gt; DOOR</code>), 3-step campus navigation (<code>PARKING -&gt; ENTRANCE -&gt; FLAT2</code>), or a hospital wall fingerpost (<code>LOBBY -&gt; LIFT -&gt; WARD</code>) &mdash; uses ONE slash-separated chronological URL: <code>https://indoorstep.org/&lt;STEP1&gt;/&lt;STEP2&gt;[/&lt;FINAL&gt;][?n=&lt;LABEL&gt;&amp;d=&lt;DIR&gt;]</code> (0 internal slashes per pin, 100% QR Alphanumeric). Shared links default to <strong>live GPS origin</strong> (<code>originMode: &quot;gps&quot;</code>, routing to Step 1 first), while wall plaques with <code>?d=</code> (or live camera QR scans) automatically lock Step 1 as your standing point (<code>originMode: &quot;step1&quot;</code>). Same-anchor legs compress automatically to 10-char Local Mode while retaining full GF(32) verification against Step 1&rsquo;s anchor. Compliant v1 parsers also accept explicit <code>/v1/</code> aliases, reject <code>/v2/</code>+ with <code>unsupportedVersion</code>, and accept chronological English (<code>from X1 to X2 to X3</code>).</li>
+      <li><strong>Open 3D Venue Maze Graph (<code>indoorstep-venue-graph/1.0</code>) &amp; Two-Phase Mega-Campus Routing:</strong> Optional 3&ndash;20 KB JSON graph of IndoorStep 3D nodes &amp; typed edges (<code>corridor</code>, <code>lift</code>, <code>stairs</code>, <code>escalator</code>, <code>ramp</code>) powering offline 3-tier routing (<code>computeOptimalAreaRoute</code>): Tier 1 Two-Phase Macro+Micro routing (Outdoor GPS &rarr; Nearest Accessible Building Entrance &rarr; Indoor Building A* when &gt;120 m outdoors), Tier 2 Zero-Graph Smart Connector Routing (auto-picking closest entrance + public lift/ramp from Area Directory metadata), and Tier 3 Direct 3D Vector fallback.</li>
+      <li><strong>3-State Step-Free Accessibility &amp; Outage Failover (<code>classifyAccessibility</code>):</strong> Structured spot <code>accessibility</code> metadata (<code>stepFree</code>, <code>kind</code>, <code>publicAccess</code>, <code>autoDoor</code>, <code>maxSlopePct &le; 8.3%</code>, <code>status</code>) evaluated deny-list-first (blocking <code>STAFF-LIFT</code>, <code>DOCK-RAMP</code>, <code>LIFT-OUT</code>, <code>FREIGHT</code>, <code>STAIR</code>, <code>ESCALATOR</code>) into 3 explicit certainty states (<code>verified_step_free</code>, <code>inferred_step_free</code>, <code>unknown</code> / <code>blocked</code>), surfacing runner-up backup lifts and 1-tap <code>avoidNodes</code>/<code>avoidCodes</code> broken-lift rerouting across JS, Python, and Go.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">IndoorStep Technical Specification v1.0.0 &middot; Dedicated to the Public Domain (CC0-1.0) &middot; <a href="../web/index.html">Open Web App</a> &middot; <a href="../examples/integrations-guide.html">Integration Playbook</a></div>
+</footer>
+</body>
+</html>

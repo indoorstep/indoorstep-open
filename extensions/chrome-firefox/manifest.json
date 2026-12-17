@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "IndoorStep — Offline 3.33 m Location & Map Converter",
+  "short_name": "IndoorStep",
+  "version": "1.0.0",
+  "author": "INDOTEC LIMITED",
+  "homepage_url": "https://indoorstep.org",
+  "description": "Right-click Google Maps, OpenStreetMap, Apple Maps, Bing Maps, or coordinates to copy a 15-char IndoorStep Code 100% offline.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "IndoorStep Offline Converter",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "scripting",
+    "clipboardWrite"
+  ]
+}

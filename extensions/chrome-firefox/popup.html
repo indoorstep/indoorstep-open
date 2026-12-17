@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IndoorStep Offline Converter</title>
+<style>
+  @font-face{font-family:'Lato';src:url('./fonts/lato-400-latin.woff2') format('woff2');font-weight:400;font-display:swap;}
+  @font-face{font-family:'Lato';src:url('./fonts/lato-700-latin.woff2') format('woff2');font-weight:700;font-display:swap;}
+  @font-face{font-family:'Source Code Pro';src:url('./fonts/source-code-pro-latin.woff2') format('woff2');font-weight:400 800;font-display:swap;}
+  :root{--bg:#ffffff;--soft:#f4f7fb;--ink:#181A17;--muted:#5a6b82;--line:#d5dfe9;--accent:#C93B2B;--blue:#1e6fd9;--ok:#15803d;--ok-bg:#eefaf2;--err:#b91c1c;--err-bg:#fef2f2;--mono:'Source Code Pro',Consolas,Menlo,monospace;--sans:'Lato','Helvetica Neue',Helvetica,Arial,sans-serif;}
+  @media(prefers-color-scheme:dark){
+    :root{--bg:#0f172a;--soft:#1e293b;--ink:#f1f5f9;--muted:#94a3b8;--line:#334155;--accent:#ff7849;--blue:#60a5fa;--ok:#4ade80;--ok-bg:#0d2818;--err:#f87171;--err-bg:#2d1115;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;width:360px;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.45;}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#181A17;color:#fff;border-bottom:3px solid #C93B2B;}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14.5px;letter-spacing:.01em;}
+  .brand img{width:22px;height:22px;border-radius:4px;}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.14);color:#dce8f8;}
+  .body{padding:12px 14px;}
+  .row{display:flex;gap:6px;margin-bottom:8px;}
+  input,select{border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px 9px;font-size:13px;outline:none;}
+  input:focus,select:focus{border-color:var(--blue);}
+  #q{flex:1;font-family:var(--mono);font-variant-numeric:slashed-zero tabular-nums;font-weight:700;}
+  #q::placeholder{font-family:var(--sans);font-weight:400;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);font:700 12px/1.15 var(--sans);cursor:pointer;white-space:nowrap;}
+  .btn:hover{border-color:var(--blue);}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn-blue{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 12px;margin-top:8px;}
+  .pin-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .pin-code{font-family:var(--mono);font-variant-numeric:slashed-zero tabular-nums;font-size:17px;font-weight:800;color:var(--ink);word-break:break-all;}
+  .meta{font-size:12px;color:var(--muted);margin-top:4px;}
+  .nato{font-size:11px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+  .status{margin-top:8px;padding:8px 10px;border-radius:6px;font-size:12px;display:none;}
+  .status.show{display:block;}
+  .status.ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);}
+  .status.err{background:var(--err-bg);color:var(--err);border:1px solid var(--err);}
+  .fixes{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+  .fix-btn{padding:4px 8px;border-radius:5px;border:1px solid var(--blue);background:var(--bg);color:var(--blue);font:700 11.5px var(--mono);font-variant-numeric:slashed-zero;cursor:pointer;}
+  .foot{padding:8px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;}
+  .foot a{color:var(--blue);text-decoration:none;font-weight:700;}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><img src="icons/icon-48.png" alt=""><span>IndoorStep</span></div>
+    <span class="tag">100% Offline</span>
+  </div>
+  <div class="body">
+    <div class="row">
+      <input id="q" type="text" placeholder="Pin, GPS lat,lon, or map URL..." autocomplete="off" spellcheck="false">
+      <button type="button" id="btn-gps" class="btn">My GPS</button>
+    </div>
+    <div class="row">
+      <select id="fl" style="flex:1" aria-label="Floor or level">
+        <option value="">2D (No Floor)</option>
+        <option value="U0">U0 (Ground Floor)</option>
+        <option value="U1">U1 (Up 1 Floor)</option>
+        <option value="U2">U2 (Up 2 Floors)</option>
+        <option value="U3">U3 (Up 3 Floors)</option>
+        <option value="U4">U4 (Up 4 Floors)</option>
+        <option value="D1">D1 (Down 1 Basement)</option>
+        <option value="D2">D2 (Down 2 Basement)</option>
+      </select>
+      <button type="button" id="btn-tab" class="btn">Read Tab</button>
+    </div>
+
+    <div id="status" class="status" role="status"></div>
+
+    <div id="result" class="card" style="display:none">
+      <div class="pin-row">
+        <div id="out-code" class="pin-code"></div>
+        <button type="button" id="btn-copy-inline" class="btn btn-primary">Copy</button>
+      </div>
+      <div id="out-meta" class="meta"></div>
+      <div id="out-nato" class="nato"></div>
+      <div class="actions">
+        <button type="button" id="btn-copy-10" class="btn">Copy 10-Char Local</button>
+        <button type="button" id="btn-copy-note" class="btn">Delivery Note</button>
+        <button type="button" id="btn-open-cp" class="btn btn-blue">Open IndoorStep</button>
+        <button type="button" id="btn-open-gm" class="btn">Google Maps</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <span>Right-click any map for instant copy</span>
+    <a href="https://indoorstep.org" target="_blank" rel="noopener">indoorstep.org</a>
+  </div>
+  <script src="indoorstep.js"></script>
+  <script src="indoorstep-cities.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

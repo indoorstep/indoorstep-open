@@ -1,0 +1,6222 @@
+{
+  "schema": "indoorstep-area-pack/1.0",
+  "id": "bluewater-shopping-centre-kent-public",
+  "name": "Bluewater Shopping Centre — Kent",
+  "sector": "mall",
+  "accessTier": "public",
+  "geoRev": 2,
+  "issuer": "case-study.indoorstep.org",
+  "createdAt": "2026-12-14T13:47:08.445Z",
+  "spots": [
+    {
+      "code": "GBGRA-N184-E054-71-U0:ENT-TW",
+      "label": "Thames Walk Main Entrance",
+      "building": "Thames Walk",
+      "category": "entrance",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N202-E070-39-U0:ENT-WG",
+      "label": "Wintergarden East Entrance",
+      "building": "Rose Gallery",
+      "category": "entrance",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N210-E035-8J-U0:ENT-VIL",
+      "label": "The Village & Bus Entrance",
+      "building": "Guildhall",
+      "category": "entrance",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N217-E055-5Y-U0:JL-LWR",
+      "label": "John Lewis & Waitrose (L)",
+      "building": "Guildhall",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N193-E073-8Q-U0:MS-LWR",
+      "label": "Marks & Spencer (Lower)",
+      "building": "Rose Gallery",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N200-E029-9Z-U0:HOF-LWR",
+      "label": "House of Fraser (Lower)",
+      "building": "Guildhall",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E049-2B-U0:ZARA-L",
+      "label": "Zara (Lower Guildhall)",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N209-E049-7Y-U0:REISS",
+      "label": "Reiss",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N201-E042-3B-U0:MASSIMO",
+      "label": "Massimo Dutti",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N200-E040-75-U0:SPACENK",
+      "label": "Space NK & Rituals",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N211-E036-9H-U0:ZIZZI",
+      "label": "Zizzi (The Village)",
+      "building": "Guildhall",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N199-E060-7T-U0:UNIQLO",
+      "label": "Uniqlo",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N204-E059-10-U0:SEPHORA",
+      "label": "Sephora",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N202-E058-46-U0:BERSHKA",
+      "label": "Bershka & Pull&Bear",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N207-E057-9J-U0:PRET",
+      "label": "Pret A Manger",
+      "building": "Rose Gallery",
+      "category": "cafe",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N206-E068-96-U0:WGFDCRT",
+      "label": "Wintergarden Food Court",
+      "building": "Rose Gallery",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N194-E042-6F-U0:JDSPORT",
+      "label": "JD Sports Flagship",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N192-E050-9T-U0:HM-LWR",
+      "label": "H&M (Lower Thames Walk)",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N188-E042-8M-U0:NEXT-L",
+      "label": "Next (Lower)",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N188-E055-90-U0:BOOTS-L",
+      "label": "Boots Pharmacy (Lower)",
+      "building": "Thames Walk",
+      "category": "pharmacy",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N191-E058-4A-U0:VSECRET",
+      "label": "Victoria's Secret",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N188-E051-3V-U0:LUSH",
+      "label": "Lush & Superdrug",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N191-E061-1H-U0:FTLCKR",
+      "label": "Foot Locker",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N186-E048-4Z-U0:NANDOS",
+      "label": "Nando's & ASK Italian",
+      "building": "The Plaza & Dining",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N183-E050-2S-U0:FIVEGUY",
+      "label": "Five Guys & Bella Italia",
+      "building": "The Plaza & Dining",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N175-E049-4M-U0:CINEMA",
+      "label": "Showcase Cinema de Lux",
+      "building": "The Plaza & Dining",
+      "category": "cinema",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N190-E047-4G-U0:AED-PLZ",
+      "label": "Guest Services & AED",
+      "building": "Thames Walk",
+      "category": "aed",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N206-E041-41-U0:WC-GH-L",
+      "label": "Accessible Toilets (Guildhall)",
+      "building": "Guildhall",
+      "category": "accessible_toilet",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N186-E059-1N-U0:WC-TW-L",
+      "label": "Accessible Toilets (Thames)",
+      "building": "Thames Walk",
+      "category": "accessible_toilet",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N211-E053-1B-U0:LIFT-N",
+      "label": "North Atrium Lift (Lower)",
+      "building": "Guildhall",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E042-44-U0:LIFT-GH",
+      "label": "Guildhall West Lift (Lower)",
+      "building": "Guildhall",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N199-E063-2B-U0:LIFT-RG",
+      "label": "Rose Gallery Lift (Lower)",
+      "building": "Rose Gallery",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N194-E066-85-U0:LIFT-MS",
+      "label": "M&S East Lift (Lower)",
+      "building": "Rose Gallery",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N191-E052-9H-U0:ESC-PLZ",
+      "label": "Plaza Escalators (Lower)",
+      "building": "Thames Walk",
+      "category": "stairs",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": false,
+        "kind": "escalator",
+        "publicAccess": true,
+        "autoDoor": false,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N217-E055-5Y-U1:JL-UPR",
+      "label": "John Lewis (Upper Mall)",
+      "building": "Guildhall",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N193-E073-8Q-U1:MS-UPR",
+      "label": "Marks & Spencer + Café (U)",
+      "building": "Rose Gallery",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N200-E029-9Z-U1:HOF-UPR",
+      "label": "House of Fraser (Upper)",
+      "building": "Guildhall",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N193-E035-6K-U1:PRIMARK",
+      "label": "Primark Flagship (Upper)",
+      "building": "Thames Walk",
+      "category": "anchor",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N200-E041-9J-U1:APPLE",
+      "label": "Apple Store",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E049-2B-U1:ZARA-U",
+      "label": "Zara (Upper Guildhall)",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N206-E041-3Z-U1:WTRSTN",
+      "label": "Waterstones & Dyson",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N202-E044-9V-U1:HOLLIST",
+      "label": "Hollister & Mango",
+      "building": "Guildhall",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N202-E045-3K-U1:SBUX-GH",
+      "label": "Starbucks (Upper Guildhall)",
+      "building": "Guildhall",
+      "category": "cafe",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E055-88-U1:FLANNEL",
+      "label": "Flannels & River Island",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N202-E057-8J-U1:FATFACE",
+      "label": "Fat Face & The Entertainer",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N199-E059-43-U1:HMV-UPR",
+      "label": "HMV & Snow+Rock",
+      "building": "Rose Gallery",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E059-3G-U1:SBUX-RG",
+      "label": "Starbucks (Rose Gallery)",
+      "building": "Rose Gallery",
+      "category": "cafe",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N196-E042-8C-U1:NEWLOOK",
+      "label": "New Look",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N192-E050-9T-U1:HM-UPR",
+      "label": "H&M (Upper Thames Walk)",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N188-E042-8M-U1:NEXT-U",
+      "label": "Next (Upper)",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N192-E055-4H-U1:LEGO",
+      "label": "The LEGO Store",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N188-E055-90-U1:BOOTS-U",
+      "label": "Boots (Upper)",
+      "building": "Thames Walk",
+      "category": "pharmacy",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N189-E064-3C-U1:SUPRDRY",
+      "label": "Superdry & Costa Coffee",
+      "building": "Thames Walk",
+      "category": "shop",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N186-E047-2D-U1:WAGAMMA",
+      "label": "Wagamama (Upper Plaza)",
+      "building": "The Plaza & Dining",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N185-E050-6D-U1:TGIFRID",
+      "label": "TGI Fridays & PizzaExpress",
+      "building": "The Plaza & Dining",
+      "category": "dining",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N175-E049-4M-U1:CINEM-U",
+      "label": "Showcase Cinema Mezzanine",
+      "building": "The Plaza & Dining",
+      "category": "cinema",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N190-E041-5D-U1:WC-TW-U",
+      "label": "Accessible Toilets (Upper W)",
+      "building": "Thames Walk",
+      "category": "accessible_toilet",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N208-E059-9D-U1:WC-RG-U",
+      "label": "Accessible Toilets (Upper E)",
+      "building": "Rose Gallery",
+      "category": "accessible_toilet",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "level_door",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N211-E053-1B-U1:LIFT-N",
+      "label": "North Atrium Lift (Upper)",
+      "building": "Guildhall",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N205-E042-44-U1:LIFT-GH",
+      "label": "Guildhall West Lift (Upper)",
+      "building": "Guildhall",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N199-E063-2B-U1:LIFT-RG",
+      "label": "Rose Gallery Lift (Upper)",
+      "building": "Rose Gallery",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N194-E066-85-U1:LIFT-MS",
+      "label": "M&S East Lift (Upper)",
+      "building": "Rose Gallery",
+      "category": "lift",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": true,
+        "kind": "passenger_lift",
+        "publicAccess": true,
+        "autoDoor": true,
+        "status": "operational"
+      }
+    },
+    {
+      "code": "GBGRA-N191-E052-9H-U1:ESC-PLZ",
+      "label": "Plaza Escalators (Upper)",
+      "building": "Thames Walk",
+      "category": "stairs",
+      "accessTier": "public",
+      "fixedPlaque": true,
+      "accessibility": {
+        "stepFree": false,
+        "kind": "escalator",
+        "publicAccess": true,
+        "autoDoor": false,
+        "status": "operational"
+      }
+    }
+  ],
+  "venueGraphs": [
+    {
+      "id": "g_bluewater_mall_indoor",
+      "name": "Bluewater Shopping Centre Graph",
+      "building": "Bluewater Shopping Centre",
+      "lat": 51.4388,
+      "lon": 0.2712,
+      "accessTier": "public",
+      "nodes": [
+        {
+          "id": "l_northCourt",
+          "code": "GBGRA-N210-E053-9X-U0:J-NORTH",
+          "kind": "corridor",
+          "label": "John Lewis Court (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_ghMid",
+          "code": "GBGRA-N204-E044-8C-U0:J-GHMID",
+          "kind": "corridor",
+          "label": "Guildhall Mall (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_westCourt",
+          "code": "GBGRA-N198-E037-11-U0:J-WESTC",
+          "kind": "corridor",
+          "label": "House of Fraser Court (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_twWest",
+          "code": "GBGRA-N192-E042-37-U0:J-TWWES",
+          "kind": "corridor",
+          "label": "Thames Walk West (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_plazaJct",
+          "code": "GBGRA-N190-E049-8A-U0:J-PLAZA",
+          "kind": "corridor",
+          "label": "Thames Walk & Plaza (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_twEast",
+          "code": "GBGRA-N190-E058-76-U0:J-TWEAS",
+          "kind": "corridor",
+          "label": "Thames Walk East (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_eastCourt",
+          "code": "GBGRA-N193-E064-93-U0:J-EASTC",
+          "kind": "corridor",
+          "label": "M&S East Court (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_rgMid",
+          "code": "GBGRA-N201-E060-47-U0:J-RGMID",
+          "kind": "corridor",
+          "label": "Rose Gallery Mall (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_plazaMid",
+          "code": "GBGRA-N185-E049-82-U0:J-PLAZA",
+          "kind": "corridor",
+          "label": "The Plaza Dining (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "l_plazaSouth",
+          "code": "GBGRA-N177-E049-6K-U0:J-PLAZA",
+          "kind": "corridor",
+          "label": "Showcase Cinema Concourse (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_ent_tw",
+          "code": "GBGRA-N184-E054-71-U0:ENT-TW",
+          "kind": "entrance",
+          "label": "Thames Walk Main Entrance",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_ent_wg",
+          "code": "GBGRA-N202-E070-39-U0:ENT-WG",
+          "kind": "entrance",
+          "label": "Wintergarden East Entrance",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_ent_vl",
+          "code": "GBGRA-N210-E035-8J-U0:ENT-VIL",
+          "kind": "entrance",
+          "label": "The Village & Bus Entrance",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_jl",
+          "code": "GBGRA-N217-E055-5Y-U0:JL-LWR",
+          "kind": "room",
+          "label": "John Lewis & Waitrose (L)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_ms",
+          "code": "GBGRA-N193-E073-8Q-U0:MS-LWR",
+          "kind": "room",
+          "label": "Marks & Spencer (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_hof",
+          "code": "GBGRA-N200-E029-9Z-U0:HOF-LWR",
+          "kind": "room",
+          "label": "House of Fraser (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_zara",
+          "code": "GBGRA-N205-E049-2B-U0:ZARA-L",
+          "kind": "room",
+          "label": "Zara (Lower Guildhall)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_reiss",
+          "code": "GBGRA-N209-E049-7Y-U0:REISS",
+          "kind": "room",
+          "label": "Reiss",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_massimo",
+          "code": "GBGRA-N201-E042-3B-U0:MASSIMO",
+          "kind": "room",
+          "label": "Massimo Dutti",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_spacenk",
+          "code": "GBGRA-N200-E040-75-U0:SPACENK",
+          "kind": "room",
+          "label": "Space NK & Rituals",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_zizzi",
+          "code": "GBGRA-N211-E036-9H-U0:ZIZZI",
+          "kind": "room",
+          "label": "Zizzi (The Village)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_uniqlo",
+          "code": "GBGRA-N199-E060-7T-U0:UNIQLO",
+          "kind": "room",
+          "label": "Uniqlo",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_sephora",
+          "code": "GBGRA-N204-E059-10-U0:SEPHORA",
+          "kind": "room",
+          "label": "Sephora",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_bershka",
+          "code": "GBGRA-N202-E058-46-U0:BERSHKA",
+          "kind": "room",
+          "label": "Bershka & Pull&Bear",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_pret",
+          "code": "GBGRA-N207-E057-9J-U0:PRET",
+          "kind": "room",
+          "label": "Pret A Manger",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_mcd",
+          "code": "GBGRA-N206-E068-96-U0:WGFDCRT",
+          "kind": "room",
+          "label": "Wintergarden Food Court",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_jd",
+          "code": "GBGRA-N194-E042-6F-U0:JDSPORT",
+          "kind": "room",
+          "label": "JD Sports Flagship",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_hm",
+          "code": "GBGRA-N192-E050-9T-U0:HM-LWR",
+          "kind": "room",
+          "label": "H&M (Lower Thames Walk)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_next",
+          "code": "GBGRA-N188-E042-8M-U0:NEXT-L",
+          "kind": "room",
+          "label": "Next (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_boots",
+          "code": "GBGRA-N188-E055-90-U0:BOOTS-L",
+          "kind": "room",
+          "label": "Boots Pharmacy (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_vsec",
+          "code": "GBGRA-N191-E058-4A-U0:VSECRET",
+          "kind": "room",
+          "label": "Victoria's Secret",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_lush",
+          "code": "GBGRA-N188-E051-3V-U0:LUSH",
+          "kind": "room",
+          "label": "Lush & Superdrug",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_fl",
+          "code": "GBGRA-N191-E061-1H-U0:FTLCKR",
+          "kind": "room",
+          "label": "Foot Locker",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_nandos",
+          "code": "GBGRA-N186-E048-4Z-U0:NANDOS",
+          "kind": "room",
+          "label": "Nando's & ASK Italian",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_fiveg",
+          "code": "GBGRA-N183-E050-2S-U0:FIVEGUY",
+          "kind": "room",
+          "label": "Five Guys & Bella Italia",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_cinema",
+          "code": "GBGRA-N175-E049-4M-U0:CINEMA",
+          "kind": "room",
+          "label": "Showcase Cinema de Lux",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_aed",
+          "code": "GBGRA-N190-E047-4G-U0:AED-PLZ",
+          "kind": "room",
+          "label": "Guest Services & AED",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_wc_gh",
+          "code": "GBGRA-N206-E041-41-U0:WC-GH-L",
+          "kind": "room",
+          "label": "Accessible Toilets (Guildhall)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_wc_pl",
+          "code": "GBGRA-N186-E059-1N-U0:WC-TW-L",
+          "kind": "room",
+          "label": "Accessible Toilets (Thames)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_lnorth",
+          "code": "GBGRA-N211-E053-1B-U0:LIFT-N",
+          "kind": "lift",
+          "label": "North Atrium Lift (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_lgh",
+          "code": "GBGRA-N205-E042-44-U0:LIFT-GH",
+          "kind": "lift",
+          "label": "Guildhall West Lift (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_lrg",
+          "code": "GBGRA-N199-E063-2B-U0:LIFT-RG",
+          "kind": "lift",
+          "label": "Rose Gallery Lift (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_least",
+          "code": "GBGRA-N194-E066-85-U0:LIFT-MS",
+          "kind": "lift",
+          "label": "M&S East Lift (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_l_esc_pl",
+          "code": "GBGRA-N191-E052-9H-U0:ESC-PLZ",
+          "kind": "stairs",
+          "label": "Plaza Escalators (Lower)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": false,
+            "kind": "escalator",
+            "publicAccess": true,
+            "autoDoor": false,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_northCourt",
+          "code": "GBGRA-N210-E053-9X-U1:J-NORTH",
+          "kind": "corridor",
+          "label": "John Lewis Court (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_ghMid",
+          "code": "GBGRA-N204-E044-8C-U1:J-GHMID",
+          "kind": "corridor",
+          "label": "Guildhall Mall (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_westCourt",
+          "code": "GBGRA-N198-E037-11-U1:J-WESTC",
+          "kind": "corridor",
+          "label": "House of Fraser Court (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_twWest",
+          "code": "GBGRA-N192-E042-37-U1:J-TWWES",
+          "kind": "corridor",
+          "label": "Thames Walk West (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_plazaJct",
+          "code": "GBGRA-N190-E049-8A-U1:J-PLAZA",
+          "kind": "corridor",
+          "label": "Thames Walk & Plaza (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_twEast",
+          "code": "GBGRA-N190-E058-76-U1:J-TWEAS",
+          "kind": "corridor",
+          "label": "Thames Walk East (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_eastCourt",
+          "code": "GBGRA-N193-E064-93-U1:J-EASTC",
+          "kind": "corridor",
+          "label": "M&S East Court (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_rgMid",
+          "code": "GBGRA-N201-E060-47-U1:J-RGMID",
+          "kind": "corridor",
+          "label": "Rose Gallery Mall (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_plazaMid",
+          "code": "GBGRA-N185-E049-82-U1:J-PLAZA",
+          "kind": "corridor",
+          "label": "The Plaza Dining (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "u_plazaSouth",
+          "code": "GBGRA-N177-E049-6K-U1:J-PLAZA",
+          "kind": "corridor",
+          "label": "Showcase Cinema Concourse (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_jl",
+          "code": "GBGRA-N217-E055-5Y-U1:JL-UPR",
+          "kind": "room",
+          "label": "John Lewis (Upper Mall)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_ms",
+          "code": "GBGRA-N193-E073-8Q-U1:MS-UPR",
+          "kind": "room",
+          "label": "Marks & Spencer + Café (U)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_hof",
+          "code": "GBGRA-N200-E029-9Z-U1:HOF-UPR",
+          "kind": "room",
+          "label": "House of Fraser (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_primark",
+          "code": "GBGRA-N193-E035-6K-U1:PRIMARK",
+          "kind": "room",
+          "label": "Primark Flagship (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_apple",
+          "code": "GBGRA-N200-E041-9J-U1:APPLE",
+          "kind": "room",
+          "label": "Apple Store",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_zara",
+          "code": "GBGRA-N205-E049-2B-U1:ZARA-U",
+          "kind": "room",
+          "label": "Zara (Upper Guildhall)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_waterst",
+          "code": "GBGRA-N206-E041-3Z-U1:WTRSTN",
+          "kind": "room",
+          "label": "Waterstones & Dyson",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_hollist",
+          "code": "GBGRA-N202-E044-9V-U1:HOLLIST",
+          "kind": "room",
+          "label": "Hollister & Mango",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_sbux_gh",
+          "code": "GBGRA-N202-E045-3K-U1:SBUX-GH",
+          "kind": "room",
+          "label": "Starbucks (Upper Guildhall)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_flan",
+          "code": "GBGRA-N205-E055-88-U1:FLANNEL",
+          "kind": "room",
+          "label": "Flannels & River Island",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_fatface",
+          "code": "GBGRA-N202-E057-8J-U1:FATFACE",
+          "kind": "room",
+          "label": "Fat Face & The Entertainer",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_hmv",
+          "code": "GBGRA-N199-E059-43-U1:HMV-UPR",
+          "kind": "room",
+          "label": "HMV & Snow+Rock",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_sbux_rg",
+          "code": "GBGRA-N205-E059-3G-U1:SBUX-RG",
+          "kind": "room",
+          "label": "Starbucks (Rose Gallery)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_newlook",
+          "code": "GBGRA-N196-E042-8C-U1:NEWLOOK",
+          "kind": "room",
+          "label": "New Look",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_hm",
+          "code": "GBGRA-N192-E050-9T-U1:HM-UPR",
+          "kind": "room",
+          "label": "H&M (Upper Thames Walk)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_next",
+          "code": "GBGRA-N188-E042-8M-U1:NEXT-U",
+          "kind": "room",
+          "label": "Next (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_lego",
+          "code": "GBGRA-N192-E055-4H-U1:LEGO",
+          "kind": "room",
+          "label": "The LEGO Store",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_boots",
+          "code": "GBGRA-N188-E055-90-U1:BOOTS-U",
+          "kind": "room",
+          "label": "Boots (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_superdr",
+          "code": "GBGRA-N189-E064-3C-U1:SUPRDRY",
+          "kind": "room",
+          "label": "Superdry & Costa Coffee",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_waga",
+          "code": "GBGRA-N186-E047-2D-U1:WAGAMMA",
+          "kind": "room",
+          "label": "Wagamama (Upper Plaza)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_tgi",
+          "code": "GBGRA-N185-E050-6D-U1:TGIFRID",
+          "kind": "room",
+          "label": "TGI Fridays & PizzaExpress",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_cinema",
+          "code": "GBGRA-N175-E049-4M-U1:CINEM-U",
+          "kind": "room",
+          "label": "Showcase Cinema Mezzanine",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_wc_tw",
+          "code": "GBGRA-N190-E041-5D-U1:WC-TW-U",
+          "kind": "room",
+          "label": "Accessible Toilets (Upper W)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_wc_rg",
+          "code": "GBGRA-N208-E059-9D-U1:WC-RG-U",
+          "kind": "room",
+          "label": "Accessible Toilets (Upper E)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "level_door",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_lnorth",
+          "code": "GBGRA-N211-E053-1B-U1:LIFT-N",
+          "kind": "lift",
+          "label": "North Atrium Lift (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_lgh",
+          "code": "GBGRA-N205-E042-44-U1:LIFT-GH",
+          "kind": "lift",
+          "label": "Guildhall West Lift (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_lrg",
+          "code": "GBGRA-N199-E063-2B-U1:LIFT-RG",
+          "kind": "lift",
+          "label": "Rose Gallery Lift (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_least",
+          "code": "GBGRA-N194-E066-85-U1:LIFT-MS",
+          "kind": "lift",
+          "label": "M&S East Lift (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": true,
+            "kind": "passenger_lift",
+            "publicAccess": true,
+            "autoDoor": true,
+            "status": "operational"
+          }
+        },
+        {
+          "id": "bw_u_esc_pl",
+          "code": "GBGRA-N191-E052-9H-U1:ESC-PLZ",
+          "kind": "stairs",
+          "label": "Plaza Escalators (Upper)",
+          "accessTier": "public",
+          "accessibility": {
+            "stepFree": false,
+            "kind": "escalator",
+            "publicAccess": true,
+            "autoDoor": false,
+            "status": "operational"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "l_northCourt",
+          "to": "l_ghMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "l_westCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_westCourt",
+          "to": "l_twWest",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twWest",
+          "to": "l_plazaJct",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "l_twEast",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "l_eastCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_eastCourt",
+          "to": "l_rgMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "l_northCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "l_plazaMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaMid",
+          "to": "l_plazaSouth",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "bw_l_ent_tw",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_ent_wg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_ent_vl",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_northCourt",
+          "to": "bw_l_jl",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_eastCourt",
+          "to": "bw_l_ms",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_westCourt",
+          "to": "bw_l_hof",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_northCourt",
+          "to": "bw_l_zara",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_northCourt",
+          "to": "bw_l_reiss",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_massimo",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_spacenk",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_zizzi",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_uniqlo",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_sephora",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_bershka",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_northCourt",
+          "to": "bw_l_pret",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_mcd",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twWest",
+          "to": "bw_l_jd",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "bw_l_hm",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twWest",
+          "to": "bw_l_next",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "bw_l_boots",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "bw_l_vsec",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "bw_l_lush",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "bw_l_fl",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaMid",
+          "to": "bw_l_nandos",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaMid",
+          "to": "bw_l_fiveg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaSouth",
+          "to": "bw_l_cinema",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "bw_l_aed",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_wc_gh",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_twEast",
+          "to": "bw_l_wc_pl",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_northCourt",
+          "to": "bw_l_lnorth",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_ghMid",
+          "to": "bw_l_lgh",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_rgMid",
+          "to": "bw_l_lrg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_eastCourt",
+          "to": "bw_l_least",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "l_plazaJct",
+          "to": "bw_l_esc_pl",
+          "type": "corridor",
+          "stepFree": false,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_northCourt",
+          "to": "u_ghMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "u_westCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_westCourt",
+          "to": "u_twWest",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twWest",
+          "to": "u_plazaJct",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaJct",
+          "to": "u_twEast",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twEast",
+          "to": "u_eastCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_eastCourt",
+          "to": "u_rgMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "u_northCourt",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaJct",
+          "to": "u_plazaMid",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaMid",
+          "to": "u_plazaSouth",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_northCourt",
+          "to": "bw_u_jl",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_eastCourt",
+          "to": "bw_u_ms",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_westCourt",
+          "to": "bw_u_hof",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_westCourt",
+          "to": "bw_u_primark",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "bw_u_apple",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_northCourt",
+          "to": "bw_u_zara",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "bw_u_waterst",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "bw_u_hollist",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "bw_u_sbux_gh",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_northCourt",
+          "to": "bw_u_flan",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "bw_u_fatface",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "bw_u_hmv",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "bw_u_sbux_rg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twWest",
+          "to": "bw_u_newlook",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaJct",
+          "to": "bw_u_hm",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twWest",
+          "to": "bw_u_next",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twEast",
+          "to": "bw_u_lego",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twEast",
+          "to": "bw_u_boots",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_eastCourt",
+          "to": "bw_u_superdr",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaMid",
+          "to": "bw_u_waga",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaMid",
+          "to": "bw_u_tgi",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaSouth",
+          "to": "bw_u_cinema",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_twWest",
+          "to": "bw_u_wc_tw",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "bw_u_wc_rg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_northCourt",
+          "to": "bw_u_lnorth",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_ghMid",
+          "to": "bw_u_lgh",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_rgMid",
+          "to": "bw_u_lrg",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_eastCourt",
+          "to": "bw_u_least",
+          "type": "corridor",
+          "stepFree": true,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "u_plazaJct",
+          "to": "bw_u_esc_pl",
+          "type": "corridor",
+          "stepFree": false,
+          "kind": "corridor",
+          "accessTier": "public"
+        },
+        {
+          "from": "bw_l_lnorth",
+          "to": "bw_u_lnorth",
+          "type": "lift",
+          "label": "North Atrium Lift",
+          "stepFree": true,
+          "kind": "passenger_lift",
+          "accessTier": "public"
+        },
+        {
+          "from": "bw_l_lgh",
+          "to": "bw_u_lgh",
+          "type": "lift",
+          "label": "Guildhall West Lift",
+          "stepFree": true,
+          "kind": "passenger_lift",
+          "accessTier": "public"
+        },
+        {
+          "from": "bw_l_lrg",
+          "to": "bw_u_lrg",
+          "type": "lift",
+          "label": "Rose Gallery Lift",
+          "stepFree": true,
+          "kind": "passenger_lift",
+          "accessTier": "public"
+        },
+        {
+          "from": "bw_l_least",
+          "to": "bw_u_least",
+          "type": "lift",
+          "label": "M&S East Lift",
+          "stepFree": true,
+          "kind": "passenger_lift",
+          "accessTier": "public"
+        },
+        {
+          "from": "bw_l_esc_pl",
+          "to": "bw_u_esc_pl",
+          "type": "stairs",
+          "label": "Central Escalators",
+          "stepFree": false,
+          "kind": "escalator",
+          "accessTier": "public"
+        }
+      ]
+    }
+  ],
+  "indoorFloors": [
+    {
+      "floor": "U1",
+      "label": "Upper Mall · Shops & Dining",
+      "shortLabel": "U",
+      "order": 1,
+      "building": "Bluewater Shopping Centre",
+      "rooms": [
+        {
+          "id": "bw_u_shell",
+          "name": "Bluewater Shopping Centre",
+          "wing": "Bluewater Shopping Centre",
+          "category": "shell",
+          "accessTier": "public",
+          "height": 0.15,
+          "centroid": [
+            0.270873,
+            51.438731
+          ],
+          "polygon": [
+            [
+              0.27516,
+              51.43805
+            ],
+            [
+              0.274504,
+              51.437779
+            ],
+            [
+              0.273265,
+              51.437928
+            ],
+            [
+              0.273217,
+              51.437782
+            ],
+            [
+              0.272344,
+              51.437742
+            ],
+            [
+              0.272261,
+              51.437515
+            ],
+            [
+              0.271301,
+              51.437464
+            ],
+            [
+              0.271062,
+              51.43737
+            ],
+            [
+              0.271181,
+              51.437291
+            ],
+            [
+              0.271317,
+              51.436507
+            ],
+            [
+              0.270749,
+              51.436464
+            ],
+            [
+              0.270601,
+              51.437209
+            ],
+            [
+              0.270388,
+              51.437062
+            ],
+            [
+              0.270629,
+              51.436964
+            ],
+            [
+              0.270624,
+              51.436807
+            ],
+            [
+              0.270259,
+              51.436783
+            ],
+            [
+              0.270613,
+              51.436627
+            ],
+            [
+              0.270491,
+              51.436492
+            ],
+            [
+              0.270234,
+              51.436524
+            ],
+            [
+              0.2696,
+              51.436654
+            ],
+            [
+              0.27001,
+              51.437297
+            ],
+            [
+              0.27032,
+              51.437454
+            ],
+            [
+              0.269158,
+              51.437886
+            ],
+            [
+              0.269059,
+              51.438004
+            ],
+            [
+              0.26918,
+              51.438131
+            ],
+            [
+              0.269045,
+              51.438042
+            ],
+            [
+              0.267887,
+              51.438442
+            ],
+            [
+              0.26806,
+              51.438628
+            ],
+            [
+              0.268479,
+              51.43844
+            ],
+            [
+              0.268514,
+              51.438584
+            ],
+            [
+              0.267267,
+              51.438748
+            ],
+            [
+              0.267375,
+              51.439081
+            ],
+            [
+              0.267293,
+              51.439237
+            ],
+            [
+              0.267608,
+              51.439367
+            ],
+            [
+              0.268713,
+              51.43916
+            ],
+            [
+              0.268915,
+              51.439299
+            ],
+            [
+              0.268479,
+              51.439686
+            ],
+            [
+              0.268617,
+              51.439776
+            ],
+            [
+              0.26904,
+              51.439709
+            ],
+            [
+              0.269095,
+              51.43988
+            ],
+            [
+              0.268697,
+              51.439979
+            ],
+            [
+              0.268842,
+              51.440149
+            ],
+            [
+              0.269162,
+              51.440058
+            ],
+            [
+              0.269407,
+              51.440157
+            ],
+            [
+              0.269956,
+              51.439716
+            ],
+            [
+              0.270278,
+              51.43985
+            ],
+            [
+              0.270206,
+              51.439936
+            ],
+            [
+              0.270302,
+              51.440052
+            ],
+            [
+              0.270573,
+              51.439972
+            ],
+            [
+              0.27091,
+              51.440108
+            ],
+            [
+              0.270816,
+              51.44017
+            ],
+            [
+              0.271119,
+              51.441021
+            ],
+            [
+              0.272023,
+              51.44093
+            ],
+            [
+              0.272355,
+              51.440868
+            ],
+            [
+              0.272131,
+              51.440166
+            ],
+            [
+              0.272019,
+              51.440182
+            ],
+            [
+              0.271907,
+              51.439989
+            ],
+            [
+              0.272492,
+              51.439761
+            ],
+            [
+              0.272506,
+              51.439638
+            ],
+            [
+              0.272917,
+              51.439694
+            ],
+            [
+              0.273108,
+              51.439475
+            ],
+            [
+              0.27385,
+              51.439698
+            ],
+            [
+              0.273937,
+              51.439553
+            ],
+            [
+              0.273651,
+              51.439374
+            ],
+            [
+              0.273865,
+              51.439021
+            ],
+            [
+              0.274206,
+              51.438861
+            ],
+            [
+              0.273682,
+              51.438879
+            ],
+            [
+              0.273403,
+              51.438776
+            ],
+            [
+              0.273482,
+              51.438628
+            ],
+            [
+              0.273863,
+              51.438592
+            ],
+            [
+              0.274408,
+              51.438766
+            ],
+            [
+              0.27516,
+              51.43805
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_corr_gh",
+          "name": "Guildhall Mall",
+          "wing": "Guildhall",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270267,
+            51.439429
+          ],
+          "polygon": [
+            [
+              0.271411,
+              51.439825
+            ],
+            [
+              0.270794,
+              51.439559
+            ],
+            [
+              0.269994,
+              51.439223
+            ],
+            [
+              0.269104,
+              51.438883
+            ],
+            [
+              0.26899,
+              51.438997
+            ],
+            [
+              0.269878,
+              51.439337
+            ],
+            [
+              0.270672,
+              51.439671
+            ],
+            [
+              0.271289,
+              51.439935
+            ],
+            [
+              0.271411,
+              51.439825
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_corr_rg",
+          "name": "Rose Gallery",
+          "wing": "Rose Gallery",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.272236,
+            51.439166
+          ],
+          "polygon": [
+            [
+              0.271587,
+              51.4399
+            ],
+            [
+              0.27199,
+              51.439557
+            ],
+            [
+              0.272656,
+              51.4389
+            ],
+            [
+              0.273073,
+              51.438454
+            ],
+            [
+              0.272887,
+              51.438386
+            ],
+            [
+              0.272472,
+              51.43883
+            ],
+            [
+              0.27181,
+              51.439483
+            ],
+            [
+              0.271413,
+              51.43982
+            ],
+            [
+              0.271587,
+              51.4399
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_corr_tw",
+          "name": "Thames Walk",
+          "wing": "Thames Walk",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270949,
+            51.438299
+          ],
+          "polygon": [
+            [
+              0.269095,
+              51.438881
+            ],
+            [
+              0.269581,
+              51.43849
+            ],
+            [
+              0.270078,
+              51.438315
+            ],
+            [
+              0.270797,
+              51.438157
+            ],
+            [
+              0.271865,
+              51.438126
+            ],
+            [
+              0.272447,
+              51.438197
+            ],
+            [
+              0.272912,
+              51.43834
+            ],
+            [
+              0.273008,
+              51.43822
+            ],
+            [
+              0.272513,
+              51.438069
+            ],
+            [
+              0.271873,
+              51.437992
+            ],
+            [
+              0.270761,
+              51.438025
+            ],
+            [
+              0.26999,
+              51.438191
+            ],
+            [
+              0.269435,
+              51.43839
+            ],
+            [
+              0.268925,
+              51.438799
+            ],
+            [
+              0.269095,
+              51.438881
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_corr_pl",
+          "name": "The Plaza",
+          "wing": "The Plaza & Dining",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270785,
+            51.437582
+          ],
+          "polygon": [
+            [
+              0.27088,
+              51.43809
+            ],
+            [
+              0.270864,
+              51.437605
+            ],
+            [
+              0.270914,
+              51.437054
+            ],
+            [
+              0.270712,
+              51.437046
+            ],
+            [
+              0.270662,
+              51.437603
+            ],
+            [
+              0.270678,
+              51.438092
+            ],
+            [
+              0.27088,
+              51.43809
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_jl",
+          "name": "John Lewis (Upper Mall)",
+          "wing": "Guildhall",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N217-E055-5Y-U1:JL-UPR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.27164,
+            51.44054
+          ],
+          "polygon": [
+            [
+              0.271119,
+              51.441021
+            ],
+            [
+              0.270816,
+              51.44017
+            ],
+            [
+              0.271954,
+              51.440026
+            ],
+            [
+              0.272019,
+              51.440182
+            ],
+            [
+              0.272131,
+              51.440166
+            ],
+            [
+              0.272355,
+              51.440868
+            ],
+            [
+              0.271119,
+              51.441021
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_ms",
+          "name": "Marks & Spencer + Café (U)",
+          "wing": "Rose Gallery",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N193-E073-8Q-U1:MS-UPR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.27422,
+            51.43837
+          ],
+          "polygon": [
+            [
+              0.273265,
+              51.437928
+            ],
+            [
+              0.273482,
+              51.438628
+            ],
+            [
+              0.273863,
+              51.438592
+            ],
+            [
+              0.274259,
+              51.438796
+            ],
+            [
+              0.274408,
+              51.438766
+            ],
+            [
+              0.27516,
+              51.43805
+            ],
+            [
+              0.274504,
+              51.437779
+            ],
+            [
+              0.273265,
+              51.437928
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_hof",
+          "name": "House of Fraser (Upper)",
+          "wing": "Guildhall",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N200-E029-9Z-U1:HOF-UPR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.26795,
+            51.43898
+          ],
+          "polygon": [
+            [
+              0.268713,
+              51.43916
+            ],
+            [
+              0.268514,
+              51.438584
+            ],
+            [
+              0.267267,
+              51.438748
+            ],
+            [
+              0.267375,
+              51.439081
+            ],
+            [
+              0.267293,
+              51.439237
+            ],
+            [
+              0.26748,
+              51.439365
+            ],
+            [
+              0.268713,
+              51.43916
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_primark",
+          "name": "Primark Flagship (Upper)",
+          "wing": "Thames Walk",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N193-E035-6K-U1:PRIMARK",
+          "stepFree": true,
+          "height": 4.4,
+          "centroid": [
+            0.26882,
+            51.43838
+          ],
+          "polygon": [
+            [
+              0.268429,
+              51.438341
+            ],
+            [
+              0.269035,
+              51.438173
+            ],
+            [
+              0.269211,
+              51.438419
+            ],
+            [
+              0.268605,
+              51.438587
+            ],
+            [
+              0.268429,
+              51.438341
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_apple",
+          "name": "Apple Store",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N200-E041-9J-U1:APPLE",
+          "stepFree": true,
+          "height": 3.9,
+          "centroid": [
+            0.26968,
+            51.43898
+          ],
+          "polygon": [
+            [
+              0.269452,
+              51.438973
+            ],
+            [
+              0.26977,
+              51.43885
+            ],
+            [
+              0.269908,
+              51.438987
+            ],
+            [
+              0.26959,
+              51.43911
+            ],
+            [
+              0.269452,
+              51.438973
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_zara",
+          "name": "Zara (Upper Guildhall)",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E049-2B-U1:ZARA-U",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27081,
+            51.43951
+          ],
+          "polygon": [
+            [
+              0.270511,
+              51.4395
+            ],
+            [
+              0.270926,
+              51.439338
+            ],
+            [
+              0.271109,
+              51.43952
+            ],
+            [
+              0.270694,
+              51.439682
+            ],
+            [
+              0.270511,
+              51.4395
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_waterst",
+          "name": "Waterstones & Dyson",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N206-E041-3Z-U1:WTRSTN",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.26971,
+            51.4396
+          ],
+          "polygon": [
+            [
+              0.26949,
+              51.439601
+            ],
+            [
+              0.269808,
+              51.439477
+            ],
+            [
+              0.26993,
+              51.439599
+            ],
+            [
+              0.269612,
+              51.439723
+            ],
+            [
+              0.26949,
+              51.439601
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_hollist",
+          "name": "Hollister & Mango",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N202-E044-9V-U1:HOLLIST",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27011,
+            51.43916
+          ],
+          "polygon": [
+            [
+              0.269902,
+              51.439156
+            ],
+            [
+              0.270196,
+              51.439042
+            ],
+            [
+              0.270318,
+              51.439164
+            ],
+            [
+              0.270024,
+              51.439278
+            ],
+            [
+              0.269902,
+              51.439156
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_sbux_gh",
+          "name": "Starbucks (Upper Guildhall)",
+          "wing": "Guildhall",
+          "category": "cafe",
+          "accessTier": "public",
+          "code": "GBGRA-N202-E045-3K-U1:SBUX-GH",
+          "stepFree": true,
+          "height": 3.2,
+          "centroid": [
+            0.27026,
+            51.43922
+          ],
+          "polygon": [
+            [
+              0.270116,
+              51.439212
+            ],
+            [
+              0.270312,
+              51.439136
+            ],
+            [
+              0.270404,
+              51.439228
+            ],
+            [
+              0.270208,
+              51.439304
+            ],
+            [
+              0.270116,
+              51.439212
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_flan",
+          "name": "Flannels & River Island",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E055-88-U1:FLANNEL",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27164,
+            51.43944
+          ],
+          "polygon": [
+            [
+              0.271565,
+              51.439277
+            ],
+            [
+              0.271908,
+              51.439469
+            ],
+            [
+              0.271715,
+              51.439603
+            ],
+            [
+              0.271372,
+              51.439411
+            ],
+            [
+              0.271565,
+              51.439277
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_fatface",
+          "name": "Fat Face & The Entertainer",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N202-E057-8J-U1:FATFACE",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27194,
+            51.43916
+          ],
+          "polygon": [
+            [
+              0.271888,
+              51.439022
+            ],
+            [
+              0.272166,
+              51.439178
+            ],
+            [
+              0.271992,
+              51.439298
+            ],
+            [
+              0.271714,
+              51.439142
+            ],
+            [
+              0.271888,
+              51.439022
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_hmv",
+          "name": "HMV & Snow+Rock",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N199-E059-43-U1:HMV-UPR",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27216,
+            51.43894
+          ],
+          "polygon": [
+            [
+              0.272098,
+              51.438808
+            ],
+            [
+              0.272376,
+              51.438965
+            ],
+            [
+              0.272222,
+              51.439072
+            ],
+            [
+              0.271944,
+              51.438915
+            ],
+            [
+              0.272098,
+              51.438808
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_sbux_rg",
+          "name": "Starbucks (Rose Gallery)",
+          "wing": "Rose Gallery",
+          "category": "cafe",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E059-3G-U1:SBUX-RG",
+          "stepFree": true,
+          "height": 3.2,
+          "centroid": [
+            0.27226,
+            51.43951
+          ],
+          "polygon": [
+            [
+              0.272232,
+              51.439422
+            ],
+            [
+              0.272404,
+              51.439518
+            ],
+            [
+              0.272288,
+              51.439598
+            ],
+            [
+              0.272116,
+              51.439502
+            ],
+            [
+              0.272232,
+              51.439422
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_newlook",
+          "name": "New Look",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N196-E042-8C-U1:NEWLOOK",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.26978,
+            51.43862
+          ],
+          "polygon": [
+            [
+              0.26955,
+              51.438577
+            ],
+            [
+              0.269938,
+              51.438508
+            ],
+            [
+              0.27001,
+              51.438663
+            ],
+            [
+              0.269622,
+              51.438732
+            ],
+            [
+              0.26955,
+              51.438577
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_hm",
+          "name": "H&M (Upper Thames Walk)",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N192-E050-9T-U1:HM-UPR",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27096,
+            51.43828
+          ],
+          "polygon": [
+            [
+              0.270705,
+              51.438192
+            ],
+            [
+              0.271193,
+              51.438171
+            ],
+            [
+              0.271215,
+              51.438368
+            ],
+            [
+              0.270727,
+              51.438389
+            ],
+            [
+              0.270705,
+              51.438192
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_next",
+          "name": "Next (Upper)",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N188-E042-8M-U1:NEXT-U",
+          "stepFree": true,
+          "height": 4,
+          "centroid": [
+            0.26978,
+            51.43792
+          ],
+          "polygon": [
+            [
+              0.269457,
+              51.437853
+            ],
+            [
+              0.269978,
+              51.437748
+            ],
+            [
+              0.270103,
+              51.437987
+            ],
+            [
+              0.269582,
+              51.438092
+            ],
+            [
+              0.269457,
+              51.437853
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_lego",
+          "name": "The LEGO Store",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N192-E055-4H-U1:LEGO",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27161,
+            51.43829
+          ],
+          "polygon": [
+            [
+              0.27146,
+              51.438211
+            ],
+            [
+              0.271776,
+              51.438225
+            ],
+            [
+              0.27176,
+              51.438369
+            ],
+            [
+              0.271444,
+              51.438355
+            ],
+            [
+              0.27146,
+              51.438211
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_boots",
+          "name": "Boots (Upper)",
+          "wing": "Thames Walk",
+          "category": "pharmacy",
+          "accessTier": "public",
+          "code": "GBGRA-N188-E055-90-U1:BOOTS-U",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.2717,
+            51.43791
+          ],
+          "polygon": [
+            [
+              0.271474,
+              51.437787
+            ],
+            [
+              0.271962,
+              51.437819
+            ],
+            [
+              0.271926,
+              51.438033
+            ],
+            [
+              0.271438,
+              51.438001
+            ],
+            [
+              0.271474,
+              51.437787
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_superdr",
+          "name": "Superdry & Costa Coffee",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N189-E064-3C-U1:SUPRDRY",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27301,
+            51.43806
+          ],
+          "polygon": [
+            [
+              0.272868,
+              51.437959
+            ],
+            [
+              0.273206,
+              51.438003
+            ],
+            [
+              0.273152,
+              51.438161
+            ],
+            [
+              0.272814,
+              51.438117
+            ],
+            [
+              0.272868,
+              51.437959
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_waga",
+          "name": "Wagamama (Upper Plaza)",
+          "wing": "The Plaza & Dining",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N186-E047-2D-U1:WAGAMMA",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.27051,
+            51.43778
+          ],
+          "polygon": [
+            [
+              0.270337,
+              51.437699
+            ],
+            [
+              0.270683,
+              51.437699
+            ],
+            [
+              0.270683,
+              51.437861
+            ],
+            [
+              0.270337,
+              51.437861
+            ],
+            [
+              0.270337,
+              51.437699
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_tgi",
+          "name": "TGI Fridays & PizzaExpress",
+          "wing": "The Plaza & Dining",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N185-E050-6D-U1:TGIFRID",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.27097,
+            51.43767
+          ],
+          "polygon": [
+            [
+              0.270797,
+              51.437589
+            ],
+            [
+              0.271143,
+              51.437589
+            ],
+            [
+              0.271143,
+              51.437751
+            ],
+            [
+              0.270797,
+              51.437751
+            ],
+            [
+              0.270797,
+              51.437589
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_cinema",
+          "name": "Showcase Cinema Mezzanine",
+          "wing": "The Plaza & Dining",
+          "category": "cinema",
+          "accessTier": "public",
+          "code": "GBGRA-N175-E049-4M-U1:CINEM-U",
+          "stepFree": true,
+          "height": 4.5,
+          "centroid": [
+            0.27076,
+            51.43678
+          ],
+          "polygon": [
+            [
+              0.270347,
+              51.436653
+            ],
+            [
+              0.271121,
+              51.436603
+            ],
+            [
+              0.271173,
+              51.436907
+            ],
+            [
+              0.270399,
+              51.436957
+            ],
+            [
+              0.270347,
+              51.436653
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_wc_tw",
+          "name": "Accessible Toilets (Upper W)",
+          "wing": "Thames Walk",
+          "category": "accessible_toilet",
+          "accessTier": "public",
+          "code": "GBGRA-N190-E041-5D-U1:WC-TW-U",
+          "stepFree": true,
+          "height": 3,
+          "centroid": [
+            0.26962,
+            51.43813
+          ],
+          "polygon": [
+            [
+              0.269499,
+              51.438096
+            ],
+            [
+              0.269693,
+              51.438061
+            ],
+            [
+              0.269741,
+              51.438164
+            ],
+            [
+              0.269547,
+              51.438199
+            ],
+            [
+              0.269499,
+              51.438096
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_wc_rg",
+          "name": "Accessible Toilets (Upper E)",
+          "wing": "Rose Gallery",
+          "category": "accessible_toilet",
+          "accessTier": "public",
+          "code": "GBGRA-N208-E059-9D-U1:WC-RG-U",
+          "stepFree": true,
+          "height": 3,
+          "centroid": [
+            0.27227,
+            51.43971
+          ],
+          "polygon": [
+            [
+              0.272253,
+              51.439628
+            ],
+            [
+              0.272403,
+              51.439712
+            ],
+            [
+              0.272287,
+              51.439792
+            ],
+            [
+              0.272137,
+              51.439708
+            ],
+            [
+              0.272253,
+              51.439628
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_lnorth",
+          "name": "North Atrium Lift (Upper)",
+          "wing": "Guildhall",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N211-E053-1B-U1:LIFT-N",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.271332,
+            51.440049
+          ],
+          "polygon": [
+            [
+              0.271253,
+              51.44
+            ],
+            [
+              0.271411,
+              51.44
+            ],
+            [
+              0.271411,
+              51.440098
+            ],
+            [
+              0.271253,
+              51.440098
+            ],
+            [
+              0.271253,
+              51.44
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_lgh",
+          "name": "Guildhall West Lift (Upper)",
+          "wing": "Guildhall",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E042-44-U1:LIFT-GH",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.269748,
+            51.439479
+          ],
+          "polygon": [
+            [
+              0.269669,
+              51.43943
+            ],
+            [
+              0.269827,
+              51.43943
+            ],
+            [
+              0.269827,
+              51.439528
+            ],
+            [
+              0.269669,
+              51.439528
+            ],
+            [
+              0.269669,
+              51.43943
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_lrg",
+          "name": "Rose Gallery Lift (Upper)",
+          "wing": "Rose Gallery",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N199-E063-2B-U1:LIFT-RG",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.272816,
+            51.438963
+          ],
+          "polygon": [
+            [
+              0.272737,
+              51.438914
+            ],
+            [
+              0.272895,
+              51.438914
+            ],
+            [
+              0.272895,
+              51.439012
+            ],
+            [
+              0.272737,
+              51.439012
+            ],
+            [
+              0.272737,
+              51.438914
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_least",
+          "name": "M&S East Lift (Upper)",
+          "wing": "Rose Gallery",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N194-E066-85-U1:LIFT-MS",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.273257,
+            51.438454
+          ],
+          "polygon": [
+            [
+              0.273178,
+              51.438405
+            ],
+            [
+              0.273336,
+              51.438405
+            ],
+            [
+              0.273336,
+              51.438503
+            ],
+            [
+              0.273178,
+              51.438503
+            ],
+            [
+              0.273178,
+              51.438405
+            ]
+          ]
+        },
+        {
+          "id": "bw_u_esc_pl",
+          "name": "Plaza Escalators (Upper)",
+          "wing": "Thames Walk",
+          "category": "stairs",
+          "accessTier": "public",
+          "code": "GBGRA-N191-E052-9H-U1:ESC-PLZ",
+          "stepFree": false,
+          "height": 3.5,
+          "centroid": [
+            0.27125,
+            51.43818
+          ],
+          "polygon": [
+            [
+              0.271149,
+              51.438135
+            ],
+            [
+              0.271351,
+              51.438135
+            ],
+            [
+              0.271351,
+              51.438225
+            ],
+            [
+              0.271149,
+              51.438225
+            ],
+            [
+              0.271149,
+              51.438135
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "floor": "U0",
+      "label": "Lower Mall · Plaza & Cinema",
+      "shortLabel": "L",
+      "order": 0,
+      "building": "Bluewater Shopping Centre",
+      "rooms": [
+        {
+          "id": "bw_l_shell",
+          "name": "Bluewater Shopping Centre",
+          "wing": "Bluewater Shopping Centre",
+          "category": "shell",
+          "accessTier": "public",
+          "height": 0.15,
+          "centroid": [
+            0.270873,
+            51.438731
+          ],
+          "polygon": [
+            [
+              0.27516,
+              51.43805
+            ],
+            [
+              0.274504,
+              51.437779
+            ],
+            [
+              0.273265,
+              51.437928
+            ],
+            [
+              0.273217,
+              51.437782
+            ],
+            [
+              0.272344,
+              51.437742
+            ],
+            [
+              0.272261,
+              51.437515
+            ],
+            [
+              0.271301,
+              51.437464
+            ],
+            [
+              0.271062,
+              51.43737
+            ],
+            [
+              0.271181,
+              51.437291
+            ],
+            [
+              0.271317,
+              51.436507
+            ],
+            [
+              0.270749,
+              51.436464
+            ],
+            [
+              0.270601,
+              51.437209
+            ],
+            [
+              0.270388,
+              51.437062
+            ],
+            [
+              0.270629,
+              51.436964
+            ],
+            [
+              0.270624,
+              51.436807
+            ],
+            [
+              0.270259,
+              51.436783
+            ],
+            [
+              0.270613,
+              51.436627
+            ],
+            [
+              0.270491,
+              51.436492
+            ],
+            [
+              0.270234,
+              51.436524
+            ],
+            [
+              0.2696,
+              51.436654
+            ],
+            [
+              0.27001,
+              51.437297
+            ],
+            [
+              0.27032,
+              51.437454
+            ],
+            [
+              0.269158,
+              51.437886
+            ],
+            [
+              0.269059,
+              51.438004
+            ],
+            [
+              0.26918,
+              51.438131
+            ],
+            [
+              0.269045,
+              51.438042
+            ],
+            [
+              0.267887,
+              51.438442
+            ],
+            [
+              0.26806,
+              51.438628
+            ],
+            [
+              0.268479,
+              51.43844
+            ],
+            [
+              0.268514,
+              51.438584
+            ],
+            [
+              0.267267,
+              51.438748
+            ],
+            [
+              0.267375,
+              51.439081
+            ],
+            [
+              0.267293,
+              51.439237
+            ],
+            [
+              0.267608,
+              51.439367
+            ],
+            [
+              0.268713,
+              51.43916
+            ],
+            [
+              0.268915,
+              51.439299
+            ],
+            [
+              0.268479,
+              51.439686
+            ],
+            [
+              0.268617,
+              51.439776
+            ],
+            [
+              0.26904,
+              51.439709
+            ],
+            [
+              0.269095,
+              51.43988
+            ],
+            [
+              0.268697,
+              51.439979
+            ],
+            [
+              0.268842,
+              51.440149
+            ],
+            [
+              0.269162,
+              51.440058
+            ],
+            [
+              0.269407,
+              51.440157
+            ],
+            [
+              0.269956,
+              51.439716
+            ],
+            [
+              0.270278,
+              51.43985
+            ],
+            [
+              0.270206,
+              51.439936
+            ],
+            [
+              0.270302,
+              51.440052
+            ],
+            [
+              0.270573,
+              51.439972
+            ],
+            [
+              0.27091,
+              51.440108
+            ],
+            [
+              0.270816,
+              51.44017
+            ],
+            [
+              0.271119,
+              51.441021
+            ],
+            [
+              0.272023,
+              51.44093
+            ],
+            [
+              0.272355,
+              51.440868
+            ],
+            [
+              0.272131,
+              51.440166
+            ],
+            [
+              0.272019,
+              51.440182
+            ],
+            [
+              0.271907,
+              51.439989
+            ],
+            [
+              0.272492,
+              51.439761
+            ],
+            [
+              0.272506,
+              51.439638
+            ],
+            [
+              0.272917,
+              51.439694
+            ],
+            [
+              0.273108,
+              51.439475
+            ],
+            [
+              0.27385,
+              51.439698
+            ],
+            [
+              0.273937,
+              51.439553
+            ],
+            [
+              0.273651,
+              51.439374
+            ],
+            [
+              0.273865,
+              51.439021
+            ],
+            [
+              0.274206,
+              51.438861
+            ],
+            [
+              0.273682,
+              51.438879
+            ],
+            [
+              0.273403,
+              51.438776
+            ],
+            [
+              0.273482,
+              51.438628
+            ],
+            [
+              0.273863,
+              51.438592
+            ],
+            [
+              0.274408,
+              51.438766
+            ],
+            [
+              0.27516,
+              51.43805
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_corr_gh",
+          "name": "Guildhall Mall",
+          "wing": "Guildhall",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270267,
+            51.439429
+          ],
+          "polygon": [
+            [
+              0.271411,
+              51.439825
+            ],
+            [
+              0.270794,
+              51.439559
+            ],
+            [
+              0.269994,
+              51.439223
+            ],
+            [
+              0.269104,
+              51.438883
+            ],
+            [
+              0.26899,
+              51.438997
+            ],
+            [
+              0.269878,
+              51.439337
+            ],
+            [
+              0.270672,
+              51.439671
+            ],
+            [
+              0.271289,
+              51.439935
+            ],
+            [
+              0.271411,
+              51.439825
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_corr_rg",
+          "name": "Rose Gallery",
+          "wing": "Rose Gallery",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.272236,
+            51.439166
+          ],
+          "polygon": [
+            [
+              0.271587,
+              51.4399
+            ],
+            [
+              0.27199,
+              51.439557
+            ],
+            [
+              0.272656,
+              51.4389
+            ],
+            [
+              0.273073,
+              51.438454
+            ],
+            [
+              0.272887,
+              51.438386
+            ],
+            [
+              0.272472,
+              51.43883
+            ],
+            [
+              0.27181,
+              51.439483
+            ],
+            [
+              0.271413,
+              51.43982
+            ],
+            [
+              0.271587,
+              51.4399
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_corr_tw",
+          "name": "Thames Walk",
+          "wing": "Thames Walk",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270949,
+            51.438299
+          ],
+          "polygon": [
+            [
+              0.269095,
+              51.438881
+            ],
+            [
+              0.269581,
+              51.43849
+            ],
+            [
+              0.270078,
+              51.438315
+            ],
+            [
+              0.270797,
+              51.438157
+            ],
+            [
+              0.271865,
+              51.438126
+            ],
+            [
+              0.272447,
+              51.438197
+            ],
+            [
+              0.272912,
+              51.43834
+            ],
+            [
+              0.273008,
+              51.43822
+            ],
+            [
+              0.272513,
+              51.438069
+            ],
+            [
+              0.271873,
+              51.437992
+            ],
+            [
+              0.270761,
+              51.438025
+            ],
+            [
+              0.26999,
+              51.438191
+            ],
+            [
+              0.269435,
+              51.43839
+            ],
+            [
+              0.268925,
+              51.438799
+            ],
+            [
+              0.269095,
+              51.438881
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_corr_pl",
+          "name": "The Plaza",
+          "wing": "The Plaza & Dining",
+          "category": "corridor",
+          "accessTier": "public",
+          "height": 0.28,
+          "centroid": [
+            0.270785,
+            51.437582
+          ],
+          "polygon": [
+            [
+              0.27088,
+              51.43809
+            ],
+            [
+              0.270864,
+              51.437605
+            ],
+            [
+              0.270914,
+              51.437054
+            ],
+            [
+              0.270712,
+              51.437046
+            ],
+            [
+              0.270662,
+              51.437603
+            ],
+            [
+              0.270678,
+              51.438092
+            ],
+            [
+              0.27088,
+              51.43809
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_ent_tw",
+          "name": "Thames Walk Main Entrance",
+          "wing": "Thames Walk",
+          "category": "entrance",
+          "accessTier": "public",
+          "code": "GBGRA-N184-E054-71-U0:ENT-TW",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.27148,
+            51.43756
+          ],
+          "polygon": [
+            [
+              0.271312,
+              51.437508
+            ],
+            [
+              0.271627,
+              51.437487
+            ],
+            [
+              0.271648,
+              51.437612
+            ],
+            [
+              0.271333,
+              51.437633
+            ],
+            [
+              0.271312,
+              51.437508
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_ent_wg",
+          "name": "Wintergarden East Entrance",
+          "wing": "Rose Gallery",
+          "category": "entrance",
+          "accessTier": "public",
+          "code": "GBGRA-N202-E070-39-U0:ENT-WG",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.27386,
+            51.43922
+          ],
+          "polygon": [
+            [
+              0.273803,
+              51.439108
+            ],
+            [
+              0.274046,
+              51.439235
+            ],
+            [
+              0.273917,
+              51.439332
+            ],
+            [
+              0.273674,
+              51.439205
+            ],
+            [
+              0.273803,
+              51.439108
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_ent_vl",
+          "name": "The Village & Bus Entrance",
+          "wing": "Guildhall",
+          "category": "entrance",
+          "accessTier": "public",
+          "code": "GBGRA-N210-E035-8J-U0:ENT-VIL",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.26878,
+            51.43988
+          ],
+          "polygon": [
+            [
+              0.268604,
+              51.439874
+            ],
+            [
+              0.268849,
+              51.439779
+            ],
+            [
+              0.268956,
+              51.439886
+            ],
+            [
+              0.268711,
+              51.439981
+            ],
+            [
+              0.268604,
+              51.439874
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_jl",
+          "name": "John Lewis & Waitrose (L)",
+          "wing": "Guildhall",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N217-E055-5Y-U0:JL-LWR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.27164,
+            51.44054
+          ],
+          "polygon": [
+            [
+              0.271119,
+              51.441021
+            ],
+            [
+              0.270816,
+              51.44017
+            ],
+            [
+              0.271954,
+              51.440026
+            ],
+            [
+              0.272019,
+              51.440182
+            ],
+            [
+              0.272131,
+              51.440166
+            ],
+            [
+              0.272355,
+              51.440868
+            ],
+            [
+              0.271119,
+              51.441021
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_ms",
+          "name": "Marks & Spencer (Lower)",
+          "wing": "Rose Gallery",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N193-E073-8Q-U0:MS-LWR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.27422,
+            51.43837
+          ],
+          "polygon": [
+            [
+              0.273265,
+              51.437928
+            ],
+            [
+              0.273482,
+              51.438628
+            ],
+            [
+              0.273863,
+              51.438592
+            ],
+            [
+              0.274259,
+              51.438796
+            ],
+            [
+              0.274408,
+              51.438766
+            ],
+            [
+              0.27516,
+              51.43805
+            ],
+            [
+              0.274504,
+              51.437779
+            ],
+            [
+              0.273265,
+              51.437928
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_hof",
+          "name": "House of Fraser (Lower)",
+          "wing": "Guildhall",
+          "category": "anchor",
+          "accessTier": "public",
+          "code": "GBGRA-N200-E029-9Z-U0:HOF-LWR",
+          "stepFree": true,
+          "height": 4.8,
+          "centroid": [
+            0.26795,
+            51.43898
+          ],
+          "polygon": [
+            [
+              0.268713,
+              51.43916
+            ],
+            [
+              0.268514,
+              51.438584
+            ],
+            [
+              0.267267,
+              51.438748
+            ],
+            [
+              0.267375,
+              51.439081
+            ],
+            [
+              0.267293,
+              51.439237
+            ],
+            [
+              0.26748,
+              51.439365
+            ],
+            [
+              0.268713,
+              51.43916
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_zara",
+          "name": "Zara (Lower Guildhall)",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E049-2B-U0:ZARA-L",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27081,
+            51.43951
+          ],
+          "polygon": [
+            [
+              0.270511,
+              51.4395
+            ],
+            [
+              0.270926,
+              51.439338
+            ],
+            [
+              0.271109,
+              51.43952
+            ],
+            [
+              0.270694,
+              51.439682
+            ],
+            [
+              0.270511,
+              51.4395
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_reiss",
+          "name": "Reiss",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N209-E049-7Y-U0:REISS",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.27075,
+            51.43979
+          ],
+          "polygon": [
+            [
+              0.270574,
+              51.439784
+            ],
+            [
+              0.270819,
+              51.439689
+            ],
+            [
+              0.270926,
+              51.439796
+            ],
+            [
+              0.270681,
+              51.439891
+            ],
+            [
+              0.270574,
+              51.439784
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_massimo",
+          "name": "Massimo Dutti",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N201-E042-3B-U0:MASSIMO",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.26984,
+            51.43914
+          ],
+          "polygon": [
+            [
+              0.269632,
+              51.439136
+            ],
+            [
+              0.269926,
+              51.439022
+            ],
+            [
+              0.270048,
+              51.439144
+            ],
+            [
+              0.269754,
+              51.439258
+            ],
+            [
+              0.269632,
+              51.439136
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_spacenk",
+          "name": "Space NK & Rituals",
+          "wing": "Guildhall",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N200-E040-75-U0:SPACENK",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.26947,
+            51.439
+          ],
+          "polygon": [
+            [
+              0.269294,
+              51.438994
+            ],
+            [
+              0.269539,
+              51.438899
+            ],
+            [
+              0.269646,
+              51.439006
+            ],
+            [
+              0.269401,
+              51.439101
+            ],
+            [
+              0.269294,
+              51.438994
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_zizzi",
+          "name": "Zizzi (The Village)",
+          "wing": "Guildhall",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N211-E036-9H-U0:ZIZZI",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.26899,
+            51.43997
+          ],
+          "polygon": [
+            [
+              0.268769,
+              51.439912
+            ],
+            [
+              0.269166,
+              51.439869
+            ],
+            [
+              0.269211,
+              51.440028
+            ],
+            [
+              0.268814,
+              51.440071
+            ],
+            [
+              0.268769,
+              51.439912
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_uniqlo",
+          "name": "Uniqlo",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N199-E060-7T-U0:UNIQLO",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27234,
+            51.4389
+          ],
+          "polygon": [
+            [
+              0.272276,
+              51.438743
+            ],
+            [
+              0.272597,
+              51.438923
+            ],
+            [
+              0.272404,
+              51.439057
+            ],
+            [
+              0.272083,
+              51.438877
+            ],
+            [
+              0.272276,
+              51.438743
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_sephora",
+          "name": "Sephora",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N204-E059-10-U0:SEPHORA",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.2722,
+            51.4394
+          ],
+          "polygon": [
+            [
+              0.272148,
+              51.439262
+            ],
+            [
+              0.272426,
+              51.439418
+            ],
+            [
+              0.272252,
+              51.439538
+            ],
+            [
+              0.271974,
+              51.439382
+            ],
+            [
+              0.272148,
+              51.439262
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_bershka",
+          "name": "Bershka & Pull&Bear",
+          "wing": "Rose Gallery",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N202-E058-46-U0:BERSHKA",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27203,
+            51.4392
+          ],
+          "polygon": [
+            [
+              0.271968,
+              51.439068
+            ],
+            [
+              0.272246,
+              51.439225
+            ],
+            [
+              0.272092,
+              51.439332
+            ],
+            [
+              0.271814,
+              51.439175
+            ],
+            [
+              0.271968,
+              51.439068
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_pret",
+          "name": "Pret A Manger",
+          "wing": "Rose Gallery",
+          "category": "cafe",
+          "accessTier": "public",
+          "code": "GBGRA-N207-E057-9J-U0:PRET",
+          "stepFree": true,
+          "height": 3.2,
+          "centroid": [
+            0.27198,
+            51.43963
+          ],
+          "polygon": [
+            [
+              0.271951,
+              51.439529
+            ],
+            [
+              0.272144,
+              51.439637
+            ],
+            [
+              0.272009,
+              51.439731
+            ],
+            [
+              0.271816,
+              51.439623
+            ],
+            [
+              0.271951,
+              51.439529
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_mcd",
+          "name": "Wintergarden Food Court",
+          "wing": "Rose Gallery",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N206-E068-96-U0:WGFDCRT",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27356,
+            51.43954
+          ],
+          "polygon": [
+            [
+              0.273419,
+              51.439358
+            ],
+            [
+              0.273884,
+              51.439539
+            ],
+            [
+              0.273701,
+              51.439722
+            ],
+            [
+              0.273236,
+              51.439541
+            ],
+            [
+              0.273419,
+              51.439358
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_jd",
+          "name": "JD Sports Flagship",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N194-E042-6F-U0:JDSPORT",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.26985,
+            51.43847
+          ],
+          "polygon": [
+            [
+              0.269571,
+              51.438417
+            ],
+            [
+              0.270042,
+              51.438333
+            ],
+            [
+              0.270129,
+              51.438523
+            ],
+            [
+              0.269658,
+              51.438607
+            ],
+            [
+              0.269571,
+              51.438417
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_hm",
+          "name": "H&M (Lower Thames Walk)",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N192-E050-9T-U0:HM-LWR",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.27096,
+            51.43828
+          ],
+          "polygon": [
+            [
+              0.270705,
+              51.438192
+            ],
+            [
+              0.271193,
+              51.438171
+            ],
+            [
+              0.271215,
+              51.438368
+            ],
+            [
+              0.270727,
+              51.438389
+            ],
+            [
+              0.270705,
+              51.438192
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_next",
+          "name": "Next (Lower)",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N188-E042-8M-U0:NEXT-L",
+          "stepFree": true,
+          "height": 4,
+          "centroid": [
+            0.26978,
+            51.43792
+          ],
+          "polygon": [
+            [
+              0.269457,
+              51.437853
+            ],
+            [
+              0.269978,
+              51.437748
+            ],
+            [
+              0.270103,
+              51.437987
+            ],
+            [
+              0.269582,
+              51.438092
+            ],
+            [
+              0.269457,
+              51.437853
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_boots",
+          "name": "Boots Pharmacy (Lower)",
+          "wing": "Thames Walk",
+          "category": "pharmacy",
+          "accessTier": "public",
+          "code": "GBGRA-N188-E055-90-U0:BOOTS-L",
+          "stepFree": true,
+          "height": 3.8,
+          "centroid": [
+            0.2717,
+            51.43791
+          ],
+          "polygon": [
+            [
+              0.271474,
+              51.437787
+            ],
+            [
+              0.271962,
+              51.437819
+            ],
+            [
+              0.271926,
+              51.438033
+            ],
+            [
+              0.271438,
+              51.438001
+            ],
+            [
+              0.271474,
+              51.437787
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_vsec",
+          "name": "Victoria's Secret",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N191-E058-4A-U0:VSECRET",
+          "stepFree": true,
+          "height": 3.6,
+          "centroid": [
+            0.27204,
+            51.43822
+          ],
+          "polygon": [
+            [
+              0.271901,
+              51.438126
+            ],
+            [
+              0.272215,
+              51.438154
+            ],
+            [
+              0.272179,
+              51.438314
+            ],
+            [
+              0.271865,
+              51.438286
+            ],
+            [
+              0.271901,
+              51.438126
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_lush",
+          "name": "Lush & Superdrug",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N188-E051-3V-U0:LUSH",
+          "stepFree": true,
+          "height": 3.4,
+          "centroid": [
+            0.27112,
+            51.43797
+          ],
+          "polygon": [
+            [
+              0.270976,
+              51.437907
+            ],
+            [
+              0.271264,
+              51.437907
+            ],
+            [
+              0.271264,
+              51.438033
+            ],
+            [
+              0.270976,
+              51.438033
+            ],
+            [
+              0.270976,
+              51.437907
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_fl",
+          "name": "Foot Locker",
+          "wing": "Thames Walk",
+          "category": "shop",
+          "accessTier": "public",
+          "code": "GBGRA-N191-E061-1H-U0:FTLCKR",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.27245,
+            51.43823
+          ],
+          "polygon": [
+            [
+              0.272328,
+              51.438144
+            ],
+            [
+              0.272612,
+              51.438175
+            ],
+            [
+              0.272572,
+              51.438316
+            ],
+            [
+              0.272288,
+              51.438285
+            ],
+            [
+              0.272328,
+              51.438144
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_nandos",
+          "name": "Nando's & ASK Italian",
+          "wing": "The Plaza & Dining",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N186-E048-4Z-U0:NANDOS",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.27058,
+            51.43776
+          ],
+          "polygon": [
+            [
+              0.270421,
+              51.437679
+            ],
+            [
+              0.270739,
+              51.437679
+            ],
+            [
+              0.270739,
+              51.437841
+            ],
+            [
+              0.270421,
+              51.437841
+            ],
+            [
+              0.270421,
+              51.437679
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_fiveg",
+          "name": "Five Guys & Bella Italia",
+          "wing": "The Plaza & Dining",
+          "category": "dining",
+          "accessTier": "public",
+          "code": "GBGRA-N183-E050-2S-U0:FIVEGUY",
+          "stepFree": true,
+          "height": 3.5,
+          "centroid": [
+            0.27095,
+            51.43753
+          ],
+          "polygon": [
+            [
+              0.270791,
+              51.437449
+            ],
+            [
+              0.271109,
+              51.437449
+            ],
+            [
+              0.271109,
+              51.437611
+            ],
+            [
+              0.270791,
+              51.437611
+            ],
+            [
+              0.270791,
+              51.437449
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_cinema",
+          "name": "Showcase Cinema de Lux",
+          "wing": "The Plaza & Dining",
+          "category": "cinema",
+          "accessTier": "public",
+          "code": "GBGRA-N175-E049-4M-U0:CINEMA",
+          "stepFree": true,
+          "height": 4.5,
+          "centroid": [
+            0.27076,
+            51.43678
+          ],
+          "polygon": [
+            [
+              0.270347,
+              51.436653
+            ],
+            [
+              0.271121,
+              51.436603
+            ],
+            [
+              0.271173,
+              51.436907
+            ],
+            [
+              0.270399,
+              51.436957
+            ],
+            [
+              0.270347,
+              51.436653
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_aed",
+          "name": "Guest Services & AED",
+          "wing": "Thames Walk",
+          "category": "aed",
+          "accessTier": "public",
+          "code": "GBGRA-N190-E047-4G-U0:AED-PLZ",
+          "stepFree": true,
+          "height": 2.8,
+          "centroid": [
+            0.27045,
+            51.43812
+          ],
+          "polygon": [
+            [
+              0.270364,
+              51.438075
+            ],
+            [
+              0.270536,
+              51.438075
+            ],
+            [
+              0.270536,
+              51.438165
+            ],
+            [
+              0.270364,
+              51.438165
+            ],
+            [
+              0.270364,
+              51.438075
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_wc_gh",
+          "name": "Accessible Toilets (Guildhall)",
+          "wing": "Guildhall",
+          "category": "accessible_toilet",
+          "accessTier": "public",
+          "code": "GBGRA-N206-E041-41-U0:WC-GH-L",
+          "stepFree": true,
+          "height": 3,
+          "centroid": [
+            0.2696,
+            51.43957
+          ],
+          "polygon": [
+            [
+              0.269469,
+              51.439558
+            ],
+            [
+              0.26964,
+              51.439491
+            ],
+            [
+              0.269731,
+              51.439582
+            ],
+            [
+              0.26956,
+              51.439649
+            ],
+            [
+              0.269469,
+              51.439558
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_wc_pl",
+          "name": "Accessible Toilets (Thames)",
+          "wing": "Thames Walk",
+          "category": "accessible_toilet",
+          "accessTier": "public",
+          "code": "GBGRA-N186-E059-1N-U0:WC-TW-L",
+          "stepFree": true,
+          "height": 3,
+          "centroid": [
+            0.27219,
+            51.4378
+          ],
+          "polygon": [
+            [
+              0.272102,
+              51.437738
+            ],
+            [
+              0.272302,
+              51.437755
+            ],
+            [
+              0.272278,
+              51.437862
+            ],
+            [
+              0.272078,
+              51.437845
+            ],
+            [
+              0.272102,
+              51.437738
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_lnorth",
+          "name": "North Atrium Lift (Lower)",
+          "wing": "Guildhall",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N211-E053-1B-U0:LIFT-N",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.271332,
+            51.440049
+          ],
+          "polygon": [
+            [
+              0.271253,
+              51.44
+            ],
+            [
+              0.271411,
+              51.44
+            ],
+            [
+              0.271411,
+              51.440098
+            ],
+            [
+              0.271253,
+              51.440098
+            ],
+            [
+              0.271253,
+              51.44
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_lgh",
+          "name": "Guildhall West Lift (Lower)",
+          "wing": "Guildhall",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N205-E042-44-U0:LIFT-GH",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.269748,
+            51.439479
+          ],
+          "polygon": [
+            [
+              0.269669,
+              51.43943
+            ],
+            [
+              0.269827,
+              51.43943
+            ],
+            [
+              0.269827,
+              51.439528
+            ],
+            [
+              0.269669,
+              51.439528
+            ],
+            [
+              0.269669,
+              51.43943
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_lrg",
+          "name": "Rose Gallery Lift (Lower)",
+          "wing": "Rose Gallery",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N199-E063-2B-U0:LIFT-RG",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.272816,
+            51.438963
+          ],
+          "polygon": [
+            [
+              0.272737,
+              51.438914
+            ],
+            [
+              0.272895,
+              51.438914
+            ],
+            [
+              0.272895,
+              51.439012
+            ],
+            [
+              0.272737,
+              51.439012
+            ],
+            [
+              0.272737,
+              51.438914
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_least",
+          "name": "M&S East Lift (Lower)",
+          "wing": "Rose Gallery",
+          "category": "lift",
+          "accessTier": "public",
+          "code": "GBGRA-N194-E066-85-U0:LIFT-MS",
+          "stepFree": true,
+          "height": 4.2,
+          "centroid": [
+            0.273257,
+            51.438454
+          ],
+          "polygon": [
+            [
+              0.273178,
+              51.438405
+            ],
+            [
+              0.273336,
+              51.438405
+            ],
+            [
+              0.273336,
+              51.438503
+            ],
+            [
+              0.273178,
+              51.438503
+            ],
+            [
+              0.273178,
+              51.438405
+            ]
+          ]
+        },
+        {
+          "id": "bw_l_esc_pl",
+          "name": "Plaza Escalators (Lower)",
+          "wing": "Thames Walk",
+          "category": "stairs",
+          "accessTier": "public",
+          "code": "GBGRA-N191-E052-9H-U0:ESC-PLZ",
+          "stepFree": false,
+          "height": 3.5,
+          "centroid": [
+            0.27125,
+            51.43818
+          ],
+          "polygon": [
+            [
+              0.271149,
+              51.438135
+            ],
+            [
+              0.271351,
+              51.438135
+            ],
+            [
+              0.271351,
+              51.438225
+            ],
+            [
+              0.271149,
+              51.438225
+            ],
+            [
+              0.271149,
+              51.438135
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

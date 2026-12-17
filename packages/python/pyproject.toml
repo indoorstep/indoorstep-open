@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indoorstep"
+version = "1.0.0"
+description = "Open, patent-safe, 100% offline fixed-length (15-char) human-readable location standard with instant mental maps, GF(32) typo recovery, and 3D floors."
+readme = "../../README.md"
+authors = [{ name = "INDOTEC LIMITED", email = "hello@indoorstep.org" }]
+license = {text = "Apache-2.0"}
+requires-python = ">=3.8"
+keywords = ["indoorstep", "geocoding", "location", "what3words", "plus-codes", "wgs84", "gis", "offline"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.urls]
+Homepage = "https://indoorstep.org"
+Repository = "https://github.com/ka61/indoorstep-open"
+
+[project.scripts]
+indoorstep = "indoorstep.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["indoorstep*"]

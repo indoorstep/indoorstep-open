@@ -1,0 +1,59 @@
+{
+  "name": "indoorstep",
+  "version": "1.0.0",
+  "description": "Open, patent-safe, 100% offline fixed-length (15-char) human-readable location standard with instant mental maps, GF(32) typo recovery, 3D floors, 39,671 canonical world places, and an optional 171k offline reverse-geocoder pack.",
+  "homepage": "https://indoorstep.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ka61/indoorstep-open.git",
+    "directory": "packages/js"
+  },
+  "author": "INDOTEC LIMITED <hello@indoorstep.org> (https://indoorstep.org)",
+  "license": "Apache-2.0",
+  "keywords": [
+    "indoorstep",
+    "geocoding",
+    "location",
+    "what3words-alternative",
+    "plus-codes",
+    "geohash",
+    "digipin",
+    "wgs84",
+    "offline",
+    "checksum",
+    "gis"
+  ],
+  "main": "./indoorstep.js",
+  "module": "./indoorstep.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./indoorstep.mjs",
+      "require": "./indoorstep.js"
+    },
+    "./cities": "./indoorstep-cities.js",
+    "./cities-lite": "./indoorstep-cities-lite.js",
+    "./search-pack": "./indoorstep-search-pack.js"
+  },
+  "bin": {
+    "indoorstep": "./cli.js"
+  },
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "indoorstep.js",
+    "indoorstep.mjs",
+    "indoorstep-cities.js",
+    "indoorstep-cities-lite.js",
+    "indoorstep-search-pack.js",
+    "cli.js",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

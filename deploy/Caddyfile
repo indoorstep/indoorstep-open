@@ -1,0 +1,14 @@
+# IndoorStep Unified Caddy Reverse Proxy (Automatic Let's Encrypt HTTPS)
+# Install to: /etc/caddy/Caddyfile
+# Reload:     sudo systemctl reload caddy
+#
+# Caddy automatically provisions and renews TLS certificates for indoorstep.org
+# (plus www.indoorstep.org, indoorstep.com, and optional api.indoorstep.org).
+
+indoorstep.org, www.indoorstep.org, indoorstep.com, www.indoorstep.com, api.indoorstep.org {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080 {
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IndoorStep Minimal Browser Integration Example</title>
+<style>body{font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 18px;line-height:1.6}code{background:#f2efe9;padding:2px 6px;border-radius:5px}</style>
+
+<script>(function(){try{var p=localStorage.getItem("indoorstep_theme")||"auto";var d=(p==="dark")||(p==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+<link rel="stylesheet" href="../web/theme.css">
+<script src="../web/theme.js" defer></script>
+</head>
+<body>
+<h2>IndoorStep — 15-Line Browser Drop-In Example</h2>
+<p>Works 100% offline with zero build step. Include <code>indoorstep.js</code> alone for 173 Tier-0 world metros + the global grid, or also include <code>indoorstep-cities.js</code> for all 39,671 canonical places.</p>
+<pre id="out" style="background:#10151C;color:#E5ECF3;padding:16px;border-radius:10px;overflow:auto"></pre>
+
+<script src="../packages/js/indoorstep.js"></script>
+<script src="../packages/js/indoorstep-cities-lite.js"></script>
+<script>
+  const eiffel = IndoorStep.encode(48.85837, 2.29448, { floor: "U2", checkedFloor: true });
+  const fixes  = IndoorStep.suggestCorrections("FRPAR-N065-W398-82", 48.85, 2.30);
+  const parsed = IndoorStep.parseAny("https://indoorstep.org/FRPAR-N055-W398-82");
+  document.getElementById("out").textContent = JSON.stringify({
+    placesLoaded: IndoorStep.getCityCount(),
+    eiffel3m: eiffel.code,
+    eiffel100mPrivacy: eiffel.privacy100m,
+    mentalMap: eiffel.summary,
+    typoAutoFix: fixes[0],
+    parsedFromUrl: { ok: parsed.ok, anchorId: parsed.anchorId, lat: parsed.lat, lon: parsed.lon }
+  }, null, 2);
+</script>
+</body>
+</html>

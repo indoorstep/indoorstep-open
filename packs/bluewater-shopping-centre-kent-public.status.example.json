@@ -1,0 +1,11 @@
+{
+  "lifts": [],
+  "escalators": [],
+  "stairs": [],
+  "corridors": [],
+  "closedRooms": [],
+  "emergencyMode": "none",
+  "emergencyMessage": "",
+  "disableAllLifts": false,
+  "note": "Copy this file to <pack-id>.status.json inside ./packs/ to toggle live lift/escalator outages or emergency banners without restarting the server."
+}

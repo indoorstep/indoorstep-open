@@ -1,0 +1,225 @@
+{
+  "standard": "IndoorStep Frozen Public Standard",
+  "spec_version": "1.0.0",
+  "version": "2.4.2",
+  "license": "CC0-1.0 / Apache-2.0",
+  "checksum": "GF(32) x^5+x^2+1 Crockford Base-32",
+  "grid": "Power-of-2 WGS84 (TILE_LAT_DEG=0.178, 2048 cols for |lat|<60.5)",
+  "guarantees": {
+    "border_flips_per_5000": 0,
+    "seam_flips_per_5000": 0,
+    "tier0_embedded_metros": 173,
+    "named_places_full": 39671
+  },
+  "vectors": [
+    {
+      "name": "Notre Dame, Paris",
+      "lat": 48.85341,
+      "lon": 2.3488,
+      "code_3m": "FRPAR-N000-E000-7B",
+      "code_10m": "FRPAR-N000-E000-0N",
+      "code_100m": "FRPAR-N00X-E00X-0Q",
+      "grid_code": "19Z4D-S840-W177-4R",
+      "decoded_lat": 48.853425,
+      "decoded_lon": 2.3488227
+    },
+    {
+      "name": "Eiffel Tower, Paris",
+      "lat": 48.85837,
+      "lon": 2.29448,
+      "code_3m": "FRPAR-N055-W398-82",
+      "code_10m": "FRPAR-N055-W398-0S",
+      "code_100m": "FRPAR-N05X-W39X-0R",
+      "grid_code": "19Z4D-S785-W576-5T",
+      "decoded_lat": 48.8583707,
+      "decoded_lon": 2.294493
+    },
+    {
+      "name": "Tokyo Station",
+      "lat": 35.68124,
+      "lon": 139.76712,
+      "code_3m": "JPTYO-N000-W000-9D",
+      "code_10m": "JPTYO-N000-W000-0A",
+      "code_100m": "JPTYO-N00X-W00X-08",
+      "grid_code": "15BWV-S840-W605-6A",
+      "decoded_lat": 35.681251,
+      "decoded_lon": 139.7671066
+    },
+    {
+      "name": "Shibuya Crossing",
+      "lat": 35.65948,
+      "lon": 139.70055,
+      "code_3m": "JPTYO-S241-W602-4T",
+      "code_10m": "JPTYO-S241-W602-05",
+      "code_100m": "JPTYO-S24X-W60X-0P",
+      "grid_code": "159WT-N892-E383-2Z",
+      "decoded_lat": 35.65947,
+      "decoded_lon": 139.7005502
+    },
+    {
+      "name": "Westfield Stratford",
+      "lat": 51.54321,
+      "lon": -0.00612,
+      "code_3m": "GBLON-N398-E843-30",
+      "code_10m": "GBLON-N398-E843-01",
+      "code_100m": "GBLON-N39X-E84X-0P",
+      "grid_code": "1AX3Z-S620-E567-7J",
+      "decoded_lat": 51.5431986,
+      "decoded_lon": -0.0061241
+    },
+    {
+      "name": "London Heathrow",
+      "lat": 51.47002,
+      "lon": -0.45429,
+      "code_3m": "GBLHR-S000-E000-1V",
+      "code_10m": "GBLHR-S000-E000-07",
+      "code_100m": "GBLHR-S00X-E00X-05",
+      "grid_code": "1AV3X-N545-W103-6K",
+      "decoded_lat": 51.470007,
+      "decoded_lon": -0.454271
+    },
+    {
+      "name": "Bengaluru Whitefield",
+      "lat": 12.9698,
+      "lon": 77.75,
+      "code_3m": "INWFD-N000-W488-9D",
+      "code_10m": "INWFD-N000-W488-0A",
+      "code_100m": "INWFD-N00X-W48X-0Q",
+      "grid_code": "0XBHT-S035-W360-6J",
+      "decoded_lat": 12.9698151,
+      "decoded_lon": 77.7500068
+    },
+    {
+      "name": "Marathahalli West (Corridor)",
+      "lat": 12.9756,
+      "lon": 77.693,
+      "code_3m": "INBLM-N028-E928-22",
+      "code_10m": "INBLM-N028-E928-0Z",
+      "code_100m": "INBLM-N02X-E92X-05",
+      "grid_code": "0XBHS-N028-E928-2V",
+      "decoded_lat": 12.9756063,
+      "decoded_lon": 77.6930017
+    },
+    {
+      "name": "Marathahalli East (Corridor)",
+      "lat": 12.9756,
+      "lon": 77.69715,
+      "code_3m": "INWFM-N028-W933-2C",
+      "code_10m": "INWFM-N028-W933-0H",
+      "code_100m": "INWFM-N02X-W93X-06",
+      "grid_code": "0XBHT-N028-W933-29",
+      "decoded_lat": 12.9756063,
+      "decoded_lon": 77.6971625
+    },
+    {
+      "name": "London-Heathrow Midpoint",
+      "lat": 51.488,
+      "lon": -0.29,
+      "code_3m": "GBSUT-N745-W182-4B",
+      "code_10m": "GBSUT-N745-W182-0M",
+      "code_100m": "GBSUT-N74X-W18X-0P",
+      "grid_code": "1AV3Y-N745-W182-4W",
+      "decoded_lat": 51.4880074,
+      "decoded_lon": -0.2899945
+    },
+    {
+      "name": "Golden Gate Bridge",
+      "lat": 37.8199,
+      "lon": -122.4783,
+      "code_3m": "USSFO-N499-W518-81",
+      "code_10m": "USSFO-N499-W518-0T",
+      "code_100m": "USSFO-N49X-W51X-0D",
+      "grid_code": "162E7-S811-W410-4Q",
+      "decoded_lat": 37.8199021,
+      "decoded_lon": -122.4783051
+    },
+    {
+      "name": "Colosseum, Rome",
+      "lat": 41.8902,
+      "lon": 12.4922,
+      "code_3m": "ITROM-S058-E081-6P",
+      "code_10m": "ITROM-S058-E081-0M",
+      "code_100m": "ITROM-S05X-E08X-0Z",
+      "grid_code": "17F67-N901-W632-32",
+      "decoded_lat": 41.8901991,
+      "decoded_lon": 12.4921843
+    },
+    {
+      "name": "Statue of Liberty",
+      "lat": 40.68925,
+      "lon": -74.0445,
+      "code_3m": "USNYC-S763-W498-4Z",
+      "code_10m": "USNYC-S763-W498-00",
+      "code_100m": "USNYC-S76X-W49X-0A",
+      "grid_code": "172PT-S574-E399-9Z",
+      "decoded_lat": 40.6892467,
+      "decoded_lon": -74.0445132
+    },
+    {
+      "name": "Coimbatore",
+      "lat": 11.01684,
+      "lon": 76.95583,
+      "code_3m": "INCJB-S000-W000-3E",
+      "code_10m": "INCJB-S000-W000-0F",
+      "code_100m": "INCJB-S00X-W00X-0D",
+      "grid_code": "0WNHN-N020-E563-4P",
+      "decoded_lat": 11.0168289,
+      "decoded_lon": 76.9558167
+    },
+    {
+      "name": "Reykjavik (Nordic Hub)",
+      "lat": 64.14658,
+      "lon": -21.94264,
+      "code_3m": "ISREK-S000-W000-3N",
+      "code_10m": "ISREK-S000-W000-0M",
+      "code_100m": "ISREK-S00X-W00X-0P",
+      "grid_code": "1ENJ1-N976-E146-7E",
+      "decoded_lat": 64.146567,
+      "decoded_lon": -21.9426692
+    },
+    {
+      "name": "Anchorage (Alaskan Hub)",
+      "lat": 61.21806,
+      "lon": -149.90028,
+      "code_3m": "USANC-N000-W000-9E",
+      "code_10m": "USANC-N000-W000-09",
+      "code_100m": "USANC-N00X-W00X-0B",
+      "grid_code": "1E56N-N078-E220-3M",
+      "decoded_lat": 61.218071,
+      "decoded_lon": -149.900309
+    },
+    {
+      "name": "Oslo 60°N corner",
+      "lat": 60.08,
+      "lon": 10.89,
+      "code_3m": "1DX5X-S701-E442-7A",
+      "code_10m": "1DX5X-S701-E442-0M",
+      "code_100m": "1DX5X-S70X-E44X-07",
+      "grid_code": "1DX5X-S701-E442-7A",
+      "decoded_lat": 60.0800071,
+      "decoded_lon": 10.8899802
+    },
+    {
+      "name": "Svalbard 75°N corner",
+      "lat": 75.08,
+      "lon": 15.25,
+      "code_3m": "1GKNB-S167-W123-58",
+      "code_10m": "1GKNB-S167-W123-0B",
+      "code_100m": "1GKNB-S16X-W12X-0X",
+      "grid_code": "1GKNB-S167-W123-58",
+      "decoded_lat": 75.0799936,
+      "decoded_lon": 15.2500142
+    },
+    {
+      "name": "Antarctic 82°S",
+      "lat": -82.1,
+      "lon": -45,
+      "code_3m": "009SZ-S234-E539-53",
+      "code_10m": "009SZ-S234-E539-00",
+      "code_100m": "009SZ-S23X-E53X-02",
+      "grid_code": "009SZ-S234-E539-53",
+      "decoded_lat": -82.0999989,
+      "decoded_lon": -45.0001121
+    }
+  ]
+}

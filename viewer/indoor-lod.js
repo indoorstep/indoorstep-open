@@ -1,0 +1,549 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+/*
+ * IndoorStep Dynamic Level-of-Detail (LOD), Spatial Hash Culling & Adaptive Performance Budget
+ * Zero-dependency UMD module shared by web/app.html, web/mobile-offline.html, and Node unit tests.
+ *
+ * Prevents browser lag/freezes on mega-venues (300-2,000+ rooms/shops/gates) by:
+ *   1. Detecting device performance tier (RAM, CPU cores, mobile viewport) -> adaptive budgets
+ *   2. 4-Tier Semantic Zoom LOD (wings -> major landmarks -> shops/dining -> full detail)
+ *   3. O(1) Screen-Space Spatial Hash Grid culling (replaces O(N^2) collision loops)
+ *   4. GPU WebGL point/polygon feature bundling + stable IDs for zero-copy setFeatureState
+ *   5. Windowed list pagination (renders 40-50 rows at a time with load-more / IntersectionObserver)
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.IndoorStepLod = factory();
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const TIER1_CATS = new Set([
+    "anchor", "cinema", "entrance", "parking", "transit",
+    "lift", "escalator", "accessible_toilet", "toilet", "aed", "skybridge",
+    "landmark", "zone"
+  ]);
+  const TIER2_CATS = new Set([
+    "dining", "cafe", "pharmacy", "gate", "lounge", "ward",
+    "library", "lecture", "lab", "shop", "stairs", "dock"
+  ]);
+  // Core wayfinding facilities that always keep a crisp icon/dot marker even if they have a polygon.
+  // Retail/food/room units with real architectural polygons render clean centered in-unit text with zero floating dots!
+  const FACILITY_CATS = new Set([
+    "lift", "stairs", "escalator", "accessible_toilet", "toilet", "aed",
+    "entrance", "exit", "parking", "taxi", "cab_pickup", "dropoff",
+    "auto_stand", "bike_taxi", "prayer", "dock", "staff"
+  ]);
+
+  function getDevicePerfBudget(env) {
+    const e = env || {};
+    const nav = e.navigator || (typeof navigator !== "undefined" ? navigator : {});
+    const win = e.window || (typeof window !== "undefined" ? window : {});
+    const memGb = isFinite(Number(nav.deviceMemory)) ? Number(nav.deviceMemory) : 8;
+    const cores = isFinite(Number(nav.hardwareConcurrency)) ? Number(nav.hardwareConcurrency) : 8;
+    const vw = isFinite(Number(win.innerWidth)) ? Number(win.innerWidth) : 1280;
+    const isMobile = vw < 768;
+    const isConstrained = isMobile || memGb <= 4 || cores <= 4;
+    return {
+      tier: isConstrained ? "constrained" : "standard",
+      isMobile,
+      maxMapLabels: isConstrained ? 24 : 44,
+      max3dPolygons: isConstrained ? 180 : 420,
+      listPageSize: isConstrained ? 40 : 50,
+      searchDebounceMs: isConstrained ? 110 : 70,
+      spatialCellPx: 48
+    };
+  }
+
+  /**
+   * 4-Tier Semantic Zoom LOD:
+   *   0 (< 16.0): Wing / Terminal / Building outlines & titles only
+   *   1 (16.0 - 17.39): Major landmarks & essential infrastructure (anchors, entrances, lifts, toilets, parking, transit)
+   *   2 (17.4 - 18.69): Tier 1 + dining, cafes, gates, wards, shops, stairs
+   *   3 (>= 18.7): All rooms, kiosks, bays & offices inside current viewport
+   */
+  function getSemanticZoomTier(zoom) {
+    const z = Number(zoom);
+    if (!isFinite(z) || z < 16.0) return 0;
+    if (z < 17.4) return 1;
+    if (z < 18.7) return 2;
+    return 3;
+  }
+
+  function getRoomLodTier(rm) {
+    if (!rm) return 3;
+    const cat = String(rm.category || "room").toLowerCase();
+    if (cat === "shell") return 0;
+    if (TIER1_CATS.has(cat)) return 1;
+    if (TIER2_CATS.has(cat)) return 2;
+    return 3;
+  }
+
+  function isAxisAlignedSyntheticRect(poly) {
+    if (!Array.isArray(poly) || poly.length !== 5) return false;
+    const [p0, p1, p2, p3, p4] = poly;
+    if (!p0 || !p1 || !p2 || !p3 || !p4) return false;
+    const eps = 1e-6;
+    const closed = Math.abs(p0[0] - p4[0]) < eps && Math.abs(p0[1] - p4[1]) < eps;
+    const hEdge = Math.abs(p0[1] - p1[1]) < eps && Math.abs(p2[1] - p3[1]) < eps;
+    const vEdge = Math.abs(p1[0] - p2[0]) < eps && Math.abs(p3[0] - p0[0]) < eps;
+    return closed && hEdge && vEdge;
+  }
+
+  function isPointOnlyRoomVisual(rm, isUnofficialAi) {
+    if (!rm || rm.category === "shell" || rm.category === "corridor") return false;
+    if (rm.geometrySource === "vectorized_floorplan" || rm.geometrySource === "interactive_map_json") return false;
+    if (rm.geometrySource === "point") return true;
+    if (isUnofficialAi && isAxisAlignedSyntheticRect(rm.polygon)) return true;
+    return false;
+  }
+
+  function hasRealUnitPolygon(rm, isUnofficialAi) {
+    if (!rm || rm.category === "shell" || rm.category === "corridor") return false;
+    if (!Array.isArray(rm.polygon) || rm.polygon.length < 4) return false;
+    return !isPointOnlyRoomVisual(rm, isUnofficialAi);
+  }
+
+  function measurePolygonScreenBox(poly, projectFn) {
+    if (!Array.isArray(poly) || poly.length < 3 || typeof projectFn !== "function") return null;
+    const step = Math.max(1, Math.floor(poly.length / 16));
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, n = 0;
+    for (let i = 0; i < poly.length; i += step) {
+      const coord = poly[i];
+      if (!Array.isArray(coord) || coord.length < 2) continue;
+      let p = null;
+      try { p = projectFn(coord); } catch (e) { p = null; }
+      if (!p || !isFinite(p.x) || !isFinite(p.y)) continue;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+      n++;
+    }
+    if (n < 3) return null;
+    return { w: Math.max(0, maxX - minX), h: Math.max(0, maxY - minY) };
+  }
+
+  function ringAreaM2(ring) {
+    if (!Array.isArray(ring) || ring.length < 4) return 0;
+    const lat0 = Number(ring[0] && ring[0][1]) || 0;
+    const cosL = Math.cos((lat0 * Math.PI) / 180);
+    let a = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+      const p0 = ring[i], p1 = ring[i + 1];
+      if (!p0 || !p1) continue;
+      const x1 = p0[0] * 111320 * cosL, y1 = p0[1] * 111320;
+      const x2 = p1[0] * 111320 * cosL, y2 = p1[1] * 111320;
+      a += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(a) * 0.5;
+  }
+
+  function ptInRing2D(x, y, ring) {
+    if (!Array.isArray(ring) || ring.length < 4) return false;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-12) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function isRingMostlyInside(innerRing, outerRing) {
+    if (!Array.isArray(innerRing) || innerRing.length < 4 || !Array.isArray(outerRing) || outerRing.length < 4) return false;
+    const n = innerRing.length - 1;
+    if (n <= 0) return false;
+    let hits = 0;
+    let cx = 0, cy = 0;
+    for (let i = 0; i < n; i++) {
+      const p = innerRing[i];
+      cx += p[0]; cy += p[1];
+      if (ptInRing2D(p[0], p[1], outerRing)) hits++;
+    }
+    cx /= n; cy /= n;
+    return (hits / n) >= 0.60 || (ptInRing2D(cx, cy, outerRing) && (hits / n) >= 0.40);
+  }
+
+  /**
+   * Builds GPU-ready GeoJSON feature collections for an entire floor once (cacheable per pack+floor).
+   * Separates real polygons (rooms) from point-only POIs/utilities (rendered via WebGL circle layer at 60fps!).
+   * Suppresses nested sub-zone shell outlines and giant conflicting OSM parking/compound-backdrop polygons
+   * so 2D and 3D floorplans stay crisp and clutter-free.
+   */
+  function buildFloorGeoJsonBundle(floorObj, opts) {
+    const o = opts || {};
+    const isUnofficialAi = Boolean(o.isUnofficialAi);
+    const rawShells = [];
+    const shellFeats = [];
+    const corrFeats = [];
+    const roomFeats = [];
+    const poiPointFeats = [];
+
+    const rooms = (floorObj && Array.isArray(floorObj.rooms)) ? floorObj.rooms : [];
+
+    // Pre-collect vectorized retail unit centroids so giant outdated OSM parking slabs or
+    // rogue floor-wide compound SVG paths can never draw on top of real indoor shops.
+    const vecUnitCentroids = [];
+    for (let i = 0; i < rooms.length; i++) {
+      const rm = rooms[i];
+      if (!rm) continue;
+      const cat = String(rm.category || "room").toLowerCase();
+      if (cat === "shell" || cat === "corridor" || cat === "parking") continue;
+      if ((rm.geometrySource === "vectorized_floorplan" || rm.geometrySource === "interactive_map_json") &&
+          Array.isArray(rm.centroid) && rm.centroid.length >= 2 && isFinite(rm.centroid[0]) && isFinite(rm.centroid[1])) {
+        vecUnitCentroids.push({ id: String(rm.id || ("rm_" + i)), cen: rm.centroid });
+      }
+    }
+
+    for (let i = 0; i < rooms.length; i++) {
+      const rm = rooms[i];
+      if (!rm) continue;
+      const fid = String(rm.id || ("rm_" + i));
+      const cat = String(rm.category || "room").toLowerCase();
+      const lodTier = getRoomLodTier(rm);
+
+      let suppressRoomPoly = false;
+      const hasPoly = Array.isArray(rm.polygon) && rm.polygon.length >= 4 && !isPointOnlyRoomVisual(rm, isUnofficialAi);
+      if (hasPoly && cat !== "shell" && cat !== "corridor" && vecUnitCentroids.length >= 3) {
+        const isNonVecParking = cat === "parking" && rm.geometrySource !== "vectorized_floorplan";
+        const polyArea = ringAreaM2(rm.polygon);
+        if (isNonVecParking && polyArea > 1200) {
+          let swallowed = 0;
+          for (let k = 0; k < vecUnitCentroids.length; k++) {
+            const vc = vecUnitCentroids[k];
+            if (vc.id !== fid && ptInRing2D(vc.cen[0], vc.cen[1], rm.polygon)) {
+              swallowed++;
+              if (swallowed >= 2) { suppressRoomPoly = true; break; }
+            }
+          }
+        } else if (polyArea > 8500) {
+          // Guard against rogue floor-wide SVG compound paths (e.g. a 16,000 m2 backdrop tagged to one tenant)
+          let swallowed = 0;
+          for (let k = 0; k < vecUnitCentroids.length; k++) {
+            const vc = vecUnitCentroids[k];
+            if (vc.id !== fid && ptInRing2D(vc.cen[0], vc.cen[1], rm.polygon)) {
+              swallowed++;
+              if (swallowed >= 3) { suppressRoomPoly = true; break; }
+            }
+          }
+        }
+      }
+
+      if (hasPoly && !suppressRoomPoly) {
+        const isSurfaceParking = cat === "parking" && !/\b(?:multi[-\s]?stor(?:e)?y|garage|deck|tower|underground|basement|covered|parkade|structured|mscp)\b/i.test(String(rm.name || ""));
+        const effHeight = isSurfaceParking ? 0.15 : (isFinite(rm.height) ? rm.height : 3.2);
+        const feat = {
+          type: "Feature",
+          id: fid,
+          properties: {
+            id: fid,
+            name: rm.name || "",
+            category: cat,
+            height: effHeight,
+            lodTier: lodTier,
+            selected: 0
+          },
+          geometry: { type: "Polygon", coordinates: [rm.polygon] }
+        };
+        if (cat === "shell") rawShells.push({ feat, ring: rm.polygon, area: ringAreaM2(rm.polygon) });
+        else if (cat === "corridor") corrFeats.push(feat);
+        else roomFeats.push(feat);
+      }
+
+      if (cat !== "shell" && cat !== "corridor" && Array.isArray(rm.centroid) && rm.centroid.length >= 2 &&
+          isFinite(rm.centroid[0]) && isFinite(rm.centroid[1])) {
+        const isPt = isPointOnlyRoomVisual(rm, isUnofficialAi) || suppressRoomPoly;
+        const isUtil = FACILITY_CATS.has(cat);
+        // Suppress redundant floating dots on real architectural polygon units (shops/dining/anchors/cinemas);
+        // keep GPU dots strictly for core facilities and point-only POIs without wall polygons.
+        if (isPt || isUtil) {
+          poiPointFeats.push({
+            type: "Feature",
+            id: fid,
+            properties: {
+              id: fid,
+              name: rm.name || "",
+              category: cat,
+              lodTier: lodTier,
+              isPoint: isPt ? 1 : 0,
+              isUtil: isUtil ? 1 : 0,
+              selected: 0
+            },
+            geometry: { type: "Point", coordinates: [rm.centroid[0], rm.centroid[1]] }
+          });
+        }
+      }
+    }
+
+    // Suppress nested sub-zone shell outlines (e.g. a promenade box sitting inside the main building shell)
+    // so inner sub-wings don't slice dark perimeter lines across the middle of the active floorplate.
+    for (let i = 0; i < rawShells.length; i++) {
+      const s = rawShells[i];
+      let nestedInLarger = false;
+      for (let j = 0; j < rawShells.length; j++) {
+        if (i === j) continue;
+        const other = rawShells[j];
+        if (other.area > s.area * 1.15 && isRingMostlyInside(s.ring, other.ring)) {
+          nestedInLarger = true;
+          break;
+        }
+      }
+      if (!nestedInLarger) shellFeats.push(s.feat);
+    }
+
+    return {
+      shellFC: { type: "FeatureCollection", features: shellFeats },
+      corrFC: { type: "FeatureCollection", features: corrFeats },
+      roomFC: { type: "FeatureCollection", features: roomFeats },
+      poiFC: { type: "FeatureCollection", features: poiPointFeats },
+      roomPolyCount: roomFeats.length,
+      poiPointCount: poiPointFeats.length
+    };
+  }
+
+  /**
+   * O(1) Spatial-Hash Screen-Space Label Selector with 4-Tier Semantic Zoom & Adaptive Device Cap.
+   * Ensures mega-venues (500-2,000+ rooms) never mount more than `maxLabels` DOM markers.
+   */
+  function selectVisibleIndoorLabels(rooms, opts) {
+    const o = opts || {};
+    const list = Array.isArray(rooms) ? rooms : [];
+    const zoom = isFinite(Number(o.zoom)) ? Number(o.zoom) : 18.0;
+    const zoomTier = getSemanticZoomTier(zoom);
+    const projectFn = typeof o.project === "function" ? o.project : null;
+    const vw = isFinite(Number(o.viewportWidth)) ? Number(o.viewportWidth) : 1200;
+    const vh = isFinite(Number(o.viewportHeight)) ? Number(o.viewportHeight) : 800;
+    const maxLabels = Math.max(8, Number(o.maxLabels) || 40);
+    const cellSize = Math.max(24, Number(o.cellSize) || 48);
+    const padPx = zoom >= 19 ? 2 : (zoom >= 18 ? 4 : 6);
+    const selectedId = o.selectedRoomId || "";
+    const targetCode = o.targetCode || "";
+    const priorityCodes = o.priorityCodes instanceof Set ? o.priorityCodes : null;
+    const poiFilterCat = o.poiFilterCat || "";
+    const roomMatchesPoi = typeof o.roomMatchesPoi === "function" ? o.roomMatchesPoi : (() => false);
+    const isUtilFn = typeof o.isUtil === "function" ? o.isUtil : (() => false);
+    const isUnofficialAi = Boolean(o.isUnofficialAi);
+
+    if (zoomTier === 0) {
+      // Semantic Tier 0: Wing/Building titles only — EXCEPT compact point-only landmark arrival packs (0 shells, <= 20 spots)
+      // so visitors zoomed out to see parking + walking cues still see their landmarks!
+      const shells = [];
+      for (let i = 0; i < list.length; i++) {
+        const rm = list[i];
+        if (!rm || rm.category !== "shell" || !Array.isArray(rm.centroid) || rm.centroid.length < 2) continue;
+        shells.push({ rm, isShell: true });
+      }
+      if (shells.length > 0 || list.length > 20 || zoom < 12.5) {
+        return { zoomTier: 0, items: shells.slice(0, 16), skippedByBudget: Math.max(0, shells.length - 16) };
+      }
+    }
+
+    const cands = [];
+    for (let i = 0; i < list.length; i++) {
+      const rm = list[i];
+      if (!rm || rm.category === "shell" || rm.category === "corridor" || !rm.name || !Array.isArray(rm.centroid) || rm.centroid.length < 2) continue;
+      const isRoutePri = Boolean(priorityCodes && rm.code && priorityCodes.has(String(rm.code).toUpperCase()));
+      const isSel = Boolean((selectedId && rm.id === selectedId) || (targetCode && rm.code && targetCode === rm.code) || isRoutePri);
+      const isPoiHit = Boolean(poiFilterCat && roomMatchesPoi(rm, poiFilterCat));
+      const lodTier = getRoomLodTier(rm);
+
+      // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, or compact landmark overview!)
+      const effTier = zoomTier === 0 ? 1 : zoomTier;
+      if (!isSel && !isPoiHit && lodTier > effTier) continue;
+
+      let pt = null;
+      if (projectFn) {
+        try { pt = projectFn(rm.centroid); } catch (e) { pt = null; }
+        if (pt && isFinite(pt.x) && isFinite(pt.y)) {
+          // Fast viewport culling BEFORE sorting or allocating DOM
+          if (!isSel && (pt.x < -100 || pt.x > vw + 100 || pt.y < -70 || pt.y > vh + 70)) continue;
+        }
+      }
+
+      const catLow = String(rm.category || "room").toLowerCase();
+      const hasRealPoly = hasRealUnitPolygon(rm, isUnofficialAi);
+      const isFacility = FACILITY_CATS.has(catLow);
+      // Real-polygon retail/dining/cafe/pharmacy units render clean in-unit typography (never floating dot/coffee icons!)
+      const isInUnit = Boolean(hasRealPoly && !isFacility);
+      const isUtil = Boolean(!isInUnit && isUtilFn(rm));
+      const isPointPin = isPointOnlyRoomVisual(rm, isUnofficialAi);
+
+      let polyBox = null;
+      let unitMaxWidthPx = 0;
+      let isLargeUnit = false;
+      if (isInUnit && projectFn) {
+        polyBox = measurePolygonScreenBox(rm.polygon, projectFn);
+        if (polyBox) {
+          // Suppress labels on tiny zoomed-out polygons until user zooms closer (unless selected/route-priority/filter hit)
+          if (!isSel && !isPoiHit && (polyBox.w < 38 || polyBox.h < 18)) continue;
+          unitMaxWidthPx = Math.max(40, Math.min(132, Math.round(polyBox.w * 0.84)));
+          const isAnchorCat = (catLow === "anchor" || catLow === "cinema" || catLow === "department_store");
+          isLargeUnit = Boolean(isAnchorCat || (polyBox.w >= 175 && polyBox.h >= 95));
+        }
+      }
+
+      let prio = isPointPin ? 35 : 58;
+      if (catLow === "anchor" || catLow === "cinema") prio = 78;
+      else if (catLow === "entrance" || catLow === "transit") prio = 74;
+      else if (catLow === "parking") prio = 68;
+      else if (isUtil) prio = 56;
+      else if (lodTier === 2) prio += 6;
+      if (isPoiHit) prio = 92;
+      if (isSel) prio = 100;
+
+      cands.push({ rm, pt, isSel, isPoiHit, isUtil, isPointPin, isInUnit, isLargeUnit, unitMaxWidthPx, lodTier, prio });
+    }
+
+    cands.sort((a, b) => b.prio - a.prio);
+
+    // O(1) Spatial Hash Grid for collision culling (no O(N^2) pairwise scanning!)
+    const grid = new Map();
+    const chosen = [];
+    let skippedByBudget = 0;
+
+    const collidesGrid = (box) => {
+      const gx0 = Math.floor(box[0] / cellSize), gx1 = Math.floor(box[2] / cellSize);
+      const gy0 = Math.floor(box[1] / cellSize), gy1 = Math.floor(box[3] / cellSize);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gy = gy0; gy <= gy1; gy++) {
+          const bucket = grid.get(gx + "," + gy);
+          if (!bucket) continue;
+          for (let k = 0; k < bucket.length; k++) {
+            const b = bucket[k];
+            if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const insertGrid = (box) => {
+      const gx0 = Math.floor(box[0] / cellSize), gx1 = Math.floor(box[2] / cellSize);
+      const gy0 = Math.floor(box[1] / cellSize), gy1 = Math.floor(box[3] / cellSize);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gy = gy0; gy <= gy1; gy++) {
+          const key = gx + "," + gy;
+          let bucket = grid.get(key);
+          if (!bucket) { bucket = []; grid.set(key, bucket); }
+          bucket.push(box);
+        }
+      }
+    };
+
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (!c.isSel && !c.isPoiHit && chosen.length >= maxLabels) {
+        skippedByBudget = cands.length - i;
+        break;
+      }
+      if (c.pt && isFinite(c.pt.x) && isFinite(c.pt.y)) {
+        let w, h;
+        if (c.isUtil && !c.isSel) {
+          w = 26; h = 26;
+        } else if (c.isInUnit) {
+          const naturalW = Math.round(String(c.rm.name).length * 6.0 + 10);
+          w = c.unitMaxWidthPx > 0 ? Math.min(c.unitMaxWidthPx, Math.max(44, naturalW)) : Math.max(44, Math.min(124, naturalW));
+          h = naturalW > w ? 27 : 18;
+        } else {
+          w = Math.max(46, Math.min(148, Math.round(String(c.rm.name).length * 6.5 + (c.isPointPin ? 24 : 14))));
+          h = 21;
+        }
+        const box = [c.pt.x - w / 2 - padPx, c.pt.y - h / 2 - padPx, c.pt.x + w / 2 + padPx, c.pt.y + h / 2 + padPx];
+        if (!c.isSel && !c.isPoiHit && collidesGrid(box)) continue;
+        insertGrid(box);
+      }
+      chosen.push(c);
+    }
+
+    return { zoomTier, items: chosen, totalInViewport: cands.length, skippedByBudget };
+  }
+
+  /**
+   * Windowed list slice helper so 500-2,000+ venue spot lists never block the main thread.
+   */
+  function paginateSpotItems(items, limit) {
+    const arr = Array.isArray(items) ? items : [];
+    const lim = Math.max(10, Number(limit) || 40);
+    const visible = arr.slice(0, lim);
+    const remaining = Math.max(0, arr.length - visible.length);
+    return { visible, total: arr.length, remaining, hasMore: remaining > 0 };
+  }
+
+  /**
+   * Builds a lightweight venue manifest (metadata + floor index + default floor geometry only)
+   * for lazy per-floor streaming on large multi-floor packs.
+   */
+  function buildPackManifest(pack, initialFloor) {
+    if (!pack || typeof pack !== "object") return null;
+    const floors = Array.isArray(pack.indoorFloors) ? pack.indoorFloors : [];
+    const reqFl = String(initialFloor || "U0").toUpperCase();
+    const initialFloorObj = floors.find(f => String(f.floor || "").toUpperCase() === reqFl)
+      || floors.find(f => String(f.floor || "").toUpperCase() === "U0")
+      || floors[0]
+      || null;
+    const initialCode = initialFloorObj ? String(initialFloorObj.floor || "U0").toUpperCase() : "";
+
+    const stubFloors = floors.map(fl => {
+      const flCode = String(fl.floor || "U0").toUpperCase();
+      if (flCode === initialCode) return fl;
+      const roomCnt = Array.isArray(fl.rooms) ? fl.rooms.filter(r => r && r.category !== "shell" && r.category !== "corridor").length : 0;
+      // Preserve lightweight building shell polygon(s) (~400 B each) on every lazy floor so
+      // sanitizeImportedPack same-shell graph healing & routeInsideShell work immediately before room details stream!
+      const shellRooms = Array.isArray(fl.rooms)
+        ? fl.rooms.filter(r => r && String(r.category || "").toLowerCase() === "shell")
+        : [];
+      return {
+        floor: fl.floor,
+        label: fl.label,
+        shortLabel: fl.shortLabel,
+        order: fl.order,
+        building: fl.building,
+        lazy: true,
+        roomCount: roomCnt,
+        rooms: shellRooms
+      };
+    });
+
+    return Object.assign({}, pack, {
+      lazyFloors: floors.length > 1,
+      loadedFloors: initialCode ? [initialCode] : [],
+      indoorFloors: stubFloors
+    });
+  }
+
+  function extractFloorSlice(pack, floorCode) {
+    if (!pack || !Array.isArray(pack.indoorFloors)) return null;
+    const target = String(floorCode || "U0").toUpperCase();
+    const fl = pack.indoorFloors.find(f => String(f.floor || "").toUpperCase() === target);
+    if (!fl) return null;
+    return {
+      ok: true,
+      packId: pack.id,
+      floor: fl.floor,
+      floorData: fl
+    };
+  }
+
+  return {
+    TIER1_CATS,
+    TIER2_CATS,
+    FACILITY_CATS,
+    getDevicePerfBudget,
+    getSemanticZoomTier,
+    getRoomLodTier,
+    isAxisAlignedSyntheticRect,
+    isPointOnlyRoomVisual,
+    hasRealUnitPolygon,
+    measurePolygonScreenBox,
+    buildFloorGeoJsonBundle,
+    selectVisibleIndoorLabels,
+    paginateSpotItems,
+    buildPackManifest,
+    extractFloorSlice
+  };
+});

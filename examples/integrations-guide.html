@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndoorStep Developer Integration Playbook — JS, Python, Go, REST, React &amp; PostGIS</title>
+<link rel="icon" type="image/svg+xml" href="../web/assets/favicon.svg">
+<style>
+:root{
+  --ink:#10151C; --ink-2:#28323F; --muted:#5D6875; --paper:#FBFAF7; --card:#FFFFFF;
+  --line:#E3DDD3; --line-2:#EFECE5; --teal:#0E7C7B; --teal-soft:#E5F2F1;
+  --ok:#1D7A44; --bright-gold:#F5C518;
+  --mono:ui-monospace,SFMono-Regular,Menlo,'Atkinson Hyperlegible Mono',Consolas,Menlo,'DejaVu Sans Mono',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62}
+.wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+header{background:linear-gradient(135deg,#0D151E,#1A2633);color:#fff;padding:44px 0 38px;border-bottom:3px solid var(--bright-gold)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--bright-gold);font-weight:750}
+header h1{margin:8px 0 10px;font-size:clamp(26px,4vw,40px);letter-spacing:-.03em}
+header p{margin:0;color:#C2CCD6;max-width:74ch}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.nav a{color:#D5DCE4;border:1px solid #354557;padding:6px 12px;border-radius:8px;font-size:12.6px;font-weight:650;text-decoration:none}
+.nav a:hover{border-color:var(--bright-gold);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px 20px}
+.card h3{margin:0 0 8px;font-size:17px}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:2px 8px;border-radius:5px;background:var(--teal-soft);color:var(--teal);margin-bottom:8px}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+h2{margin:0 0 12px;font-size:23px;letter-spacing:-.02em}
+code{font-family:var(--mono);font-size:12.4px;background:#F2EFE9;border:1px solid var(--line-2);border-radius:5px;padding:1px 6px}
+pre{background:#121922;color:#E3ECF5;padding:14px 16px;border-radius:10px;overflow-x:auto;font-family:var(--mono);font-size:12.4px;line-height:1.5;margin:10px 0 0}
+footer{background:var(--ink);color:#9BA7B4;padding:28px 0;font-size:13px}
+footer a{color:var(--bright-gold);text-decoration:none}
+</style>
+
+<script>(function(){try{var p=localStorage.getItem("indoorstep_theme")||"auto";var d=(p==="dark")||(p==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+<link rel="stylesheet" href="../web/theme.css">
+<script src="../web/theme.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">indoorstep.org &middot; Developer Integration Playbook &middot; v1.0.0</div>
+    <h1>Integrate IndoorStep Into Any App, API, or Database in 5 Minutes</h1>
+    <p>Zero API keys, zero rate limits, zero external dependencies. Pick your stack below — every SDK and microservice shares 100% bit-for-bit parity with <code>spec/test-vectors.json</code>.</p>
+    <div class="nav">
+      <a href="../web/index.html">Live Interactive App</a>
+      <a href="../spec/INDOORSTEP-SPEC-1.0.html">Technical Spec</a>
+      <a href="../spec/openapi.yaml">OpenAPI 3.1</a>
+      <a href="../web/compare.html">Compare Formats</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>1. Choose Your Integration Mode</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="tag">Browser / PWA / Mobile Web</div>
+        <h3>Drop-in Script (74 KB gz core)</h3>
+        <p>Load <code>indoorstep.js</code> alone for 173 iconic world metros + global grid + 3-tier Mega-Campus &amp; 3-state Step-Free routing, or add <code>indoorstep-cities-lite.js</code> (72 KB gz, 6,267 places), <code>indoorstep-cities.js</code> (521 KB gz, 39,671 canonical places), plus optional <code>indoorstep-search-pack.js</code> (+171,018 rural towns). See <a href="browser-cdn.html">browser-cdn.html</a>.</p>
+<pre>&lt;script src="../packages/js/indoorstep.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const p = IndoorStep.encode(48.85837, 2.29448);
+  // p.code === "FRPAR-N055-W398-82"
+&lt;/script&gt;</pre>
+      </div>
+      <div class="card">
+        <div class="tag">Node.js / TypeScript / Express</div>
+        <h3>Zero-Dep npm + Middleware</h3>
+        <p>Ships with full TypeScript types (<code>index.d.ts</code>), ESM wrapper (<code>indoorstep.mjs</code>), and ready-to-use <a href="express-middleware.js">express-middleware.js</a> that returns HTTP 422 with offline GF(32) typo fixes.</p>
+<pre>import CP from "./packages/js/indoorstep.mjs";
+const canon = CP.canonicalize("https://indoorstep.org/1AX3Z-S620-E567-7J");
+// canon.canonicalCode === "GBLON-N398-E843-30"</pre>
+      </div>
+      <div class="card">
+        <div class="tag">Python 3 / FastAPI / GIS</div>
+        <h3>Zero-Dep PyPI Package</h3>
+        <p>Pure Python stdlib (zero C extensions or pip deps required). Drop directly into FastAPI (<a href="fastapi_example.py">fastapi_example.py</a>), Django, Airflow, or QGIS scripts.</p>
+<pre>import indoorstep as cp
+pin = cp.encode(51.54321, -0.00612, floor="U3", checked_floor=True)
+# pin["code"] == "GBLON-N398-E843-30-U3::N"</pre>
+      </div>
+      <div class="card">
+        <div class="tag">Go / High-Throughput Backends</div>
+        <h3>Zero-Dep Go Module</h3>
+        <p>Compiled native Go package (<code>packages/go</code>) verified via <code>go test</code> with microsecond encode/decode and O(1) typo recovery.</p>
+<pre>eng := indoorstep.NewEngine()
+eng.LoadCityPackFile("packages/js/indoorstep-cities.js")
+res, _ := eng.Encode(48.85837, 2.29448, indoorstep.EncodeOptions{})</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Self-Hosted Docker REST API (For Ruby, PHP, Java, C#, Swift, Kotlin)</h2>
+    <p>Run <code>service/server.js</code> or <code>docker compose -f service/docker-compose.yml up</code> to expose an internal low-latency HTTP JSON API described in <a href="../spec/openapi.yaml">spec/openapi.yaml</a>:</p>
+<pre># Start local API (zero npm install needed!)
+PORT=8080 node service/server.js
+
+# Encode with checked 6-way 3D level + painted sign
+curl "http://localhost:8080/v1/encode?lat=51.54321&amp;lon=-0.00612&amp;floor=D2.5&amp;spot=C42&amp;checkedFloor=true"
+
+# Offline 3D wayfinding, Chronological Multi-Stop Route QRs &amp; Area Directory Optimal Routing
+curl "http://localhost:8080/v1/navigate?from=GBLON-N393-E837-5T-U0:LIFT-A&amp;to=GBLON-N398-E843-30-D2.5:C42"
+curl "http://localhost:8080/v1/route?from=GBLON-N386-E831-5K-U0:JUNC-A&amp;via=N392-E837-7A-U0:LIFT-B&amp;to=N398-E843-30-U4:WARD4B&amp;note=Cardiology+Ward+4B"
+curl "http://localhost:8080/v1/directory?lat=51.54321&amp;lon=-0.00612&amp;radiusM=3500"
+curl "http://localhost:8080/v1/directory/route?from=GBLON-N393-E837-5T-U0:LIFT-A&amp;to=GBLON-N398-E843-30-U4:WARD4B&amp;stepFree=1"
+
+# Recover a mistyped code offline (&lt;0.2 ms)
+curl "http://localhost:8080/v1/suggest?code=FRPAR-N065-W398-82&amp;refLat=48.85&amp;refLon=2.30"
+
+# Canonicalize any alias or raw grid code before database insert
+curl "http://localhost:8080/v1/canonicalize?code=1AX3Z-S620-E567-7J"</pre>
+  </section>
+
+  <section>
+    <h2>3. Best-Practice Architecture for Civic / Delivery / Venue Apps</h2>
+    <ol>
+      <li><strong>Always Store <code>canonicalCode</code> as Your Unique Place Key:</strong> Normalize incoming codes (including raw grid IDs, outer-tile aliases, and <code>indoorstep.org/...</code> URLs) through <code>canonicalize()</code> before saving to PostgreSQL/PostGIS (<a href="postgres-postgis.sql">postgres-postgis.sql</a>). That guarantees <strong>1 physical 3.33 m square = 1 record</strong>.</li>
+      <li><strong>Show 1-Click Offline Typo Recovery Pills in Forms:</strong> Use <a href="react-hook.tsx">react-hook.tsx</a> so users never get stuck on a dead error message when mistyping a digit, swapping two digits, or typing an extra/missing character.</li>
+      <li><strong>Use <code>privacy100m</code> for Public Feeds &amp; Residential Listings:</strong> Publish <code>GBLON-N39X-E84X-0P</code> publicly (still fixed 15 chars + GF(32) checksummed!) and reveal the 3.33 m code only to verified responders or couriers.</li>
+      <li><strong>Print Branded Outdoor QR Plaques &amp; Fingerpost Blades at ECC-Q (25% Damage Survival):</strong> Use the built-in offline QR generator in <a href="../web/studio.html">web/studio.html</a> (Bulk CSV &rarr; Print Branded QR Sticker Sheet, Hub Plaques, or Fingerpost Route QR Blades) which encodes <code>https://indoorstep.org/&lt;code&gt;</code> with direction-free <code>?p=1</code> / step-free <code>?a=1</code> / movable <code>?m=1</code> flags and optional <code>?n=</code> notes &amp; <code>?d=</code> wall facing using ISO 18004 ECC-Q (V2&ndash;V9) and the official two-handed <strong>IndoorStep</strong> center emblem.</li>
+      <li><strong>Enable Checked 6-Way 3D Levels (<code>-U3::N</code>, <code>-D2.5:C42::W</code>), 3-State Step-Free &amp; Mega-Campus Routing:</strong> Guarantees 100% floor + sign typo detection (<code>code === urlCode</code>, 0 slashes, Markdown-safe), supports Ariadne&rsquo;s Thread breadcrumb return trails without floor plans, and accepts optional 4&ndash;20 KB JSON Venue Graphs via <code>solveVenueMaze()</code> &amp; <code>computeOptimalAreaRoute()</code> with deny-list-first <code>classifyAccessibility()</code> and broken-lift failover (<a href="../web/indoor-maze.html">Indoor Maze Lab</a>).</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">IndoorStep Integration Playbook &middot; Apache-2.0 / CC0-1.0 &middot; <a href="../web/index.html">Launch Demo</a> &middot; <a href="../spec/INDOORSTEP-SPEC-1.0.html">Technical Spec</a></div>
+</footer>
+</body>
+</html>

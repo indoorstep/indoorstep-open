@@ -1,0 +1,20 @@
+services:
+  indoorstep-open:
+    build: .
+    image: indoorstep-open:latest
+    container_name: indoorstep-open
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      - PORT=8787
+      - PACKS_DIR=/app/packs
+      # Optional: point to your own self-hosted OpenFreeMap/PMTiles style JSON
+      # - PMTILES_STYLE_URL=https://tiles.openfreemap.org/styles/liberty
+    volumes:
+      # Mount your exported .isdir.json packs and optional <packId>.status.json outage files
+      - ./packs:/app/packs:ro
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m

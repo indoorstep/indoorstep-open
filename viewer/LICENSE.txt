@@ -1,0 +1,3 @@
+This directory (viewer/) is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only).
+See ../LICENSE-VIEWER-AGPL3 for the full license text.
+The IndoorStep Code standard and SDKs in ../spec and ../packages are licensed under CC0-1.0 / Apache-2.0.
