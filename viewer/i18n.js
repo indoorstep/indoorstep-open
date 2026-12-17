@@ -2313,6 +2313,568 @@
     return lines.join("\n");
   }
 
+  // Localize dynamically constructed turn-by-turn route strings into any of the 12 non-English languages
+  // while keeping venue/shop/lift proper names untouched.
+  const ROUTE_DICT = {
+    es: {
+      walkOutTo: "Camina {d} al exterior hasta {t}", walkTo: "Camina {d} hasta {t}",
+      walkAlong: "Camina {d} por {t}", walkThrough: "Camina {d} a través de {t}",
+      contTo: "Continúa {d} hasta {t}", contAlong: "Continúa {d} por {t}", contThrough: "Continúa {d} a través de {t}",
+      takeUp: "Toma {c} y sube {n} {fl}", takeDown: "Toma {c} y baja {n} {fl}",
+      takeStairsUp: "Sube {n} {fl} por las escaleras", takeStairsDown: "Baja {n} {fl} por las escaleras",
+      useAccessUp: "Sube {n} {fl} (acceso entre plantas)", useAccessDown: "Baja {n} {fl} (acceso entre plantas)",
+      goUpWalk: "Sube {n} {fl} y camina {d}", goDownWalk: "Baja {n} {fl} y camina {d}",
+      goUpTo: "Sube {n} {fl} hasta {t}", goDownTo: "Baja {n} {fl} hasta {t}",
+      toDest: " hasta {t}", cross: "Cruza {t} ({d})", arrivedAt: "Has llegado a {t}",
+      goStraight: "Sigue recto {d}", turnLeftWalk: "Gira a la izquierda y camina {d}",
+      turnRightWalk: "Gira a la derecha y camina {d}", uTurnWalk: "Da la vuelta y camina {d}",
+      turnLeftOnto: "Gira a la izquierda hacia {t}", turnRightOnto: "Gira a la derecha hacia {t}",
+      headDir: "Dirígete hacia {dir}", walkOnly: "Camina {d}",
+      thenUp: "Luego ▲ Sube {n} {fl} a {t}", thenDown: "Luego ▼ Baja {n} {fl} a {t}",
+      floorSg: "planta", floorPl: "plantas", stepSg: "paso", stepPl: "pasos",
+      groundFloor: "Planta Baja", basement: "Sótano", floor: "Planta",
+      sfRampCheck: "Rampa sin escaleras\u00A0✓", sfCheck: "Sin escaleras\u00A0✓",
+      sfLift: "Ascensor sin escaleras", sfRamp: "Rampa sin escaleras",
+      escNoSf: "Escalera mecánica (con escalones)", stairsNoSf: "Escaleras (con escalones)",
+      stairs: "Escaleras", escalator: "Escalera mecánica", lift: "Ascensor",
+      followSigns: "Sigue las señales locales para escaleras o ascensor",
+      floorChange: "Cambio de planta", finalApproach: "Tramo final",
+      outFootpaths: "Senderos exteriores", outWalk: "Tramo exterior", sfWalkway: "Pasarela sin escaleras",
+      sameFloor: "Misma planta que el destino", destReached: "Destino alcanzado",
+      arrived: "Llegaste", complete: "Completo", start: "Inicio",
+      passing: "Pasando por ", pass: "Pasa por ", near: "Cerca de ", toward: "Hacia ",
+      boardOn: "Toma en ", avoidLift: "Evitando ascensor fuera de servicio",
+      viaStairs: "Por escaleras", viaEsc: "Por escalera mecánica", viaLift: "Por ascensor", via: "vía ",
+      outOfOrder: "¿Fuera de servicio? Recalcular", noSfRoute: "Sin ruta en ascensor",
+      preview: "Vista previa", live: "En vivo", done: "Listo", def: "Predeterminada",
+      enter: "Entra en ", exit: "Sal en ", outdoors: "Exterior",
+      dirs: { north: "el norte", south: "el sur", east: "el este", west: "el oeste", northeast: "el noreste", northwest: "el noroeste", southeast: "el sureste", southwest: "el suroeste" }
+    },
+    fr: {
+      walkOutTo: "Marchez {d} à l’extérieur jusqu’à {t}", walkTo: "Marchez {d} jusqu’à {t}",
+      walkAlong: "Marchez {d} le long de {t}", walkThrough: "Marchez {d} à travers {t}",
+      contTo: "Continuez {d} jusqu’à {t}", contAlong: "Continuez {d} le long de {t}", contThrough: "Continuez {d} à travers {t}",
+      takeUp: "Prenez {c} et montez de {n} {fl}", takeDown: "Prenez {c} et descendez de {n} {fl}",
+      takeStairsUp: "Montez {n} {fl} par les escaliers", takeStairsDown: "Descendez {n} {fl} par les escaliers",
+      useAccessUp: "Montez de {n} {fl} (accès étages)", useAccessDown: "Descendez de {n} {fl} (accès étages)",
+      goUpWalk: "Montez de {n} {fl} et marchez {d}", goDownWalk: "Descendez de {n} {fl} et marchez {d}",
+      goUpTo: "Montez de {n} {fl} jusqu’à {t}", goDownTo: "Descendez de {n} {fl} jusqu’à {t}",
+      toDest: " vers {t}", cross: "Traversez {t} ({d})", arrivedAt: "Arrivé à {t}",
+      goStraight: "Allez tout droit sur {d}", turnLeftWalk: "Tournez à gauche et marchez {d}",
+      turnRightWalk: "Tournez à droite et marchez {d}", uTurnWalk: "Faites demi-tour et marchez {d}",
+      turnLeftOnto: "Tournez à gauche sur {t}", turnRightOnto: "Tournez à droite sur {t}",
+      headDir: "Dirigez-vous vers {dir}", walkOnly: "Marchez {d}",
+      thenUp: "Puis ▲ Montez de {n} {fl} vers {t}", thenDown: "Puis ▼ Descendez de {n} {fl} vers {t}",
+      floorSg: "étage", floorPl: "étages", stepSg: "pas", stepPl: "pas",
+      groundFloor: "Rez-de-chaussée", basement: "Sous-sol", floor: "Étage",
+      sfRampCheck: "Rampe sans marches\u00A0✓", sfCheck: "Sans marches\u00A0✓",
+      sfLift: "Ascenseur sans marches", sfRamp: "Rampe sans marches",
+      escNoSf: "Escalator (avec marches)", stairsNoSf: "Escaliers (avec marches)",
+      stairs: "Escaliers", escalator: "Escalator", lift: "Ascenseur",
+      followSigns: "Suivez la signalétique locale pour les escaliers ou l’ascenseur",
+      floorChange: "Changement d’étage", finalApproach: "Approche finale",
+      outFootpaths: "Chemins piétons extérieurs", outWalk: "Trajet extérieur", sfWalkway: "Passerelle sans marches",
+      sameFloor: "Même étage que la destination", destReached: "Destination atteinte",
+      arrived: "Arrivé", complete: "Terminé", start: "Départ",
+      passing: "En passant par ", pass: "Passez devant ", near: "Près de ", toward: "Vers ",
+      boardOn: "Embarquez à ", avoidLift: "Ascenseur hors service évité",
+      viaStairs: "Par escaliers", viaEsc: "Par escalator", viaLift: "Par ascenseur", via: "via ",
+      outOfOrder: "Hors service ? Recalculer", noSfRoute: "Aucun itinéraire sans marches",
+      preview: "Aperçu", live: "En cours", done: "Fait", def: "Par défaut",
+      enter: "Entrée ", exit: "Sortie ", outdoors: "Extérieur",
+      dirs: { north: "le nord", south: "le sud", east: "l’est", west: "l’ouest", northeast: "le nord-est", northwest: "le nord-ouest", southeast: "le sud-est", southwest: "le sud-ouest" }
+    },
+    de: {
+      walkOutTo: "Gehen Sie {d} im Freien bis {t}", walkTo: "Gehen Sie {d} bis {t}",
+      walkAlong: "Gehen Sie {d} entlang {t}", walkThrough: "Gehen Sie {d} durch {t}",
+      contTo: "Weiter {d} bis {t}", contAlong: "Weiter {d} entlang {t}", contThrough: "Weiter {d} durch {t}",
+      takeUp: "Nehmen Sie {c} {n} {fl} nach oben", takeDown: "Nehmen Sie {c} {n} {fl} nach unten",
+      takeStairsUp: "Treppe {n} {fl} nach oben", takeStairsDown: "Treppe {n} {fl} nach unten",
+      useAccessUp: "Etagenwechsel {n} {fl} nach oben", useAccessDown: "Etagenwechsel {n} {fl} nach unten",
+      goUpWalk: "{n} {fl} nach oben & {d} gehen", goDownWalk: "{n} {fl} nach unten & {d} gehen",
+      goUpTo: "{n} {fl} nach oben zu {t}", goDownTo: "{n} {fl} nach unten zu {t}",
+      toDest: " zu {t}", cross: "Überqueren Sie {t} ({d})", arrivedAt: "Angekommen bei {t}",
+      goStraight: "Geradeaus {d}", turnLeftWalk: "Links abbiegen und {d} gehen",
+      turnRightWalk: "Rechts abbiegen und {d} gehen", uTurnWalk: "Wenden und {d} gehen",
+      turnLeftOnto: "Links abbiegen auf {t}", turnRightOnto: "Rechts abbiegen auf {t}",
+      headDir: "Richtung {dir}", walkOnly: "{d} gehen",
+      thenUp: "Dann ▲ {n} {fl} hoch zu {t}", thenDown: "Dann ▼ {n} {fl} runter zu {t}",
+      floorSg: "Etage", floorPl: "Etagen", stepSg: "Schritt", stepPl: "Schritte",
+      groundFloor: "Erdgeschoss", basement: "Untergeschoss", floor: "Etage",
+      sfRampCheck: "Stufenfreie Rampe\u00A0✓", sfCheck: "Stufenfrei\u00A0✓",
+      sfLift: "Stufenfreier Aufzug", sfRamp: "Stufenfreie Rampe",
+      escNoSf: "Rolltreppe (nicht stufenfrei)", stairsNoSf: "Treppe (nicht stufenfrei)",
+      stairs: "Treppe", escalator: "Rolltreppe", lift: "Aufzug",
+      followSigns: "Schildern zu Treppe, Rolltreppe oder Aufzug folgen",
+      floorChange: "Etagenwechsel", finalApproach: "Letzter Abschnitt",
+      outFootpaths: "Fußwege im Freien", outWalk: "Außenweg", sfWalkway: "Stufenfreier Übergang",
+      sameFloor: "Gleiche Etage wie das Ziel", destReached: "Ziel erreicht",
+      arrived: "Angekommen", complete: "Fertig", start: "Start",
+      passing: "Vorbei an ", pass: "Vorbei an ", near: "Bei ", toward: "Richtung ",
+      boardOn: "Einstieg auf ", avoidLift: "Defekter Aufzug wird umgangen",
+      viaStairs: "Über Treppe", viaEsc: "Über Rolltreppe", viaLift: "Über Aufzug", via: "über ",
+      outOfOrder: "Außer Betrieb? Neu berechnen", noSfRoute: "Keine stufenfreie Aufzugsroute",
+      preview: "Vorschau", live: "Aktiv", done: "Erledigt", def: "Standard",
+      enter: "Einstieg ", exit: "Ausstieg ", outdoors: "Außen",
+      dirs: { north: "Norden", south: "Süden", east: "Osten", west: "Westen", northeast: "Nordosten", northwest: "Nordwesten", southeast: "Südosten", southwest: "Südwesten" }
+    },
+    pt: {
+      walkOutTo: "Caminhe {d} ao ar livre até {t}", walkTo: "Caminhe {d} até {t}",
+      walkAlong: "Caminhe {d} por {t}", walkThrough: "Caminhe {d} através de {t}",
+      contTo: "Continue {d} até {t}", contAlong: "Continue {d} por {t}", contThrough: "Continue {d} através de {t}",
+      takeUp: "Pegue {c} e suba {n} {fl}", takeDown: "Pegue {c} e desça {n} {fl}",
+      takeStairsUp: "Suba {n} {fl} pelas escadas", takeStairsDown: "Desça {n} {fl} pelas escadas",
+      useAccessUp: "Suba {n} {fl} (acesso entre andares)", useAccessDown: "Desça {n} {fl} (acesso entre andares)",
+      goUpWalk: "Suba {n} {fl} e caminhe {d}", goDownWalk: "Desça {n} {fl} e caminhe {d}",
+      goUpTo: "Suba {n} {fl} até {t}", goDownTo: "Desça {n} {fl} até {t}",
+      toDest: " até {t}", cross: "Atravesse {t} ({d})", arrivedAt: "Chegou a {t}",
+      goStraight: "Siga em frente {d}", turnLeftWalk: "Vire à esquerda e caminhe {d}",
+      turnRightWalk: "Vire à direita e caminhe {d}", uTurnWalk: "Faça o retorno e caminhe {d}",
+      turnLeftOnto: "Vire à esquerda em {t}", turnRightOnto: "Vire à direita em {t}",
+      headDir: "Siga para {dir}", walkOnly: "Caminhe {d}",
+      thenUp: "Depois ▲ Suba {n} {fl} até {t}", thenDown: "Depois ▼ Desça {n} {fl} até {t}",
+      floorSg: "andar", floorPl: "andares", stepSg: "passo", stepPl: "passos",
+      groundFloor: "Térreo", basement: "Subsolo", floor: "Andar",
+      sfRampCheck: "Rampa sem degraus\u00A0✓", sfCheck: "Sem degraus\u00A0✓",
+      sfLift: "Elevador acessível", sfRamp: "Rampa acessível",
+      escNoSf: "Escada rolante (com degraus)", stairsNoSf: "Escadas (com degraus)",
+      stairs: "Escadas", escalator: "Escada rolante", lift: "Elevador",
+      followSigns: "Siga as placas locais para escadas ou elevador",
+      floorChange: "Mudança de andar", finalApproach: "Trecho final",
+      outFootpaths: "Calçadas externas", outWalk: "Trecho externo", sfWalkway: "Passarela acessível",
+      sameFloor: "Mesmo andar do destino", destReached: "Destino alcançado",
+      arrived: "Chegou", complete: "Concluído", start: "Início",
+      passing: "Passando por ", pass: "Passe por ", near: "Perto de ", toward: "Em direção a ",
+      boardOn: "Embarque em ", avoidLift: "Evitando elevador fora de serviço",
+      viaStairs: "Por escadas", viaEsc: "Por escada rolante", viaLift: "Por elevador", via: "via ",
+      outOfOrder: "Fora de serviço? Recalcular", noSfRoute: "Sem rota por elevador",
+      preview: "Prévia", live: "Ativo", done: "Feito", def: "Padrão",
+      enter: "Entre em ", exit: "Saia em ", outdoors: "Exterior",
+      dirs: { north: "norte", south: "sul", east: "leste", west: "oeste", northeast: "nordeste", northwest: "noroeste", southeast: "sudeste", southwest: "sudoeste" }
+    },
+    it: {
+      walkOutTo: "Cammina {d} all’esterno fino a {t}", walkTo: "Cammina {d} fino a {t}",
+      walkAlong: "Cammina {d} lungo {t}", walkThrough: "Cammina {d} attraverso {t}",
+      contTo: "Prosegui {d} fino a {t}", contAlong: "Prosegui {d} lungo {t}", contThrough: "Prosegui {d} attraverso {t}",
+      takeUp: "Prendi {c} e sali di {n} {fl}", takeDown: "Prendi {c} e scendi di {n} {fl}",
+      takeStairsUp: "Sali {n} {fl} con le scale", takeStairsDown: "Scendi {n} {fl} con le scale",
+      useAccessUp: "Sali di {n} {fl} (accesso piani)", useAccessDown: "Scendi di {n} {fl} (accesso piani)",
+      goUpWalk: "Sali di {n} {fl} e cammina {d}", goDownWalk: "Scendi di {n} {fl} e cammina {d}",
+      goUpTo: "Sali di {n} {fl} fino a {t}", goDownTo: "Scendi di {n} {fl} fino a {t}",
+      toDest: " verso {t}", cross: "Attraversa {t} ({d})", arrivedAt: "Arrivato a {t}",
+      goStraight: "Vai dritto per {d}", turnLeftWalk: "Gira a sinistra e cammina {d}",
+      turnRightWalk: "Gira a destra e cammina {d}", uTurnWalk: "Fai inversione e cammina {d}",
+      turnLeftOnto: "Gira a sinistra su {t}", turnRightOnto: "Gira a destra su {t}",
+      headDir: "Dirigiti verso {dir}", walkOnly: "Cammina {d}",
+      thenUp: "Poi ▲ Sali di {n} {fl} verso {t}", thenDown: "Poi ▼ Scendi di {n} {fl} verso {t}",
+      floorSg: "piano", floorPl: "piani", stepSg: "passo", stepPl: "passi",
+      groundFloor: "Piano Terra", basement: "Interrato", floor: "Piano",
+      sfRampCheck: "Rampa senza scalini\u00A0✓", sfCheck: "Senza scalini\u00A0✓",
+      sfLift: "Ascensore accessibile", sfRamp: "Rampa accessibile",
+      escNoSf: "Scala mobile (con scalini)", stairsNoSf: "Scale (con scalini)",
+      stairs: "Scale", escalator: "Scala mobile", lift: "Ascensore",
+      followSigns: "Segui la segnaletica locale per scale o ascensore",
+      floorChange: "Cambio piano", finalApproach: "Tratto finale",
+      outFootpaths: "Percorsi esterni", outWalk: "Percorso esterno", sfWalkway: "Passerella senza scalini",
+      sameFloor: "Stesso piano della destinazione", destReached: "Destinazione raggiunta",
+      arrived: "Arrivato", complete: "Completato", start: "Partenza",
+      passing: "Passando davanti a ", pass: "Passa davanti a ", near: "Vicino a ", toward: "Verso ",
+      boardOn: "Prendi al ", avoidLift: "Ascensore fuori servizio evitato",
+      viaStairs: "Con scale", viaEsc: "Con scala mobile", viaLift: "Con ascensore", via: "via ",
+      outOfOrder: "Fuori servizio? Ricalcola", noSfRoute: "Nessun percorso con ascensore",
+      preview: "Anteprima", live: "Attivo", done: "Fatto", def: "Predefinito",
+      enter: "Entra al ", exit: "Esci al ", outdoors: "Esterno",
+      dirs: { north: "nord", south: "sud", east: "est", west: "ovest", northeast: "nord-est", northwest: "nord-ovest", southeast: "sud-est", southwest: "sud-ovest" }
+    },
+    ja: {
+      walkOutTo: "{t}まで屋外を{d}歩く", walkTo: "{t}まで{d}歩く",
+      walkAlong: "{t}に沿って{d}歩く", walkThrough: "{t}を通って{d}歩く",
+      contTo: "{t}までそのまま{d}進む", contAlong: "{t}に沿ってそのまま{d}進む", contThrough: "{t}を通ってそのまま{d}進む",
+      takeUp: "{c}で{n}{fl}上がる", takeDown: "{c}で{n}{fl}下がる",
+      takeStairsUp: "階段で{n}{fl}上がる", takeStairsDown: "階段で{n}{fl}下がる",
+      useAccessUp: "フロア移動で{n}{fl}上がる", useAccessDown: "フロア移動で{n}{fl}下がる",
+      goUpWalk: "{n}{fl}上がり{d}歩く", goDownWalk: "{n}{fl}下がり{d}歩く",
+      goUpTo: "{t}へ{n}{fl}上がる", goDownTo: "{t}へ{n}{fl}下がる",
+      toDest: "（{t}へ）", cross: "{t}を渡る（{d}）", arrivedAt: "{t}に到着",
+      goStraight: "{d}直進", turnLeftWalk: "左折して{d}進む",
+      turnRightWalk: "右折して{d}進む", uTurnWalk: "Uターンして{d}進む",
+      turnLeftOnto: "{t}へ左折", turnRightOnto: "{t}へ右折",
+      headDir: "{dir}へ進む", walkOnly: "{d}歩く",
+      thenUp: "次に ▲ {t}へ{n}{fl}上がる", thenDown: "次に ▼ {t}へ{n}{fl}下がる",
+      floorSg: "階", floorPl: "階", stepSg: "歩", stepPl: "歩",
+      groundFloor: "1階", basement: "地下", floor: "階 ",
+      sfRampCheck: "段差なしスロープ\u00A0✓", sfCheck: "段差なし\u00A0✓",
+      sfLift: "エレベーター（段差なし）", sfRamp: "段差なしスロープ",
+      escNoSf: "エスカレーター（段差あり）", stairsNoSf: "階段（段差あり）",
+      stairs: "階段", escalator: "エスカレーター", lift: "エレベーター",
+      followSigns: "現地の階段・エレベーター案内に従ってください",
+      floorChange: "フロア移動", finalApproach: "目的地まですぐ",
+      outFootpaths: "屋外歩道", outWalk: "屋外移動", sfWalkway: "段差なし通路",
+      sameFloor: "目的地と同じ階", destReached: "目的地に到着",
+      arrived: "到着", complete: "完了", start: "出発",
+      passing: "通過: ", pass: "通過: ", near: "近く: ", toward: "方面: ",
+      boardOn: "乗車階: ", avoidLift: "休止エレベーター回避",
+      viaStairs: "階段経由", viaEsc: "エスカレーター経由", viaLift: "エレベーター経由", via: "経由: ",
+      outOfOrder: "故障中？別ルート検索", noSfRoute: "段差なしルートなし",
+      preview: "プレビュー", live: "案内中", done: "完了", def: "標準",
+      enter: "乗車 ", exit: "降車 ", outdoors: "屋外",
+      dirs: { north: "北", south: "南", east: "東", west: "西", northeast: "北東", northwest: "北西", southeast: "南東", southwest: "南西" }
+    },
+    ko: {
+      walkOutTo: "{t}까지 야외로 {d} 이동", walkTo: "{t}까지 {d} 이동",
+      walkAlong: "{t} 따라 {d} 이동", walkThrough: "{t} 통과하여 {d} 이동",
+      contTo: "{t}까지 계속 {d} 이동", contAlong: "{t} 따라 계속 {d} 이동", contThrough: "{t} 통과하여 계속 {d} 이동",
+      takeUp: "{c} 이용 {n}{fl} 위로 이동", takeDown: "{c} 이용 {n}{fl} 아래로 이동",
+      takeStairsUp: "계단으로 {n}{fl} 올라가기", takeStairsDown: "계단으로 {n}{fl} 내려가기",
+      useAccessUp: "층 이동 통로로 {n}{fl} 위로", useAccessDown: "층 이동 통로로 {n}{fl} 아래로",
+      goUpWalk: "{n}{fl} 위로 이동 후 {d} 걷기", goDownWalk: "{n}{fl} 아래로 이동 후 {d} 걷기",
+      goUpTo: "{t}(으)로 {n}{fl} 올라가기", goDownTo: "{t}(으)로 {n}{fl} 내려가기",
+      toDest: " ({t} 방향)", cross: "{t} 건너기 ({d})", arrivedAt: "{t} 도착",
+      goStraight: "{d} 직진", turnLeftWalk: "좌회전 후 {d} 이동",
+      turnRightWalk: "우회전 후 {d} 이동", uTurnWalk: "유턴 후 {d} 이동",
+      turnLeftOnto: "{t} 방면 좌회전", turnRightOnto: "{t} 방면 우회전",
+      headDir: "{dir} 방면으로 이동", walkOnly: "{d} 이동",
+      thenUp: "다음 ▲ {t}까지 {n}{fl} 위로", thenDown: "다음 ▼ {t}까지 {n}{fl} 아래로",
+      floorSg: "층", floorPl: "층", stepSg: "걸음", stepPl: "걸음",
+      groundFloor: "1층", basement: "지하", floor: "층 ",
+      sfRampCheck: "경사로(계단 없음)\u00A0✓", sfCheck: "계단 없음\u00A0✓",
+      sfLift: "엘리베이터(계단 없음)", sfRamp: "경사로(계단 없음)",
+      escNoSf: "에스컬레이터", stairsNoSf: "계단",
+      stairs: "계단", escalator: "에스컬레이터", lift: "엘리베이터",
+      followSigns: "현장 계단·엘리베이터 안내 표지판을 따르세요",
+      floorChange: "층 이동", finalApproach: "목적지 부근",
+      outFootpaths: "야외 보행로", outWalk: "야외 이동", sfWalkway: "계단 없는 통로",
+      sameFloor: "목적지와 같은 층", destReached: "목적지 도착",
+      arrived: "도착", complete: "완료", start: "출발",
+      passing: "경유: ", pass: "지나기: ", near: "근처: ", toward: "방향: ",
+      boardOn: "탑승 층: ", avoidLift: "고장 엘리베이터 우회 중",
+      viaStairs: "계단 이용", viaEsc: "에스컬레이터 이용", viaLift: "엘리베이터 이용", via: "경유 ",
+      outOfOrder: "고장? 우회 경로", noSfRoute: "엘리베이터 경로 없음",
+      preview: "미리보기", live: "안내 중", done: "완료", def: "기본",
+      enter: "탑승 ", exit: "하차 ", outdoors: "야외",
+      dirs: { north: "북쪽", south: "남쪽", east: "동쪽", west: "서쪽", northeast: "북동쪽", northwest: "북서쪽", southeast: "남동쪽", southwest: "남서쪽" }
+    },
+    zh: {
+      walkOutTo: "室外步行 {d} 至 {t}", walkTo: "步行 {d} 至 {t}",
+      walkAlong: "沿 {t} 步行 {d}", walkThrough: "穿过 {t} 步行 {d}",
+      contTo: "继续步行 {d} 至 {t}", contAlong: "沿 {t} 继续步行 {d}", contThrough: "穿过 {t} 继续步行 {d}",
+      takeUp: "乘坐 {c} 上行 {n} {fl}", takeDown: "乘坐 {c} 下行 {n} {fl}",
+      takeStairsUp: "走楼梯上行 {n} {fl}", takeStairsDown: "走楼梯下行 {n} {fl}",
+      useAccessUp: "通过楼层通道上行 {n} {fl}", useAccessDown: "通过楼层通道下行 {n} {fl}",
+      goUpWalk: "上行 {n} {fl} 并步行 {d}", goDownWalk: "下行 {n} {fl} 并步行 {d}",
+      goUpTo: "上行 {n} {fl} 至 {t}", goDownTo: "下行 {n} {fl} 至 {t}",
+      toDest: " 至 {t}", cross: "穿过 {t}（{d}）", arrivedAt: "已到达 {t}",
+      goStraight: "直行 {d}", turnLeftWalk: "左转并步行 {d}",
+      turnRightWalk: "右转并步行 {d}", uTurnWalk: "掉头并步行 {d}",
+      turnLeftOnto: "左转进入 {t}", turnRightOnto: "右转进入 {t}",
+      headDir: "向{dir}行走", walkOnly: "步行 {d}",
+      thenUp: "然后 ▲ 上行 {n} {fl} 至 {t}", thenDown: "然后 ▼ 下行 {n} {fl} 至 {t}",
+      floorSg: "层", floorPl: "层", stepSg: "步", stepPl: "步",
+      groundFloor: "一层", basement: "地下", floor: "楼层 ",
+      sfRampCheck: "无障碍坡道\u00A0✓", sfCheck: "无障碍\u00A0✓",
+      sfLift: "无障碍电梯", sfRamp: "无障碍坡道",
+      escNoSf: "扶梯（有台阶）", stairsNoSf: "楼梯（有台阶）",
+      stairs: "楼梯", escalator: "扶梯", lift: "电梯",
+      followSigns: "请按现场指示选择楼梯、扶梯或电梯",
+      floorChange: "跨楼层", finalApproach: "即将到达",
+      outFootpaths: "室外步道", outWalk: "室外步行", sfWalkway: "无障碍通道",
+      sameFloor: "与目的地同层", destReached: "已抵达目的地",
+      arrived: "已到达", complete: "完成", start: "起点",
+      passing: "途经 ", pass: "经过 ", near: "靠近 ", toward: "前往 ",
+      boardOn: "乘梯楼层 ", avoidLift: "已避开停运电梯",
+      viaStairs: "走楼梯", viaEsc: "乘扶梯", viaLift: "乘电梯", via: "经由 ",
+      outOfOrder: "故障？重新规划", noSfRoute: "无直梯路线",
+      preview: "预览", live: "当前", done: "已完成", def: "默认",
+      enter: "入口 ", exit: "出口 ", outdoors: "室外",
+      dirs: { north: "北", south: "南", east: "东", west: "西", northeast: "东北", northwest: "西北", southeast: "东南", southwest: "西南" }
+    },
+    "zh-TW": {
+      walkOutTo: "室外步行 {d} 至 {t}", walkTo: "步行 {d} 至 {t}",
+      walkAlong: "沿 {t} 步行 {d}", walkThrough: "穿過 {t} 步行 {d}",
+      contTo: "繼續步行 {d} 至 {t}", contAlong: "沿 {t} 繼續步行 {d}", contThrough: "穿過 {t} 繼續步行 {d}",
+      takeUp: "搭乘 {c} 上行 {n} {fl}", takeDown: "搭乘 {c} 下行 {n} {fl}",
+      takeStairsUp: "走樓梯上行 {n} {fl}", takeStairsDown: "走樓梯下行 {n} {fl}",
+      useAccessUp: "透過樓層通道上行 {n} {fl}", useAccessDown: "透過樓層通道下行 {n} {fl}",
+      goUpWalk: "上行 {n} {fl} 並步行 {d}", goDownWalk: "下行 {n} {fl} 並步行 {d}",
+      goUpTo: "上行 {n} {fl} 至 {t}", goDownTo: "下行 {n} {fl} 至 {t}",
+      toDest: " 至 {t}", cross: "穿過 {t}（{d}）", arrivedAt: "已抵達 {t}",
+      goStraight: "直行 {d}", turnLeftWalk: "左轉並步行 {d}",
+      turnRightWalk: "右轉並步行 {d}", uTurnWalk: "迴轉並步行 {d}",
+      turnLeftOnto: "左轉進入 {t}", turnRightOnto: "右轉進入 {t}",
+      headDir: "向{dir}行走", walkOnly: "步行 {d}",
+      thenUp: "接著 ▲ 上行 {n} {fl} 至 {t}", thenDown: "接著 ▼ 下行 {n} {fl} 至 {t}",
+      floorSg: "層", floorPl: "層", stepSg: "步", stepPl: "步",
+      groundFloor: "一樓", basement: "地下", floor: "樓層 ",
+      sfRampCheck: "無障礙坡道\u00A0✓", sfCheck: "無障礙\u00A0✓",
+      sfLift: "無障礙電梯", sfRamp: "無障礙坡道",
+      escNoSf: "電扶梯（有台階）", stairsNoSf: "樓梯（有台階）",
+      stairs: "樓梯", escalator: "電扶梯", lift: "電梯",
+      followSigns: "請依現場標示選擇樓梯、電扶梯或電梯",
+      floorChange: "跨樓層", finalApproach: "即將抵達",
+      outFootpaths: "室外步道", outWalk: "室外步行", sfWalkway: "無障礙通道",
+      sameFloor: "與目的地同層", destReached: "已抵達目的地",
+      arrived: "已抵達", complete: "完成", start: "起點",
+      passing: "途經 ", pass: "經過 ", near: "靠近 ", toward: "前往 ",
+      boardOn: "搭乘樓層 ", avoidLift: "已避開停用電梯",
+      viaStairs: "走樓梯", viaEsc: "搭電扶梯", viaLift: "搭電梯", via: "經由 ",
+      outOfOrder: "故障？重新規劃", noSfRoute: "無電梯路線",
+      preview: "預覽", live: "目前", done: "已完成", def: "預設",
+      enter: "入口 ", exit: "出口 ", outdoors: "室外",
+      dirs: { north: "北", south: "南", east: "東", west: "西", northeast: "東北", northwest: "西北", southeast: "東南", southwest: "西南" }
+    },
+    ar: {
+      walkOutTo: "امشِ {d} بالخارج إلى {t}", walkTo: "امشِ {d} إلى {t}",
+      walkAlong: "امشِ {d} بمحاذاة {t}", walkThrough: "امشِ {d} عبر {t}",
+      contTo: "تابع المشي {d} إلى {t}", contAlong: "تابع المشي {d} بمحاذاة {t}", contThrough: "تابع المشي {d} عبر {t}",
+      takeUp: "استقل {c} للصعود {n} {fl}", takeDown: "استقل {c} للنزول {n} {fl}",
+      takeStairsUp: "اصعد {n} {fl} عبر الدرج", takeStairsDown: "انزل {n} {fl} عبر الدرج",
+      useAccessUp: "اصعد {n} {fl} (ممر الطوابق)", useAccessDown: "انزل {n} {fl} (ممر الطوابق)",
+      goUpWalk: "اصعد {n} {fl} وامشِ {d}", goDownWalk: "انزل {n} {fl} وامشِ {d}",
+      goUpTo: "اصعد {n} {fl} إلى {t}", goDownTo: "انزل {n} {fl} إلى {t}",
+      toDest: " إلى {t}", cross: "اعبر {t} ({d})", arrivedAt: "وصلت إلى {t}",
+      goStraight: "سر مباشرة {d}", turnLeftWalk: "انعطف يساراً وامشِ {d}",
+      turnRightWalk: "انعطف يميناً وامشِ {d}", uTurnWalk: "استدر للخلف وامشِ {d}",
+      turnLeftOnto: "انعطف يساراً نحو {t}", turnRightOnto: "انعطف يميناً نحو {t}",
+      headDir: "اتجه نحو {dir}", walkOnly: "امشِ {d}",
+      thenUp: "ثم ▲ اصعد {n} {fl} إلى {t}", thenDown: "ثم ▼ انزل {n} {fl} إلى {t}",
+      floorSg: "طابق", floorPl: "طوابق", stepSg: "خطوة", stepPl: "خطوات",
+      groundFloor: "الطابق الأرضي", basement: "القبو", floor: "الطابق",
+      sfRampCheck: "منحدر بدون درج\u00A0✓", sfCheck: "بدون درج\u00A0✓",
+      sfLift: "مصعد بدون درج", sfRamp: "منحدر بدون درج",
+      escNoSf: "سلم كهربائي", stairsNoSf: "درج",
+      stairs: "درج", escalator: "سلم كهربائي", lift: "مصعد",
+      followSigns: "اتبع اللوحات الإرشادية للدرج أو المصعد",
+      floorChange: "تغيير الطابق", finalApproach: "الجزء الأخير",
+      outFootpaths: "ممر مشاة خارجي", outWalk: "مشي خارجي", sfWalkway: "ممر بدون درج",
+      sameFloor: "نفس طابق الوجهة", destReached: "تم الوصول للوجهة",
+      arrived: "وصلت", complete: "مكتمل", start: "البداية",
+      passing: "مروراً بـ ", pass: "مرّ بـ ", near: "بالقرب من ", toward: "باتجاه ",
+      boardOn: "اركب من ", avoidLift: "تجنب المصعد المعطل",
+      viaStairs: "عبر الدرج", viaEsc: "عبر السلم الكهربائي", viaLift: "عبر المصعد", via: "عبر ",
+      outOfOrder: "معطل؟ إعادة التوجيه", noSfRoute: "لا يوجد مسار بالمصعد",
+      preview: "معاينة", live: "مباشر", done: "تم", def: "الافتراضي",
+      enter: "دخول ", exit: "خروج ", outdoors: "خارجي",
+      dirs: { north: "الشمال", south: "الجنوب", east: "الشرق", west: "الغرب", northeast: "الشمال الشرقي", northwest: "الشمال الغربي", southeast: "الجنوب الشرقي", southwest: "الجنوب الغربي" }
+    },
+    tr: {
+      walkOutTo: "{t} yönüne dışarıda {d} yürü", walkTo: "{t} yönüne {d} yürü",
+      walkAlong: "{t} boyunca {d} yürü", walkThrough: "{t} içinden {d} yürü",
+      contTo: "{t} yönüne {d} devam et", contAlong: "{t} boyunca {d} devam et", contThrough: "{t} içinden {d} devam et",
+      takeUp: "{c} ile {n} {fl} yukarı çık", takeDown: "{c} ile {n} {fl} aşağı in",
+      takeStairsUp: "Merdivenle {n} {fl} yukarı çık", takeStairsDown: "Merdivenle {n} {fl} aşağı in",
+      useAccessUp: "Kat erişimiyle {n} {fl} yukarı çık", useAccessDown: "Kat erişimiyle {n} {fl} aşağı in",
+      goUpWalk: "{n} {fl} çık ve {d} yürü", goDownWalk: "{n} {fl} in ve {d} yürü",
+      goUpTo: "{t} için {n} {fl} yukarı çık", goDownTo: "{t} için {n} {fl} aşağı in",
+      toDest: " ({t})", cross: "{t} geçişini kullan ({d})", arrivedAt: "{t} noktasına ulaştınız",
+      goStraight: "{d} düz ilerle", turnLeftWalk: "Sola dön ve {d} yürü",
+      turnRightWalk: "Sağa dön ve {d} yürü", uTurnWalk: "U dönüşü yap ve {d} yürü",
+      turnLeftOnto: "{t} yönüne sola dön", turnRightOnto: "{t} yönüne sağa dön",
+      headDir: "{dir} yönüne ilerle", walkOnly: "{d} yürü",
+      thenUp: "Sonra ▲ {t} için {n} {fl} çık", thenDown: "Sonra ▼ {t} için {n} {fl} in",
+      floorSg: "kat", floorPl: "kat", stepSg: "adım", stepPl: "adım",
+      groundFloor: "Zemin Kat", basement: "Bodrum", floor: "Kat",
+      sfRampCheck: "Basamaksız Rampa\u00A0✓", sfCheck: "Basamaksız\u00A0✓",
+      sfLift: "Basamaksız Asansör", sfRamp: "Basamaksız Rampa",
+      escNoSf: "Yürüyen Merdiven", stairsNoSf: "Merdiven",
+      stairs: "Merdiven", escalator: "Yürüyen Merdiven", lift: "Asansör",
+      followSigns: "Merdiven veya asansör için tabelaları izleyin",
+      floorChange: "Kat değişimi", finalApproach: "Son bölüm",
+      outFootpaths: "Dış yürüyüş yolu", outWalk: "Dış mekan yürüyüşü", sfWalkway: "Basamaksız geçit",
+      sameFloor: "Hedefle aynı katta", destReached: "Hedefe ulaşıldı",
+      arrived: "Ulaşıldı", complete: "Tamamlandı", start: "Başlangıç",
+      passing: "Geçerek: ", pass: "Geç: ", near: "Yakın: ", toward: "Yön: ",
+      boardOn: "Biniş: ", avoidLift: "Arızalı asansör atlandı",
+      viaStairs: "Merdivenle", viaEsc: "Yürüyen merdivenle", viaLift: "Asansörle", via: "ile: ",
+      outOfOrder: "Arızalı mı? Yeniden hesapla", noSfRoute: "Asansörlü rota yok",
+      preview: "Önizleme", live: "Canlı", done: "Tamam", def: "Varsayılan",
+      enter: "Giriş ", exit: "Çıkış ", outdoors: "Dış Mekan",
+      dirs: { north: "kuzey", south: "güney", east: "doğu", west: "batı", northeast: "kuzeydoğu", northwest: "kuzeybatı", southeast: "güneydoğu", southwest: "güneybatı" }
+    },
+    id: {
+      walkOutTo: "Jalan kaki {d} di luar menuju {t}", walkTo: "Jalan kaki {d} ke {t}",
+      walkAlong: "Jalan kaki {d} menyusuri {t}", walkThrough: "Jalan kaki {d} melewati {t}",
+      contTo: "Lanjutkan {d} ke {t}", contAlong: "Lanjutkan {d} menyusuri {t}", contThrough: "Lanjutkan {d} melewati {t}",
+      takeUp: "Naik {c} {n} {fl}", takeDown: "Turun {c} {n} {fl}",
+      takeStairsUp: "Naik tangga {n} {fl}", takeStairsDown: "Turun tangga {n} {fl}",
+      useAccessUp: "Naik {n} {fl} (akses lantai)", useAccessDown: "Turun {n} {fl} (akses lantai)",
+      goUpWalk: "Naik {n} {fl} & jalan {d}", goDownWalk: "Turun {n} {fl} & jalan {d}",
+      goUpTo: "Naik {n} {fl} ke {t}", goDownTo: "Turun {n} {fl} ke {t}",
+      toDest: " ke {t}", cross: "Seberangi {t} ({d})", arrivedAt: "Tiba di {t}",
+      goStraight: "Jalan lurus {d}", turnLeftWalk: "Belok kiri lalu jalan {d}",
+      turnRightWalk: "Belok kanan lalu jalan {d}", uTurnWalk: "Putar balik lalu jalan {d}",
+      turnLeftOnto: "Belok kiri ke {t}", turnRightOnto: "Belok kanan ke {t}",
+      headDir: "Menuju {dir}", walkOnly: "Jalan kaki {d}",
+      thenUp: "Lalu ▲ Naik {n} {fl} ke {t}", thenDown: "Lalu ▼ Turun {n} {fl} ke {t}",
+      floorSg: "lantai", floorPl: "lantai", stepSg: "langkah", stepPl: "langkah",
+      groundFloor: "Lantai Dasar", basement: "Basemen", floor: "Lantai",
+      sfRampCheck: "Ram Tanpa Tangga\u00A0✓", sfCheck: "Tanpa Tangga\u00A0✓",
+      sfLift: "Lift Tanpa Tangga", sfRamp: "Ram Tanpa Tangga",
+      escNoSf: "Eskalator (bertangga)", stairsNoSf: "Tangga",
+      stairs: "Tangga", escalator: "Eskalator", lift: "Lift",
+      followSigns: "Ikuti rambu lokasi untuk tangga, eskalator, atau lift",
+      floorChange: "Pindah lantai", finalApproach: "Tahap akhir",
+      outFootpaths: "Jalur pejalan kaki luar", outWalk: "Jalan luar ruangan", sfWalkway: "Jalur tanpa tangga",
+      sameFloor: "Satu lantai dengan tujuan", destReached: "Tujuan tercapai",
+      arrived: "Tiba", complete: "Selesai", start: "Mulai",
+      passing: "Melewati ", pass: "Lewati ", near: "Dekat ", toward: "Menuju ",
+      boardOn: "Naik di ", avoidLift: "Menghindari lift rusak",
+      viaStairs: "Lewat Tangga", viaEsc: "Lewat Eskalator", viaLift: "Lewat Lift", via: "lewat ",
+      outOfOrder: "Rusak? Cari rute lain", noSfRoute: "Tidak ada rute lift",
+      preview: "Pratinjau", live: "Aktif", done: "Selesai", def: "Bawaan",
+      enter: "Masuk ", exit: "Keluar ", outdoors: "Luar Ruangan",
+      dirs: { north: "utara", south: "selatan", east: "timur", west: "barat", northeast: "timur laut", northwest: "barat laut", southeast: "tenggara", southwest: "barat daya" }
+    }
+  };
+
+  function localizeRouteText(str, langOverride) {
+    if (str == null) return "";
+    var raw = String(str);
+    if (!raw) return "";
+    var lang = normalize(langOverride) || currentLang;
+    if (lang === "en" || lang === "en-US") return raw;
+    var d = ROUTE_DICT[lang];
+    if (!d) return raw;
+
+    var flW = function (nStr) { return Number(nStr) <= 1 ? d.floorSg : d.floorPl; };
+    var fmt = function (tpl, vars) {
+      return tpl.replace(/\{(\w+)\}/g, function (_, k) { return vars[k] != null ? vars[k] : ""; });
+    };
+    var mapDir = function (w) {
+      var k = String(w || "").toLowerCase().replace(/[^a-z]/g, "");
+      return (d.dirs && d.dirs[k]) ? d.dirs[k] : w;
+    };
+    var locFloor = function (s) {
+      return s
+        .replace(/\bGround Floor\b/g, d.groundFloor)
+        .replace(/\bBasement\s+([A-Z0-9.]+)/g, d.basement + " $1")
+        .replace(/\bFloor\s+([A-Z0-9.]+)/g, function (_, fl) { return d.floor.endsWith(" ") ? (d.floor + fl) : (d.floor + " " + fl); });
+    };
+
+    var s = raw;
+    var m;
+
+    // 1. Primary step titles & maneuvers
+    if ((m = s.match(/^Walk\s+(\S+\s*(?:m|km|ft|mi))\s+outdoors\s+to\s+(.+)$/i))) {
+      return fmt(d.walkOutTo, { d: m[1], t: m[2] });
+    }
+    if ((m = s.match(/^Walk\s+(\S+\s*(?:m|km|ft|mi))\s+(to|along|through)\s+(.+)$/i))) {
+      var kW = m[2].toLowerCase() === "along" ? d.walkAlong : (m[2].toLowerCase() === "through" ? d.walkThrough : d.walkTo);
+      return fmt(kW, { d: m[1], t: m[3] });
+    }
+    if ((m = s.match(/^Continue\s+(\S+\s*(?:m|km|ft|mi))\s+(to|along|through)\s+(.+)$/i))) {
+      var kC = m[2].toLowerCase() === "along" ? d.contAlong : (m[2].toLowerCase() === "through" ? d.contThrough : d.contTo);
+      return fmt(kC, { d: m[1], t: m[3] });
+    }
+    if ((m = s.match(/^Take\s+Stairs\s+(UP|DOWN)\s+([0-9.]+)\s+floors?(?:\s+to\s+(.+))?$/i))) {
+      var baseS = fmt(m[1].toUpperCase() === "UP" ? d.takeStairsUp : d.takeStairsDown, { n: m[2], fl: flW(m[2]) });
+      return m[3] ? (baseS + fmt(d.toDest, { t: m[3] })) : baseS;
+    }
+    if ((m = s.match(/^Take\s+(.+?)\s+(UP|DOWN)\s+([0-9.]+)\s+floors?(?:\s+to\s+(.+))?$/i))) {
+      var baseT = fmt(m[2].toUpperCase() === "UP" ? d.takeUp : d.takeDown, { c: m[1], n: m[3], fl: flW(m[3]) });
+      return m[4] ? (baseT + fmt(d.toDest, { t: m[4] })) : baseT;
+    }
+    if ((m = s.match(/^Use\s+Floor\s+Access\s+(UP|DOWN)\s+([0-9.]+)\s+floors?(?:\s+to\s+(.+))?$/i))) {
+      var baseU = fmt(m[1].toUpperCase() === "UP" ? d.useAccessUp : d.useAccessDown, { n: m[2], fl: flW(m[2]) });
+      return m[3] ? (baseU + fmt(d.toDest, { t: m[3] })) : baseU;
+    }
+    if ((m = s.match(/^Go\s+(UP|DOWN)\s+([0-9.]+)\s+floors?\s*&\s*walk\s+(.+)$/i))) {
+      return fmt(m[1].toUpperCase() === "UP" ? d.goUpWalk : d.goDownWalk, { n: m[2], fl: flW(m[2]), d: m[3] });
+    }
+    if ((m = s.match(/^Go\s+(UP|DOWN)\s+([0-9.]+)\s+floors?\s+to\s+(.+)$/i))) {
+      return fmt(m[1].toUpperCase() === "UP" ? d.goUpTo : d.goDownTo, { n: m[2], fl: flW(m[2]), t: m[3] });
+    }
+    if ((m = s.match(/^Cross\s+(.+?)\s+\(([^)]+)\)$/i))) {
+      return fmt(d.cross, { t: m[1], d: m[2] });
+    }
+    if ((m = s.match(/^Arrived\s+at\s+(.+)$/i))) {
+      return fmt(d.arrivedAt, { t: m[1] });
+    }
+    if ((m = s.match(/^Go\s+straight\s+(.+)$/i))) {
+      return fmt(d.goStraight, { d: m[1] });
+    }
+    if ((m = s.match(/^Turn\s+left\s+and\s+walk\s+(.+)$/i))) {
+      return fmt(d.turnLeftWalk, { d: m[1] });
+    }
+    if ((m = s.match(/^Turn\s+right\s+and\s+walk\s+(.+)$/i))) {
+      return fmt(d.turnRightWalk, { d: m[1] });
+    }
+    if ((m = s.match(/^Make\s+a\s+U-turn\s+and\s+walk\s+(.+)$/i))) {
+      return fmt(d.uTurnWalk, { d: m[1] });
+    }
+    if ((m = s.match(/^Turn\s+(left|right)\s+onto\s+(.+)$/i))) {
+      return fmt(m[1].toLowerCase() === "left" ? d.turnLeftOnto : d.turnRightOnto, { t: m[2] });
+    }
+    if ((m = s.match(/^Head\s+(north|south|east|west|northeast|northwest|southeast|southwest)\b(.*)$/i))) {
+      return fmt(d.headDir, { dir: mapDir(m[1]) }) + (m[2] || "");
+    }
+    if ((m = s.match(/^Walk\s+(\S+\s*(?:m|km|ft|mi))$/i))) {
+      return fmt(d.walkOnly, { d: m[1] });
+    }
+
+    // 2. Short badges & labels
+    var exactMap = {
+      "Start": d.start,
+      "ARRIVED": d.arrived.toUpperCase(),
+      "Arrived": d.arrived,
+      "Complete": d.complete,
+      "FINAL APPROACH": d.finalApproach.toUpperCase(),
+      "Final approach": d.finalApproach,
+      "Step-Free Lift": d.sfLift,
+      "Step-Free Ramp": d.sfRamp,
+      "Escalator": d.escalator,
+      "Stairs": d.stairs,
+      "Outdoors": d.outdoors,
+      "Preview": d.preview,
+      "Live": d.live,
+      "Done": d.done,
+      "Default": d.def,
+      "No step-free lift route": d.noSfRoute,
+      "Out of order? Reroute": d.outOfOrder
+    };
+    if (exactMap[s]) return exactMap[s];
+    if (/^via\s+/i.test(s)) {
+      if (/^Via\s+Stairs\b/i.test(s)) return s.replace(/^Via\s+Stairs\b/i, d.viaStairs);
+      if (/^Via\s+Escalator\b/i.test(s)) return s.replace(/^Via\s+Escalator\b/i, d.viaEsc);
+      if (/^Via\s+Lift\b/i.test(s)) return s.replace(/^Via\s+Lift\b/i, d.viaLift);
+      return d.via + s.slice(4);
+    }
+
+    // 3. Compound subtitles ("Floor 1 · ~45 steps · Passing Boots · Then ▲ Up 2 floors to Floor 3")
+    s = s.replace(/\bThen\s+▲\s*Up\s+([0-9.]+)\s+floors?\s+to\s+([^·]+)/gi, function (_, nStr, dest) {
+      return fmt(d.thenUp, { n: nStr, fl: flW(nStr), t: locFloor(dest.trim()) });
+    });
+    s = s.replace(/\bThen\s+▼\s*Down\s+([0-9.]+)\s+floors?\s+to\s+([^·]+)/gi, function (_, nStr, dest) {
+      return fmt(d.thenDown, { n: nStr, fl: flW(nStr), t: locFloor(dest.trim()) });
+    });
+    s = locFloor(s);
+    s = s.replace(/~(\d+)\s+steps?\b/gi, function (_, nStr) {
+      return "~" + nStr + " " + (Number(nStr) === 1 ? d.stepSg : d.stepPl);
+    });
+    s = s
+      .replace(/Step-Free Ramp[\u00A0 ]✓/g, d.sfRampCheck)
+      .replace(/Step-Free[\u00A0 ]✓/g, d.sfCheck)
+      .replace(/Escalator \(Not Step-Free\)/g, d.escNoSf)
+      .replace(/Stairs \(Not Step-Free\)/g, d.stairsNoSf)
+      .replace(/Follow on-site signs for stairs, escalator, or lift/g, d.followSigns)
+      .replace(/\bFloor change\b/g, d.floorChange)
+      .replace(/\bFinal approach\b/g, d.finalApproach)
+      .replace(/\bOutdoor footpaths\b/g, d.outFootpaths)
+      .replace(/\bOutdoor walk\b/g, d.outWalk)
+      .replace(/\bStep-free walkway\b/g, d.sfWalkway)
+      .replace(/\bSame floor as destination\b/g, d.sameFloor)
+      .replace(/\bDestination reached\b/g, d.destReached)
+      .replace(/\bAvoiding out-of-service lift\b/g, d.avoidLift)
+      .replace(/\bArrived\b/g, d.arrived)
+      .replace(/(^|[·•]\s*)Passing\s+/g, "$1" + d.passing)
+      .replace(/(^|[·•]\s*)Pass\s+/g, "$1" + d.pass)
+      .replace(/(^|[·•]\s*)Near\s+/g, "$1" + d.near)
+      .replace(/(^|[·•]\s*)Toward\s+/g, "$1" + d.toward)
+      .replace(/(^|[·•]\s*)Board on\s+/g, "$1" + d.boardOn)
+      .replace(/^Enter\s+/g, d.enter)
+      .replace(/→\s*Exit\s+/g, "→ " + d.exit);
+    return s;
+  }
+
   root.IndoorStepI18n = {
     LANGUAGES: LANGUAGES,
     STRINGS: STRINGS,
@@ -2330,6 +2892,7 @@
     populateSelect: populateSelect,
     speak: speak,
     stopSpeaking: stopSpeaking,
-    buildGuestMessage: buildGuestMessage
+    buildGuestMessage: buildGuestMessage,
+    localizeRouteText: localizeRouteText
   };
 })(typeof window !== "undefined" ? window : globalThis);

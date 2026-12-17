@@ -134,6 +134,7 @@
 
   const I18N = window.IndoorStepI18n || null;
   const tr = (k, vars) => I18N ? I18N.t(k, vars) : k;
+  const trRoute = (s) => (I18N && typeof I18N.localizeRouteText === "function") ? I18N.localizeRouteText(s) : s;
   const IMPERIAL_COUNTRY_CODES = new Set([
     "US", "PR", "VI", "GU", "AS", "MP",
     "GB", "UK", "GG", "JE", "IM", "KY", "VG", "TC", "BM", "AI", "MS", "FK", "SH",
@@ -16828,6 +16829,24 @@
             continue;
           }
         }
+        // Collapse same-floor pass-through vertical connectors (e.g. walking past "Brinton Wing Lift" on Floor 1 without boarding it),
+        // EXCEPT when the user explicitly boards it on the next hop (fNext !== fCur) or it is a user via / personal_arrival waypoint.
+        if (!isLast && !isPersonalAuthoredWp && !segOutdoor){
+          const curCatLow = String(pCur.category || pCur.summary || pCur.kind || "").toLowerCase();
+          const curTxt = String(pCur.note || "") + " " + String(pCur.spot || "");
+          const isPassThroughConn =
+            curCatLow === "lift" || curCatLow === "escalator" || curCatLow === "stairs" || curCatLow === "ramp" ||
+            pCur.role === "connector" ||
+            /\b(?:lifts?|elevators?|escalators?|stairs?|stairwells?|stairways?|staircases?|ramps?)\b/i.test(curTxt);
+          if (isPassThroughConn){
+            const pNextConn = stops[endIdx + 1];
+            const fNextConn = String((pNextConn && pNextConn.floor) || "U0").toUpperCase();
+            if (pNextConn && fNextConn === fCur && !isOutdoorSegment(pCur, pNextConn, pack)){
+              endIdx++;
+              continue;
+            }
+          }
+        }
         // Collapse consecutive same-floor named walkway waypoints (e.g. 7x "Queen Anne's Walk" -> 1 single clean leg!)
         if (!isLast && isWalkwayWaypoint(pCur)){
           const pNext = stops[endIdx + 1];
@@ -19984,9 +20003,9 @@
     if (isArrived && !isPreview){
       banner.className = "wf-banner arrived";
       if (maneuverEl){ maneuverEl.className = "wf-maneuver-ic arrive"; maneuverEl.innerHTML = uiIcon("check", 18); }
-      if (counterEl) counterEl.innerHTML = '<span>ARRIVED</span><span class="wf-step-tag is-sf">Complete</span>';
-      $("wf-vert-big").textContent = "Arrived at " + destName;
-      $("wf-vert-sub").textContent = (state.savedTarget.floor ? (prettyFloorName(state.savedTarget.floor) + " · ") : "") + "Destination reached · " + fmtArrivalClock(0);
+      if (counterEl) counterEl.innerHTML = '<span>' + escapeHtml(trRoute("ARRIVED")) + '</span><span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Complete")) + '</span>';
+      $("wf-vert-big").textContent = trRoute("Arrived at " + destName);
+      $("wf-vert-sub").textContent = trRoute((state.savedTarget.floor ? (prettyFloorName(state.savedTarget.floor) + " · ") : "") + "Destination reached · ") + fmtArrivalClock(0);
       if (previewPill) previewPill.classList.remove("show");
       if ($("wf-then-strip")) $("wf-then-strip").hidden = true;
       if ($("wf-sf-badge")) $("wf-sf-badge").hidden = !Boolean(state.stepFree);
@@ -20011,10 +20030,10 @@
       };
       if ($("wf-from-lbl")) $("wf-from-lbl").textContent = fmtWfHdrLblArr(origPtArr);
       if ($("wf-to-lbl")) $("wf-to-lbl").textContent = fmtWfHdrLblArr(state.savedTarget, destName);
-      $("wf-dist").textContent = fmtDist(0) + " · Arrived";
-      $("wf-detail").textContent = state.savedTarget.floor ? ("On " + prettyFloorName(state.savedTarget.floor)) : "At your target pin";
+      $("wf-dist").textContent = fmtDist(0) + " · " + trRoute("Arrived");
+      $("wf-detail").textContent = state.savedTarget.floor ? trRoute(prettyFloorName(state.savedTarget.floor)) : trRoute("Destination reached");
       if ($("wf-sign-box")) $("wf-sign-box").classList.remove("show");
-      state.wfSpokenText = "You have arrived at " + destName + ".";
+      state.wfSpokenText = trRoute("Arrived at " + destName) + ".";
     } else if (step){
       const isLiveStep = !isPreview && showIdx === liveIdx;
       // Dynamically adjust distance if user checked in midway inside a collapsed corridor step
@@ -20047,13 +20066,13 @@
         const tWf = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
         const stepPart = steps.length > 1
           ? (tWf("wf_step_lbl", "STEP") + " " + (showIdx + 1) + " " + tWf("wf_of_lbl", "OF") + " " + steps.length)
-          : (step.kind === "arrive" ? "FINAL APPROACH" : (tWf("wf_step_lbl", "STEP") + " 1 " + tWf("wf_of_lbl", "OF") + " 1"));
+          : (step.kind === "arrive" ? trRoute("FINAL APPROACH") : (tWf("wf_step_lbl", "STEP") + " 1 " + tWf("wf_of_lbl", "OF") + " 1"));
         const semTag = step.kind === "lift"
-          ? '<span class="wf-step-tag is-sf">Step-Free Lift</span>'
-          : (step.kind === "ramp" ? '<span class="wf-step-tag is-sf">Step-Free Ramp</span>'
-            : (step.kind === "escalator" ? '<span class="wf-step-tag">Escalator</span>'
-              : (step.kind === "stairs" ? '<span class="wf-step-tag">Stairs</span>'
-                : (step.floorPill ? ('<span class="wf-step-tag">' + escapeHtml(step.floorPill) + '</span>') : ""))));
+          ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Lift")) + '</span>')
+          : (step.kind === "ramp" ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Ramp")) + '</span>')
+            : (step.kind === "escalator" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Escalator")) + '</span>')
+              : (step.kind === "stairs" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Stairs")) + '</span>')
+                : (step.floorPill ? ('<span class="wf-step-tag">' + escapeHtml(trRoute(step.floorPill)) + '</span>') : ""))));
         const activePkZ = getActiveIndoorPack();
         const zSpot = findPackSpotMetaForPoint(step.toPt || state.savedTarget, activePkZ) || findPackSpotMetaForPoint(state.savedTarget, activePkZ);
         const zoneTag = (zSpot && zSpot.zone)
@@ -20061,7 +20080,7 @@
           : "";
         counterEl.innerHTML = '<span>' + escapeHtml(stepPart) + '</span>' + semTag + zoneTag;
       }
-      $("wf-vert-big").textContent = dispTitle;
+      $("wf-vert-big").textContent = trRoute(dispTitle);
       let overshootTxt = "";
       if (VUX && typeof VUX.buildOvershootCue === "function"){
         const pkOv = getActiveIndoorPack();
@@ -20093,10 +20112,10 @@
       const dispSubLow = cleanSub.toLowerCase();
       const lmAlreadyMentioned = Boolean(!step.landmarkCue || dispSubLow.includes(step.landmarkCue.toLowerCase()) || (lmCore && dispSubLow.includes(lmCore)));
       const subParts = [];
-      if (cleanSub) subParts.push(cleanSub);
-      if (!lmAlreadyMentioned) subParts.push("📍 " + step.landmarkCue);
-      if (overshootTxt && !cleanSub.includes(overshootTxt)) subParts.push(overshootTxt);
-      $("wf-vert-sub").textContent = subParts.join(" · ") || dispSub || "";
+      if (cleanSub) subParts.push(trRoute(cleanSub));
+      if (!lmAlreadyMentioned) subParts.push("📍 " + trRoute(step.landmarkCue));
+      if (overshootTxt && !cleanSub.includes(overshootTxt)) subParts.push(trRoute(overshootTxt));
+      $("wf-vert-sub").textContent = subParts.join(" · ") || trRoute(dispSub || "");
       if (previewPill){
         if (isPreview){
           if (previewTxt) previewTxt.textContent = "Previewing Step " + (showIdx + 1) + " of " + steps.length;
@@ -20110,7 +20129,7 @@
       if (thenStrip){
         if (showThenBar){
           if ($("wf-then-ic")) $("wf-then-ic").innerHTML = uiIcon(nextStepPreview.kind || "walk", 15);
-          if ($("wf-then-txt")) $("wf-then-txt").textContent = nextStepPreview.title;
+          if ($("wf-then-txt")) $("wf-then-txt").textContent = trRoute(nextStepPreview.title);
           thenStrip.hidden = false;
         } else {
           thenStrip.hidden = true;
@@ -20146,16 +20165,16 @@
         const avoidNote = (step.kind === "lift" && state.avoidConnectors && state.avoidConnectors.length)
           ? " · Avoiding out-of-service lift"
           : "";
-        $("wf-detail").textContent = "Board on " + shortFloorPill(step.floor) + " · ~" + stepMins + " min" + avoidNote;
+        $("wf-detail").textContent = trRoute("Board on " + shortFloorPill(step.floor) + " · ~" + stepMins + " min" + avoidNote);
       } else {
         const dStr = fmtDist(dispMeters);
         const isIndoorWalk = step.kind !== "outdoor";
         const humanLead = (isIndoorWalk && Array.isArray(step.indoorTurns) && step.indoorTurns.length)
           ? step.indoorTurns[0].instruction
           : (isIndoorWalk ? ("Walk " + dStr) : ("Head " + activeNav.compassName + " · " + dStr));
-        $("wf-dist").textContent = humanLead;
+        $("wf-dist").textContent = trRoute(humanLead);
         const flDetail = step.destFloor ? (" · " + shortFloorPill(step.destFloor)) : "";
-        $("wf-detail").textContent = "Toward " + cleanLandmarkName(step.toPt) + flDetail;
+        $("wf-detail").textContent = trRoute("Toward " + cleanLandmarkName(step.toPt)) + flDetail;
       }
       const signBox = $("wf-sign-box");
       if (signBox){
@@ -20167,7 +20186,7 @@
           signBox.classList.remove("show");
         }
       }
-      state.wfSpokenText = buildConciseSpokenStep(step, dispTitle) || step.spokenText;
+      state.wfSpokenText = trRoute(buildConciseSpokenStep(step, dispTitle) || step.spokenText);
       if (syncMapFloor && $("wf-voice-btn") && $("wf-voice-btn").classList.contains("speaking") && I18N && I18N.stopSpeaking){
         I18N.stopSpeaking();
         $("wf-voice-btn").classList.remove("speaking");
@@ -20196,20 +20215,20 @@
           const icCls = isDone ? "done" : st.kind;
           const icTxt = isDone ? uiIcon("check", 13) : uiIcon(st.kind, 13);
           const tagHtml = isDone
-            ? '<span class="wf-gs-tag done">Done</span>'
-            : (isCur ? ('<span class="wf-gs-tag">' + (isPreview ? "Preview" : "Live") + "</span>") : "");
+            ? ('<span class="wf-gs-tag done">' + escapeHtml(trRoute("Done")) + '</span>')
+            : (isCur ? ('<span class="wf-gs-tag">' + escapeHtml(trRoute(isPreview ? "Preview" : "Live")) + "</span>") : "");
           let inlineReroute = "";
           if (st.kind === "lift" && hasLiftOut && !liftBtnPlaced){
             liftBtnPlaced = true;
-            inlineReroute = '<div class="wf-gstep-outage-row"><button type="button" class="wf-inline-reroute" id="wf-outage-btn" title="Mark this lift out of service and recalculate backup route">&#x26A0; Out of order? Reroute</button></div>';
+            inlineReroute = '<div class="wf-gstep-outage-row"><button type="button" class="wf-inline-reroute" id="wf-outage-btn" title="Mark this lift out of service and recalculate backup route">&#x26A0; ' + escapeHtml(trRoute("Out of order? Reroute")) + '</button></div>';
           } else if (st.kind === "escalator" && hasEscOut && !escBtnPlaced){
             escBtnPlaced = true;
-            inlineReroute = '<div class="wf-gstep-outage-row"><button type="button" class="wf-inline-reroute" id="wf-esc-outage-btn" title="Mark this escalator out of service and recalculate alternate route">&#x26A0; Out of order? Reroute</button></div>';
+            inlineReroute = '<div class="wf-gstep-outage-row"><button type="button" class="wf-inline-reroute" id="wf-esc-outage-btn" title="Mark this escalator out of service and recalculate alternate route">&#x26A0; ' + escapeHtml(trRoute("Out of order? Reroute")) + '</button></div>';
           }
           return '<div class="wf-gstep-wrap"><button type="button" class="wf-gstep' + (isCur ? " is-active" : "") + (isDone ? " is-done" : "") + '" data-wf-step="' + idx + '">' +
             '<span class="wf-gs-ic ' + icCls + '">' + icTxt + '</span>' +
-            '<span class="wf-gs-body"><span class="wf-gs-t">' + (idx + 1) + ". " + escapeHtml(st.title) + '</span><span class="wf-gs-s">' + escapeHtml(st.sub) + '</span></span>' +
-            '<span class="wf-gs-meta">' + (st.floorPill ? ('<span class="wf-gs-fl">' + escapeHtml(st.floorPill) + '</span>') : "") + tagHtml + '</span>' +
+            '<span class="wf-gs-body"><span class="wf-gs-t">' + (idx + 1) + ". " + escapeHtml(trRoute(st.title)) + '</span><span class="wf-gs-s">' + escapeHtml(trRoute(st.sub)) + '</span></span>' +
+            '<span class="wf-gs-meta">' + (st.floorPill ? ('<span class="wf-gs-fl">' + escapeHtml(trRoute(st.floorPill)) + '</span>') : "") + tagHtml + '</span>' +
           '</button>' + inlineReroute + '</div>';
         }).join("");
         viaBox.innerHTML = '<div class="wf-gstep-list">' + listHtml + '</div>';
@@ -20581,6 +20600,7 @@
   }
 
   function openWayfindModal(){
+    if (typeof syncVisualViewportVars === "function") syncVisualViewportVars();
     const ch = getActiveRouteChain();
     const fromPt = state.lastScan || (ch && ch.stops.length >= 2 ? ch.stops[0] : null);
     if (!state.savedTarget || !fromPt || !CP.navigate3D) return;
@@ -23043,7 +23063,9 @@
   }
   function syncVisualViewportVars(){
     const vv = window.visualViewport;
-    const visH = (vv && isFinite(vv.height) && vv.height > 120) ? vv.height : (window.innerHeight || 700);
+    const vvH = (vv && isFinite(vv.height) && vv.height > 120) ? vv.height : Infinity;
+    const winH = (isFinite(window.innerHeight) && window.innerHeight > 120) ? window.innerHeight : Infinity;
+    const visH = isFinite(Math.min(vvH, winH)) ? Math.min(vvH, winH) : 700;
     document.documentElement.style.setProperty("--vvh", Math.round(visH) + "px");
     if (state.dirPickOpen) syncDirAcMaxHeight();
   }
@@ -23114,18 +23136,21 @@
     if (typeof gatherDirCandidates === "function"){
       const cands = gatherDirCandidates(qRaw, "to").filter(c => c && c.item && (c.kind === "room" || c.kind === "spot" || c.kind === "hist"));
       if (cands.length){
-        const exact = cands.find(c => norm(c.title || (c.item && c.item.note) || "") === qLow);
+        const exact = cands.find(c => norm(c.name || c.title || (c.item && c.item.note) || "") === qLow);
         if (exact) return { resolved: true, item: exact.item };
         if (cands.length === 1 && (cands[0].kind === "room" || cands[0].kind === "spot")){
           return { resolved: true, item: cands[0].item };
         }
+        // Multiple local matches inside the venue (e.g. "AED" -> 3 Defibrillator spots): NEVER fall through to global city parseAny!
+        return { resolved: false, query: qRaw };
       }
     }
 
     // 4. Direct IndoorStep code or lat,lon coordinates typed in search box
     try {
       const parsed = CP.parseAny(qRaw, { referenceAnchorId: state.enc ? state.enc.anchor.id : undefined, refLat: state.lat, refLon: state.lon });
-      if (parsed && parsed.ok && isFinite(parsed.lat) && isFinite(parsed.lon)){
+      const isOfflineCityHit = Boolean(parsed && /offline city/i.test(String(parsed.detected || "")));
+      if (parsed && parsed.ok && isFinite(parsed.lat) && isFinite(parsed.lon) && !(scopedPk && !state.dirIncludeOutside && isOfflineCityHit)){
         return {
           resolved: true,
           item: {
@@ -23657,7 +23682,7 @@
       const tSafe = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
       const vertStep = !sfBrokenDirect ? steps.find(s => s && (s.kind === "lift" || s.kind === "escalator" || s.kind === "stairs" || s.kind === "ramp")) : null;
       const viaBadge = vertStep
-        ? ('<span class="dp-sum-fl ' + (vertStep.kind === "lift" || vertStep.kind === "ramp" ? "is-lift" : "is-vert") + '">' + uiIcon(vertStep.kind, 11) + ' <span>via ' + escapeHtml(vertStep.connName || cleanLandmarkName(vertStep.fromPt || vertStep.toPt, vertStep.kind)) + "</span></span>")
+        ? ('<span class="dp-sum-fl ' + (vertStep.kind === "lift" || vertStep.kind === "ramp" ? "is-lift" : "is-vert") + '">' + uiIcon(vertStep.kind, 11) + ' <span>' + escapeHtml(trRoute("via " + (vertStep.connName || cleanLandmarkName(vertStep.fromPt || vertStep.toPt, vertStep.kind)))) + "</span></span>")
         : "";
       let dirAltBtn = "";
       if (!sfBrokenDirect && srDir && Array.isArray(srDir.alternatives) && srDir.alternatives.length){
@@ -23672,16 +23697,16 @@
         if (bestAltIdx >= 0){
           const rawAltLbl = String(srDir.alternatives[bestAltIdx].tradeoffLabel || srDir.alternatives[bestAltIdx].methodLabel || "").replace(/^(Backup Lift:\s*)+/i, "");
           const altLbl = (typeof localizeDistText === "function") ? localizeDistText(rawAltLbl) : rawAltLbl;
-          dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-alt="' + bestAltIdx + '" title="Switch to alternate route">&#x21C4; ' + escapeHtml(altLbl) + "</button>";
+          dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-alt="' + bestAltIdx + '" title="Switch to alternate route">&#x21C4; ' + escapeHtml(trRoute(altLbl)) + "</button>";
         }
       } else if (!sfBrokenDirect && state.avoidConnectors && state.avoidConnectors.length){
-        dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-reset-alt="1" title="Restore default route">&#x21BA; Default</button>';
+        dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-reset-alt="1" title="Restore default route">&#x21BA; ' + escapeHtml(trRoute("Default")) + '</button>';
       }
       const stepWord = steps.length === 1 ? tSafe("dir_step_sg", "step") : tSafe("dir_step_pl", "steps");
       const modeWord = state.stepFree ? tSafe("dir_step_free", "Step-free") : tSafe("dir_suggested", "Suggested");
       const routeLbl = sfBrokenDirect
-        ? "No step-free lift route"
-        : ((sfUnavailable ? "No step-free lift route" : modeWord) + " · " + steps.length + " " + stepWord);
+        ? trRoute("No step-free lift route")
+        : ((sfUnavailable ? trRoute("No step-free lift route") : modeWord) + " · " + steps.length + " " + stepWord);
       $("dp-sum-title").innerHTML = (sfUnavailable ? uiIcon("alert", 12) + " " : "") + escapeHtml(routeLbl) + flSpanBadge + viaBadge + dirAltBtn;
     }
     if ($("dp-eta")){
@@ -23957,8 +23982,8 @@
       const anchorHtml = warnBannerHtml + hoursWarnHtml + carReturnDirHtml + zoneBannerHtml + kioskPhoneHtml + curbBannerHtml +
         '<button type="button" class="dt-anchor" data-tl-idx="-1" data-tl-fl="' + escapeHtml(startPt.floor || "U0") + '" data-tl-lat="' + startPt.lat + '" data-tl-lon="' + startPt.lon + '">' +
           '<span class="dt-rail"><span class="dt-anchor-dot"></span></span>' +
-          '<span class="dt-anchor-txt">Start · <strong>' + escapeHtml(cleanLandmarkName(startPt, "Origin")) + '</strong></span>' +
-          (startFlPill ? ('<span class="dt-anchor-fl">' + escapeHtml(startFlPill) + '</span>') : '<span></span>') +
+          '<span class="dt-anchor-txt">' + escapeHtml(trRoute("Start")) + ' · <strong>' + escapeHtml(cleanLandmarkName(startPt, "Origin")) + '</strong></span>' +
+          (startFlPill ? ('<span class="dt-anchor-fl">' + escapeHtml(trRoute(startFlPill)) + '</span>') : '<span></span>') +
         '</button>';
 
       // U5: Deduplicate landmarkCue when st.sub already mentions "Passing <Name>"
@@ -23972,7 +23997,7 @@
         const chips = [];
         if (state.dirShowDetails){
           if (st.kind === "lift" || st.kind === "stairs" || st.kind === "escalator" || st.kind === "ramp"){
-            chips.push('<span class="dt-chip">Enter ' + escapeHtml(prettyFloorName(st.floor)) + ' → Exit ' + escapeHtml(prettyFloorName(st.destFloor)) + '</span>');
+            chips.push('<span class="dt-chip">' + escapeHtml(trRoute("Enter " + prettyFloorName(st.floor) + " → Exit " + prettyFloorName(st.destFloor))) + '</span>');
           } else if (st.nav && isFinite(st.nav.bearing)){
             chips.push('<span class="dt-chip">Head ' + Math.round(st.nav.bearing) + '° ' + escapeHtml(st.nav.compassName || "") + '</span>');
           }
@@ -23986,7 +24011,7 @@
           const visOsm = st.osmSteps.slice(0, maxOsm);
           const moreCnt = Math.max(0, st.osmSteps.length - visOsm.length);
           extraHtml += '<div class="dt-osm-list">' +
-            visOsm.map(os => '<div class="dt-osm-row"><b>↳</b><span>' + escapeHtml(os.instruction) + '</span></div>').join("") +
+            visOsm.map(os => '<div class="dt-osm-row"><b>↳</b><span>' + escapeHtml(trRoute(os.instruction)) + '</span></div>').join("") +
             (moreCnt > 0 ? '<div class="dt-osm-row"><b>…</b><span>+' + moreCnt + ' more street ' + (moreCnt === 1 ? 'turn' : 'turns') + ' (tap step to expand)</span></div>' : '') +
           '</div>';
         } else if (!st.osmSnapped && Array.isArray(st.indoorTurns) && st.indoorTurns.length >= 2){
@@ -23994,18 +24019,18 @@
           const visTurns = st.indoorTurns.slice(0, maxTurns);
           const moreCnt = Math.max(0, st.indoorTurns.length - visTurns.length);
           extraHtml += '<div class="dt-osm-list">' +
-            visTurns.map(ts => '<div class="dt-osm-row"><b>↳</b><span>' + escapeHtml(ts.instruction) + '</span></div>').join("") +
+            visTurns.map(ts => '<div class="dt-osm-row"><b>↳</b><span>' + escapeHtml(trRoute(ts.instruction)) + '</span></div>').join("") +
             (moreCnt > 0 ? '<div class="dt-osm-row"><b>…</b><span>+' + moreCnt + ' more ' + (moreCnt === 1 ? 'turn' : 'turns') + ' (tap step to expand)</span></div>' : '') +
           '</div>';
         }
         const lmCore = st.landmarkCue ? String(st.landmarkCue).replace(/^(?:Pass|Near)\s+/i, "").trim().toLowerCase() : "";
         const subAlreadyHasLm = Boolean(lmCore && String(st.sub || "").toLowerCase().includes(lmCore));
-        const lmCueHtml = (st.landmarkCue && !subAlreadyHasLm) ? ('<div class="dt-lm-cue">&#x1F4CD; ' + escapeHtml(st.landmarkCue) + '</div>') : "";
+        const lmCueHtml = (st.landmarkCue && !subAlreadyHasLm) ? ('<div class="dt-lm-cue">&#x1F4CD; ' + escapeHtml(trRoute(st.landmarkCue)) + '</div>') : "";
         return '<button type="button" class="dt-item' + (isSel ? " is-sel" : "") + '" data-tl-idx="' + idx + '" data-tl-fl="' + escapeHtml(st.destFloor || st.floor || "U0") + '" data-tl-lat="' + targetPt.lat + '" data-tl-lon="' + targetPt.lon + '">' +
           '<span class="dt-rail"><span class="dt-num ' + st.kind + '">' + (idx + 1) + '</span></span>' +
           '<span class="dt-ic ' + st.kind + '">' + uiIcon(st.kind, 14) + '</span>' +
-          '<span class="dt-txt">' + escapeHtml(st.title) + '<small>' + escapeHtml(st.sub) + '</small>' + lmCueHtml + extraHtml + '</span>' +
-          '<span class="dt-eta-col"><span class="dt-eta">' + escapeHtml(etaStr) + '</span>' + (st.floorPill ? ('<span class="dt-fl-pill">' + escapeHtml(st.floorPill) + '</span>') : '') + '</span>' +
+          '<span class="dt-txt">' + escapeHtml(trRoute(st.title)) + '<small>' + escapeHtml(trRoute(st.sub)) + '</small>' + lmCueHtml + extraHtml + '</span>' +
+          '<span class="dt-eta-col"><span class="dt-eta">' + escapeHtml(etaStr) + '</span>' + (st.floorPill ? ('<span class="dt-fl-pill">' + escapeHtml(trRoute(st.floorPill)) + '</span>') : '') + '</span>' +
         '</button>';
       }).join("");
 
@@ -24404,6 +24429,7 @@
     const emDpBanner = detectEmergencyQueryClient(qTrim);
     if (emDpBanner) rows.unshift(renderEmergencyFastPathBannerHtml(emDpBanner));
     ac.innerHTML = rows.join("");
+    ac.scrollTop = 0;
     ac.classList.add("show");
     syncDirAcMaxHeight();
   }
@@ -24433,6 +24459,25 @@
       toast("+ Added stop: " + cleanLandmarkName(pt, "Stop"));
       return;
     }
+    const autoResolveTypedOpposite = (oppField, oppInputId, existingPt) => {
+      const inp = $(oppInputId);
+      const typed = inp ? String(inp.value || "").trim() : "";
+      if (!typed) return { pt: existingPt || null, typed: "" };
+      const existingDisp = existingPt ? itemDisplayName(existingPt).trim().toLowerCase() : "";
+      if (existingPt && typed.toLowerCase() === existingDisp) return { pt: existingPt, typed };
+      const cands = gatherDirCandidates(typed, oppField).filter(c => {
+        if (!c || !c.item || !(c.kind === "room" || c.kind === "spot" || c.kind === "hist")) return false;
+        if (c.item.code && pt.code && String(c.item.code).toUpperCase() === String(pt.code).toUpperCase()) return false;
+        if (!state.dirIncludeOutside && isFinite(c.item.lat) && isFinite(c.item.lon) &&
+            CP.haversineMeters(pt.lat, pt.lon, c.item.lat, c.item.lon) > 5000) return false;
+        return true;
+      });
+      if (cands.length){
+        const resolved = makeStandardPoint(cands[0].item);
+        if (resolved) return { pt: resolved, typed, autoResolved: true };
+      }
+      return { pt: existingPt || null, typed };
+    };
     if (field === "from"){
       state.dirFromAssumed = false;
       state.lastScan = Object.assign({}, pt);
@@ -24448,6 +24493,12 @@
         persistTarget();
         if ($("dp-to-in")) $("dp-to-in").value = "";
       }
+      const oppTo = autoResolveTypedOpposite("to", "dp-to-in", state.savedTarget);
+      if (oppTo.autoResolved && oppTo.pt){
+        state.savedTarget = Object.assign({}, oppTo.pt);
+        persistTarget();
+        if ($("dp-to-in")) $("dp-to-in").value = itemDisplayName(oppTo.pt);
+      }
       syncDirClearBtns();
       if (state.savedTarget && state.savedTarget.code !== pt.code){
         computeDirectionsBetween(pt, state.savedTarget, { openPanel: true });
@@ -24459,8 +24510,9 @@
         }
         renderDirectionsPanel();
         if ($("dp-to-in")){
+          if (oppTo.typed && !state.savedTarget) $("dp-to-in").value = oppTo.typed;
           $("dp-to-in").focus();
-          openDirPicker("to", "");
+          openDirPicker("to", oppTo.typed || "");
         }
       }
     } else {
@@ -24476,6 +24528,13 @@
         persistLastScan();
         if ($("dp-from-in")) $("dp-from-in").value = "";
       }
+      const oppFrom = autoResolveTypedOpposite("from", "dp-from-in", state.lastScan);
+      if (oppFrom.autoResolved && oppFrom.pt){
+        state.dirFromAssumed = false;
+        state.lastScan = Object.assign({}, oppFrom.pt);
+        persistLastScan();
+        if ($("dp-from-in")) $("dp-from-in").value = itemDisplayName(oppFrom.pt);
+      }
       syncDirClearBtns();
       const fromPt = state.lastScan || null;
       if (fromPt && fromPt.code !== pt.code){
@@ -24489,8 +24548,9 @@
         setDestinationFromItem(pt, false);
         renderDirectionsPanel();
         if (!state.lastScan && $("dp-from-in")){
+          if (oppFrom.typed) $("dp-from-in").value = oppFrom.typed;
           $("dp-from-in").focus();
-          openDirPicker("from", "");
+          openDirPicker("from", oppFrom.typed || "");
         }
       }
     }
@@ -25789,6 +25849,13 @@
         if (typeof renderLocationScopeBar === "function") renderLocationScopeBar(pk);
         if (typeof syncDesktopPhoneQr === "function") syncDesktopPhoneQr();
         if (state.activePanel === "directions" && typeof renderDirectionsPanel === "function") renderDirectionsPanel();
+        const wfModalEl = $("wayfind-modal");
+        if (wfModalEl && wfModalEl.classList.contains("show") && state.savedTarget && Array.isArray(state.wfStops) && state.wfStops.length){
+          if (typeof buildGoogleMapsNavSteps === "function"){
+            state.wfSteps = buildGoogleMapsNavSteps(state.wfStops, state.savedTarget);
+          }
+          if (typeof renderWayfindStep === "function") renderWayfindStep(false);
+        }
       } catch (e) {}
     });
   }

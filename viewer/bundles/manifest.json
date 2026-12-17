@@ -1,16 +1,16 @@
 {
   "version": 1,
   "minifier": "esbuild@0.28.2",
-  "cssFile": "bundles/app.8746e3ad.min.css",
-  "jsFile": "bundles/app.19e1149a.min.js",
-  "cssHash": "8746e3ad",
-  "jsHash": "19e1149a",
-  "rawCssBytes": 546640,
-  "minCssBytes": 499851,
-  "brCssBytes": 65002,
-  "gzCssBytes": 83285,
-  "rawJsBytes": 2668839,
-  "minJsBytes": 1513803,
-  "brJsBytes": 375031,
-  "gzJsBytes": 474994
+  "cssFile": "bundles/app.ebcc61d5.min.css",
+  "jsFile": "bundles/app.8d242dd0.min.js",
+  "cssHash": "ebcc61d5",
+  "jsHash": "8d242dd0",
+  "rawCssBytes": 546646,
+  "minCssBytes": 499861,
+  "brCssBytes": 65029,
+  "gzCssBytes": 83280,
+  "rawJsBytes": 2715148,
+  "minJsBytes": 1550978,
+  "brJsBytes": 383556,
+  "gzJsBytes": 486194
 }

@@ -7,7 +7,7 @@
  *   - Preserves user-downloaded offline street packs ("indoorstep-offline-streets-v1") across SW upgrades
  *   - Intercepts POST /share-target so shared QR screenshots / .isdir packs open straight in app.html
  */
-const CACHE = "indoorstep-v4.6.149-5679b8c2";
+const CACHE = "indoorstep-v4.6.149-5ffc4d26";
 const TILE_CACHE = "indoorstep-tiles-v1";
 const TILE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Respect >=7 day tile caching without re-fetching every pan
 const TILE_CACHE_MAX = 350;
@@ -52,7 +52,7 @@ const CORE_ASSETS = [
 
 // Production minified content-hashed bundles (auto-synced by scripts/build-all.js).
 // When present, SW install precaches ONLY these + minimal runtime assets (cutting first-visit precache requests by >60%).
-const BUNDLE_ASSETS = ["./bundles/app.8746e3ad.min.css", "./bundles/app.19e1149a.min.js"];
+const BUNDLE_ASSETS = ["./bundles/app.ebcc61d5.min.css", "./bundles/app.8d242dd0.min.js"];
 const INSTALL_ASSETS = BUNDLE_ASSETS.length > 0
   ? [
       "./app.html",
