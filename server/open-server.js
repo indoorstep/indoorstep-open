@@ -211,7 +211,9 @@ function looksLikeDeepLinkPath(pathname) {
   if (!clean) return false;
   const segs = clean.split("/");
   if (segs[0].toLowerCase() === "v1" && segs.length > 1) return false;
-  const first = decodeURIComponent(segs[0]).split(":")[0].toUpperCase();
+  let first;
+  try { first = decodeURIComponent(segs[0]); } catch (_) { return false; }
+  first = first.split(":")[0].toUpperCase();
   // Match 15-char full IndoorStep Code, 10-char local code, or 0X grid code
   return /^[A-Z0-9]{5}-[NS]\d{2,3}[X0-9]?-[EW]\d{2,3}[X0-9]?-[A-Z0-9]{2}/.test(first)
     || /^[NS]\d{2,3}[X0-9]?-[EW]\d{2,3}[X0-9]?-[A-Z0-9]{2}/.test(first);
@@ -402,7 +404,16 @@ function handleRequest(req, res) {
   return sendJson(res, 404, { ok: false, error: "Not Found: " + p }, { "Cache-Control": "no-store" }, req);
 }
 
-const server = http.createServer(handleRequest);
+const server = http.createServer((req, res) => {
+  try {
+    handleRequest(req, res);
+  } catch (err) {
+    // One faulty request must not stop the server for everyone else
+    console.error("[indoorstep-open] Request failed:", err);
+    if (!res.headersSent) sendJson(res, 500, { ok: false, error: "Internal server error." }, {}, req);
+    else res.end();
+  }
+});
 
 if (require.main === module) {
   server.listen(PORT, HOST, () => {

@@ -72,12 +72,24 @@
     }));
   }
 
+  function notifySwOfflineStreetsChanged(){
+    try {
+      if (typeof navigator !== "undefined" && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "OFFLINE_STREETS_CHANGED" });
+      }
+    } catch (_) {}
+  }
+
   async function putPackMeta(meta){
-    return idbTx(STORE_PACKS, "readwrite", s => s.put(meta));
+    const r = await idbTx(STORE_PACKS, "readwrite", s => s.put(meta));
+    notifySwOfflineStreetsChanged();
+    return r;
   }
 
   async function deletePackMeta(id){
-    return idbTx(STORE_PACKS, "readwrite", s => s.delete(id));
+    const r = await idbTx(STORE_PACKS, "readwrite", s => s.delete(id));
+    notifySwOfflineStreetsChanged();
+    return r;
   }
 
   async function listPacks(){
@@ -1388,11 +1400,13 @@
     if (Array.isArray(cfg.pmtilesPacks) && cfg.pmtilesPacks.length) return cfg.pmtilesPacks;
     if (location.protocol === "http:" || location.protocol === "https:") {
       try {
-        const r = await fetch("/v1/config", { cache: "no-store" });
-        if (r.ok) {
-          const j = await r.json().catch(() => null);
-          if (j && Array.isArray(j.pmtilesPacks)) return j.pmtilesPacks;
+        if (!global.__ISTEP_CONFIG_PROMISE__) {
+          global.__ISTEP_CONFIG_PROMISE__ = fetch("/v1/config", { cache: "no-cache", headers: { Accept: "application/json" } })
+            .then(r => (r && r.ok ? r.json().catch(() => null) : null))
+            .catch(() => null);
         }
+        const j = await global.__ISTEP_CONFIG_PROMISE__;
+        if (j && Array.isArray(j.pmtilesPacks)) return j.pmtilesPacks;
       } catch (e) {}
     }
     return [];

@@ -8,6 +8,7 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -83,6 +84,21 @@ function checkLicensesAndDocs() {
   const agpl = fs.readFileSync(path.join(ROOT, "LICENSE-VIEWER-AGPL3"), "utf8");
   assert.ok(agpl.includes("GNU AFFERO GENERAL PUBLIC LICENSE"), "LICENSE-VIEWER-AGPL3 must contain GNU AGPL-3.0 text");
   console.log("✔ License & continuity files PASS (Apache-2.0 + CC0-1.0 + AGPL-3.0 + RECOVERY.md)");
+}
+
+function checkFilesAreComplete() {
+  const [want, name] = fs.readFileSync(path.join(ROOT, "spec", "registry-v1.0.sha256"), "utf8").trim().split(/\s+/);
+  const got = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "spec", name))).digest("hex");
+  assert.strictEqual(got, want, `spec/${name} does not match its published SHA-256`);
+
+  const viewer = path.join(ROOT, "viewer");
+  const html = fs.readFileSync(path.join(viewer, "app.html"), "utf8");
+  const sw = fs.readFileSync(path.join(viewer, "sw.js"), "utf8");
+  const refs = Array.from(html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="(\.\/[^"?#]+)/g)).map(m => m[1])
+    .concat(Array.from(sw.matchAll(/"(\.\/[^"?#]+\.[a-z0-9]+)"/gi)).map(m => m[1]).filter(r => !r.endsWith(".html"))); // it also names pages of the main website
+  const missing = Array.from(new Set(refs)).filter(r => !fs.existsSync(path.join(viewer, r)));
+  assert.deepStrictEqual(missing, [], "The viewer refers to files that are not in this repository");
+  console.log("✔ Registry checksum and viewer files PASS");
 }
 
 function runSdkTests() {
@@ -187,6 +203,10 @@ async function testContinuityServer() {
     const rTrav = await fetch(`${base}/../server/open-server.js`);
     assert.ok(rTrav.status === 403 || rTrav.status === 404, "Path traversal must be blocked");
 
+    const rBad = await fetch(`${base}/%E0%A4%A`);
+    assert.strictEqual(rBad.status, 400, "A malformed address must be refused without stopping the server");
+    assert.strictEqual((await fetch(`${base}/v1/health`)).status, 200);
+
     // 6. Write methods rejected on read-only open server
     const rPost = await fetch(`${base}/v1/packs`, { method: "POST" });
     assert.strictEqual(rPost.status, 405);
@@ -202,6 +222,7 @@ async function testContinuityServer() {
 (async () => {
   checkLicensesAndDocs();
   checkNoPrivateLeaks();
+  checkFilesAreComplete();
   runSdkTests();
   await testContinuityServer();
   console.log("\nALL INDOORSTEP-OPEN VERIFICATION CHECKS PASSED ✔");

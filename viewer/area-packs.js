@@ -22,7 +22,7 @@
   const MAX_PACK_SPOTS = 10000;
   const MAX_PACK_GRAPHS = 20;
   const MAX_STORED_PACKS = 24;
-  const GRAPH_HEAL_REV = 22;
+  const GRAPH_HEAL_REV = 33;
   const PBKDF2_ITERATIONS = 120000;
   const VALID_TIERS = new Set(["public", "courier", "staff"]);
   const VALID_CATS = new Set([
@@ -759,6 +759,19 @@
         const lat = Number(dec.lat.toFixed(6));
         const lon = Number(dec.lon.toFixed(6));
         sumLat += lat; sumLon += lon;
+        const spotLblClean = cleanText(s.label || dec.spot || canon, 48, CP) || dec.spot || canon;
+        let spotCatClean = cat;
+        let spotParkingDeck = Boolean(s.parkingDeck);
+        if ((spotParkingDeck || spotCatClean === "parking") && /\b(?:lifts?|elevators?|escalators?|stairs?|staircase|pay\s*(?:station|machine|point|on\s*foot)|toilets?|restrooms?|wc)\b/i.test(spotLblClean)) {
+          spotParkingDeck = false;
+          if (spotCatClean === "parking") {
+            const lbLow = spotLblClean.toLowerCase();
+            spotCatClean = /\b(lift|elevator)\b/.test(lbLow) ? "lift"
+              : (/\bescalator\b/.test(lbLow) ? "escalator"
+                : (/\bstairs?\b/.test(lbLow) ? "stairs"
+                  : (/\b(toilet|restroom|wc)\b/.test(lbLow) ? "toilet" : "service")));
+          }
+        }
         const spotRow = {
           id: "pk_" + packId + "_" + spots.length,
           code: canon,
@@ -771,17 +784,17 @@
           floor: dec.floor || (s.precision !== "100m" && s.floor && String(s.floor).toUpperCase() !== "U0" ? String(s.floor).toUpperCase() : ""),
           spot: dec.spot || "",
           building: cleanText(s.building || packName, 48, CP) || packName,
-          label: cleanText(s.label || dec.spot || canon, 48, CP) || dec.spot || canon,
-          category: cat,
+          label: spotLblClean,
+          category: spotCatClean,
           accessTier: sTier,
           fixedPlaque: s.fixedPlaque !== false,
           accessibility: acc,
           ...(curb ? { curbside: curb } : {}),
           ...(s.foodStyle && /^(?:food_court|fast_food|sit_down|cafe)$/.test(String(s.foodStyle)) ? { foodStyle: String(s.foodStyle) } : {}),
-          ...(s.portalDirection && /^(?:both|entry_only|exit_only)$/.test(String(s.portalDirection)) ? { portalDirection: String(s.portalDirection) } : ((cat === "fire_exit" || cat === "emergency_exit") ? { portalDirection: "exit_only" } : {})),
+          ...(s.portalDirection && /^(?:both|entry_only|exit_only)$/.test(String(s.portalDirection)) ? { portalDirection: String(s.portalDirection) } : ((spotCatClean === "fire_exit" || spotCatClean === "emergency_exit") ? { portalDirection: "exit_only" } : {})),
           ...(s.publicAccess === false || (s.accessibility && s.accessibility.publicAccess === false) ? { publicAccess: false } : {}),
           ...(s.blocked === true ? { blocked: true } : {}),
-          ...(s.parkingDeck ? { parkingDeck: true } : {}),
+          ...(spotParkingDeck ? { parkingDeck: true } : {}),
           ...(s.recommendedParking ? { recommendedParking: true } : {}),
           ...(s.role ? { role: String(s.role).slice(0, 32) } : (s.id === "target-main" ? { role: "target_main" } : {})),
           ...(s.parkingType ? { parkingType: String(s.parkingType).slice(0, 32) } : {}),
@@ -1030,8 +1043,988 @@
         if (!e || !gNodeIds.has(String(e.from)) || !gNodeIds.has(String(e.to))) continue;
         pushCleanEdge(e);
       }
+      // Pre-healed fast-path: server-published packs already healed at GRAPH_HEAL_REV across all floors
+      // skip the 2,188-line geometric Pass A–H healer (cutting 200-660 ms Mac / 1-3 s mobile down to ~5-15 ms!).
+      const skipAlreadyPreHealed = Boolean(
+        meta && meta.trustedPreHealed === true &&
+        Number(rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
+        !rawObj.graphHealedWithLazyFloors
+      );
       // Heal legacy synthesized lifts that were attached ONLY to an escalator landing or split across floors via escalator hops!
+      if (gNodes.length >= 2 && gEdges.length >= 1 && !skipAlreadyPreHealed && typeof healVenueGraphGeometry === "function") {
+        healVenueGraphGeometry({
+          CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
+          pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+        });
+      }
       if (gNodes.length >= 2 && gEdges.length >= 1) {
+        const gStatusSan = g.status
+          ? String(g.status).toLowerCase()
+          : (rawObj.trustStatus === "official" ? "official" : ((rawObj.aiGenerated || rawObj.trustStatus === "unofficial") ? "unofficial" : "official"));
+        venueGraphs.push({
+          id: String(g.id || (packId + "_g" + venueGraphs.length)).slice(0, 64),
+          name: cleanText(g.name || packName, 64, CP),
+          building: cleanText(g.building || packName, 48, CP),
+          status: gStatusSan,
+          lat: gLat !== null ? Number(gLat.toFixed(6)) : Number((sumLat / spots.length).toFixed(6)),
+          lon: gLon !== null ? Number(gLon.toFixed(6)) : Number((sumLon / spots.length).toFixed(6)),
+          accessTier: normalizeAccessTier(g.accessTier || packTier),
+          packId,
+          nodes: gNodes,
+          edges: gEdges
+        });
+      }
+    }
+
+    const tierCounts = { public: 0, courier: 0, staff: 0 };
+    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+    spots.forEach(s => {
+      tierCounts[s.accessTier] = (tierCounts[s.accessTier] || 0) + 1;
+      if (isFinite(s.lat) && isFinite(s.lon)) {
+        if (s.lat < minLat) minLat = s.lat;
+        if (s.lat > maxLat) maxLat = s.lat;
+        if (s.lon < minLon) minLon = s.lon;
+        if (s.lon > maxLon) maxLon = s.lon;
+      }
+    });
+    indoorFloors.forEach(fl => {
+      (fl.rooms || []).forEach(rm => {
+        (rm.polygon || []).forEach(pt => {
+          if (Array.isArray(pt) && isFinite(pt[0]) && isFinite(pt[1])) {
+            if (pt[1] < minLat) minLat = pt[1];
+            if (pt[1] > maxLat) maxLat = pt[1];
+            if (pt[0] < minLon) minLon = pt[0];
+            if (pt[0] > maxLon) maxLon = pt[0];
+          }
+        });
+      });
+    });
+    const bounds = (isFinite(minLat) && isFinite(maxLat) && isFinite(minLon) && isFinite(maxLon))
+      ? {
+          minLat: Number(minLat.toFixed(6)),
+          maxLat: Number(maxLat.toFixed(6)),
+          minLon: Number(minLon.toFixed(6)),
+          maxLon: Number(maxLon.toFixed(6))
+        }
+      : undefined;
+
+    const packSector = VALID_SECTORS.has(String(rawObj.sector || "").toLowerCase()) ? String(rawObj.sector).toLowerCase() : undefined;
+    const isAiPack = Boolean(rawObj.aiGenerated || (rawObj.aiProvenance && typeof rawObj.aiProvenance === "object") || /ai-(?:planner|unofficial)|osm-public/i.test(issuer));
+    const trustStatus = rawObj.trustStatus === "official" ? "official" : (isAiPack || rawObj.trustStatus === "unofficial" ? "unofficial" : undefined);
+    const aiGeneratedAt = rawObj.aiGeneratedAt || (rawObj.aiProvenance && rawObj.aiProvenance.generatedAt) || (isAiPack ? (rawObj.createdAt || new Date().toISOString()) : undefined);
+    const aiProvenance = sanitizeAiProvenance(rawObj.aiProvenance) || (isAiPack ? { method: "ai-generated", generatedAt: aiGeneratedAt } : undefined);
+    const packOutages = sanitizeOutages(rawObj.outages);
+    const packBranding = sanitizeBranding(rawObj.branding, CP);
+    const wasPreHealed = Boolean(
+      meta && meta.trustedPreHealed === true &&
+      Number(rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
+      !rawObj.graphHealedWithLazyFloors
+    );
+    const hasLazyManifestFloors = indoorFloors.some(f => f && f.lazy);
+    const outPack = {
+        schema: SCHEMA_PACK,
+        id: packId,
+        name: packName,
+        sector: packSector,
+        accessTier: packTier,
+        trustStatus,
+        aiGenerated: isAiPack || undefined,
+        aiGeneratedAt: aiGeneratedAt ? String(aiGeneratedAt).slice(0, 40) : undefined,
+        aiProvenance,
+        licensing: (rawObj.licensing && typeof rawObj.licensing === "object") ? {
+          source: rawObj.licensing.source ? String(rawObj.licensing.source).slice(0, 64) : undefined,
+          license: rawObj.licensing.license ? String(rawObj.licensing.license).slice(0, 80) : undefined,
+          emergencyUseAllowed: rawObj.licensing.emergencyUseAllowed === true ? true : false
+        } : undefined,
+        venueKey: rawObj.venueKey ? String(rawObj.venueKey).slice(0, 120) : undefined,
+        supersedesPackId: rawObj.supersedesPackId ? String(rawObj.supersedesPackId).slice(0, 80) : undefined,
+        supersededBy: rawObj.supersededBy ? String(rawObj.supersededBy).slice(0, 80) : undefined,
+        isDefault: rawObj.isDefault !== undefined ? Boolean(rawObj.isDefault) : undefined,
+        registryVersion: isFinite(Number(rawObj.registryVersion)) ? Number(rawObj.registryVersion) : undefined,
+        version: isFinite(Number(rawObj.version)) ? Number(rawObj.version) : undefined,
+        sharedRegistry: rawObj.sharedRegistry ? true : undefined,
+        updatedAt: (rawObj.registryUpdatedAt || rawObj.updatedAt) ? String(rawObj.registryUpdatedAt || rawObj.updatedAt).slice(0, 40) : undefined,
+        geoRev: isFinite(rawObj.geoRev) ? Number(rawObj.geoRev) : undefined,
+        graphHealRev: GRAPH_HEAL_REV,
+        graphHealedWithLazyFloors: (!wasPreHealed && hasLazyManifestFloors) || undefined,
+        outages: packOutages,
+        branding: packBranding,
+        featuredSpot: (rawObj.featuredSpot && typeof rawObj.featuredSpot === "object" && (rawObj.featuredSpot.spotCode || rawObj.featuredSpot.spotLabel)) ? {
+          spotCode: String(rawObj.featuredSpot.spotCode || "").slice(0, 80),
+          spotLabel: cleanText(rawObj.featuredSpot.spotLabel || "", 72, CP),
+          floor: String(rawObj.featuredSpot.floor || "U0").slice(0, 12),
+          badgeLabel: String(rawObj.featuredSpot.badgeLabel || "Featured").slice(0, 32),
+          offerText: cleanText(rawObj.featuredSpot.offerText || "", 90, CP),
+          expiresAt: rawObj.featuredSpot.expiresAt ? String(rawObj.featuredSpot.expiresAt).slice(0, 40) : null,
+          updatedAt: rawObj.featuredSpot.updatedAt ? String(rawObj.featuredSpot.updatedAt).slice(0, 40) : null
+        } : undefined,
+        recommendedParking: (rawObj.recommendedParking && typeof rawObj.recommendedParking === "object" && rawObj.recommendedParking.code) ? {
+          code: String(rawObj.recommendedParking.code).slice(0, 80),
+          label: cleanText(rawObj.recommendedParking.label || "Recommended Visitor Parking", 64, CP) || "Recommended Visitor Parking",
+          floor: String(rawObj.recommendedParking.floor || "U0").slice(0, 12),
+          lat: Number(rawObj.recommendedParking.lat),
+          lon: Number(rawObj.recommendedParking.lon),
+          parkingType: String(rawObj.recommendedParking.parkingType || "free_visitor").slice(0, 32),
+          note: cleanText(rawObj.recommendedParking.note || "", 120, CP)
+        } : undefined,
+        orderedPath: rawObj.orderedPath ? true : undefined,
+        openingHours: rawObj.openingHours ? (cleanText(rawObj.openingHours, 80, CP) || undefined) : undefined,
+        issuer: issuer || undefined,
+        sourceUrl: sourceUrl || undefined,
+        sourceHost: sourceHost || undefined,
+        importedAt: new Date().toISOString(),
+        center: {
+          lat: Number((sumLat / spots.length).toFixed(6)),
+          lon: Number((sumLon / spots.length).toFixed(6))
+        },
+        bounds,
+        tierCounts,
+        skipped,
+        _anchors: (Array.isArray(rawObj._anchors) && rawObj._anchors.length)
+          ? rawObj._anchors.filter(a => a && typeof a === "object" && /^[A-Z]{2}[A-Z2-7]{3}$/i.test(String(a.id || ""))).slice(0, 16).map(a => ({
+              id: String(a.id).toUpperCase().trim(),
+              type: a.type === "metro" ? "metro" : "city",
+              tileIdx: Number.isInteger(Number(a.tileIdx)) ? Number(a.tileIdx) : undefined,
+              lat: isFinite(Number(a.lat)) ? Number(a.lat) : undefined,
+              lon: isFinite(Number(a.lon)) ? Number(a.lon) : undefined,
+              name: String(a.name || a.id).slice(0, 64)
+            }))
+          : undefined,
+        spots,
+        venueGraphs,
+        indoorFloors
+      };
+    ensureLandmarkOverviewFloor(outPack);
+    return { ok: true, pack: outPack };
+  }
+
+  // Base64URL helpers (browser + Node safe)
+  function bytesToB64u(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      return Buffer.from(u8).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < u8.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64uToBytes(str) {
+    const clean = String(str || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+    const pad = clean.length % 4 ? "=".repeat(4 - (clean.length % 4)) : "";
+    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
+      return new Uint8Array(Buffer.from(clean + pad, "base64"));
+    }
+    const bin = atob(clean + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function getSubtle() {
+    const c = (typeof globalThis !== "undefined" && globalThis.crypto) ? globalThis.crypto : null;
+    if (!c || !c.subtle) throw new Error("WebCrypto SubtleCrypto unavailable (requires HTTPS or localhost).");
+    return { crypto: c, subtle: c.subtle };
+  }
+
+  async function encryptPack(packObj, opts) {
+    const o = opts || {};
+    const { crypto: c, subtle } = getSubtle();
+    const plaintext = new TextEncoder().encode(JSON.stringify(packObj));
+    const iv = new Uint8Array(12);
+    c.getRandomValues(iv);
+    let cryptoKey = null;
+    let keyB64 = null;
+    let saltB64 = null;
+    let encMode = "aes-256-gcm";
+
+    if (o.passphrase && String(o.passphrase).trim()) {
+      encMode = "aes-256-gcm-pbkdf2";
+      const salt = new Uint8Array(16);
+      c.getRandomValues(salt);
+      saltB64 = bytesToB64u(salt);
+      const baseKey = await subtle.importKey("raw", new TextEncoder().encode(String(o.passphrase).trim()), "PBKDF2", false, ["deriveKey"]);
+      cryptoKey = await subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt"]
+      );
+    } else {
+      const rawKey = new Uint8Array(32);
+      c.getRandomValues(rawKey);
+      keyB64 = bytesToB64u(rawKey);
+      cryptoKey = await subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt"]);
+    }
+
+    const ctBuf = await subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, plaintext);
+    const envelope = {
+      schema: SCHEMA_ENC,
+      enc: encMode,
+      accessTier: normalizeAccessTier(packObj.accessTier || "staff"),
+      name: String(packObj.name || "Encrypted Area Pack").slice(0, 64),
+      iv: bytesToB64u(iv),
+      ct: bytesToB64u(new Uint8Array(ctBuf))
+    };
+    if (saltB64) {
+      envelope.salt = saltB64;
+      envelope.iter = PBKDF2_ITERATIONS;
+    }
+    return { envelope, keyB64 };
+  }
+
+  async function decryptPack(encObj, opts) {
+    if (!encObj || !isSupportedEncSchema(encObj.schema) || !encObj.iv || !encObj.ct) {
+      throw new Error("Invalid encrypted Area Pack envelope.");
+    }
+    const o = opts || {};
+    const { subtle } = getSubtle();
+    const iv = b64uToBytes(encObj.iv);
+    const ct = b64uToBytes(encObj.ct);
+    let cryptoKey = null;
+
+    if (encObj.enc === "aes-256-gcm-pbkdf2") {
+      const pass = String(o.passphrase || "").trim();
+      if (!pass) throw new Error("PASSPHRASE_REQUIRED");
+      const salt = b64uToBytes(encObj.salt || "");
+      const iter = Math.min(500000, Math.max(10000, Number(encObj.iter) || PBKDF2_ITERATIONS));
+      const baseKey = await subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+      cryptoKey = await subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+    } else {
+      const kb = String(o.keyB64 || "").trim();
+      if (!kb) throw new Error("KEY_REQUIRED");
+      const rawKey = b64uToBytes(kb);
+      if (rawKey.length !== 32) throw new Error("Invalid decryption key length.");
+      cryptoKey = await subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["decrypt"]);
+    }
+
+    let plainBuf;
+    try {
+      plainBuf = await subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ct);
+    } catch (e) {
+      throw new Error("Decryption failed — wrong passphrase or key.");
+    }
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(plainBuf)));
+  }
+
+  async function compressBytes(u8) {
+    if (typeof CompressionStream === "function") {
+      try {
+        const cs = new CompressionStream("deflate-raw");
+        const w = cs.writable.getWriter();
+        w.write(u8);
+        w.close();
+        const out = await new Response(cs.readable).arrayBuffer();
+        return { compressed: true, bytes: new Uint8Array(out) };
+      } catch (e) {}
+    }
+    return { compressed: false, bytes: u8 };
+  }
+
+  async function decompressBytes(u8) {
+    if (typeof DecompressionStream === "function") {
+      const ds = new DecompressionStream("deflate-raw");
+      const w = ds.writable.getWriter();
+      w.write(u8);
+      w.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(out);
+    }
+    throw new Error("Browser lacks DecompressionStream for compressed pack link.");
+  }
+
+  async function encodeInlinePackParam(packOrEncObj) {
+    const raw = new TextEncoder().encode(JSON.stringify(packOrEncObj));
+    const res = await compressBytes(raw);
+    return (res.compressed ? "z." : "j.") + bytesToB64u(res.bytes);
+  }
+
+  async function decodeInlinePackParam(paramStr) {
+    const s = String(paramStr || "").trim();
+    if (!s || s.length > 32000) throw new Error("Inline pack parameter is empty or too large.");
+    if (s.startsWith("z.")) {
+      const inflated = await decompressBytes(b64uToBytes(s.slice(2)));
+      if (inflated.length > MAX_PACK_BYTES) throw new Error("Decompressed pack exceeds size limit.");
+      return JSON.parse(new TextDecoder().decode(inflated));
+    }
+    const raw = b64uToBytes(s.startsWith("j.") ? s.slice(2) : s);
+    if (raw.length > MAX_PACK_BYTES) throw new Error("Pack exceeds size limit.");
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+
+  function isPrivateOrLocalHost(hostname) {
+    const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+    if (!h) return true;
+    if (h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "0.0.0.0") return "loopback";
+    if (h.endsWith(".local") || h.endsWith(".internal")) return true;
+    const m4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (m4) {
+      const a = Number(m4[1]), b = Number(m4[2]);
+      if (a === 10 || a === 127 || a === 0) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+    }
+    if (/^(fe80|fc|fd)/i.test(h)) return true;
+    return false;
+  }
+
+  function validateHostedPackUrl(rawUrl, currentOrigin) {
+    const s = String(rawUrl || "").trim();
+    if (!s || s.length > 1024) return { ok: false, error: "Pack URL is empty or too long." };
+    let u;
+    try {
+      u = new URL(s, currentOrigin || undefined);
+    } catch (e) {
+      return { ok: false, error: "Malformed pack URL." };
+    }
+    if (u.username || u.password) return { ok: false, error: "Credentials in pack URL are blocked." };
+    let curHost = "";
+    try { if (currentOrigin) curHost = new URL(currentOrigin).hostname.toLowerCase(); } catch (e) {}
+    const isDevClient = (curHost === "localhost" || curHost === "127.0.0.1");
+    const priv = isPrivateOrLocalHost(u.hostname);
+    if (u.protocol !== "https:") {
+      if (!(u.protocol === "http:" && priv === "loopback" && isDevClient)) {
+        return { ok: false, error: "Hosted Area Pack URLs must use HTTPS." };
+      }
+    }
+    if (priv === true || (priv === "loopback" && !isDevClient)) {
+      return { ok: false, error: "Private or local network pack URLs are blocked." };
+    }
+    const sameOrigin = Boolean(currentOrigin && u.origin === currentOrigin);
+    return { ok: true, url: u.href, host: u.host, hostname: u.hostname, sameOrigin };
+  }
+
+  async function fetchHostedPack(rawUrl, opts) {
+    const o = opts || {};
+    const v = validateHostedPackUrl(rawUrl, o.currentOrigin || (typeof location !== "undefined" ? location.origin : ""));
+    if (!v.ok) return { ok: false, error: v.error };
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), o.timeoutMs || 12000) : null;
+    try {
+      const resp = await fetch(v.url, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        headers: { Accept: "application/json, text/plain;q=0.8" },
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (tid) clearTimeout(tid);
+      if (!resp.ok) return { ok: false, error: "Host returned HTTP " + resp.status + " for pack file." };
+      const txt = await resp.text();
+      if (txt.length > MAX_PACK_BYTES) return { ok: false, error: "Hosted pack exceeds 8 MB limit." };
+      let obj;
+      try { obj = JSON.parse(txt); } catch (e) { return { ok: false, error: "Hosted file is not valid JSON." }; }
+      const isEnc = Boolean(obj && isSupportedEncSchema(obj.schema));
+      return {
+        ok: true,
+        encrypted: isEnc,
+        envelope: isEnc ? obj : null,
+        rawPack: isEnc ? null : obj,
+        sourceUrl: v.url,
+        sourceHost: v.host,
+        sameOrigin: v.sameOrigin,
+        bytes: txt.length
+      };
+    } catch (e) {
+      if (tid) clearTimeout(tid);
+      const msg = (e && e.name === "AbortError")
+        ? "Timed out downloading pack from " + v.host
+        : ("Could not download pack from " + v.host + " (check HTTPS & Access-Control-Allow-Origin: * header).");
+      return { ok: false, error: msg };
+    }
+  }
+
+  function buildShareablePackLink(opts) {
+    const o = opts || {};
+    const origin = String(o.baseOrigin || "https://indoorstep.org").replace(/\/+$/, "");
+    const targetPath = o.targetCode ? ("/" + encodeURIComponent(String(o.targetCode).trim()).replace(/%3A/gi, ":").replace(/%2F/gi, "/")) : "/";
+    if (o.hostedPackUrl) {
+      const url = origin + targetPath + "?pack=" + encodeURIComponent(String(o.hostedPackUrl).trim());
+      return o.keyB64 ? (url + "#k=" + encodeURIComponent(o.keyB64)) : url;
+    }
+    if (o.inlinePackParam) {
+      const paramKey = o.encrypted ? "epack" : "pack";
+      let hash = "#" + paramKey + "=" + o.inlinePackParam;
+      if (o.keyB64) hash += "&k=" + encodeURIComponent(o.keyB64);
+      return origin + targetPath + hash;
+    }
+    return origin + targetPath;
+  }
+
+  function extractPackIntentFromLocation(locHref, currentOrigin) {
+    let u;
+    try { u = new URL(locHref); } catch (e) { return null; }
+    const qs = u.searchParams;
+    const rawHash = u.hash && u.hash.length > 1 ? u.hash.slice(1) : "";
+    let hashParams = null;
+    if (/(?:^|&)(?:pack|epack|packurl|k)=/i.test(rawHash)) {
+      const startIdx = rawHash.indexOf("=") >= 0 ? (rawHash.includes("&") && !/^(?:pack|epack|packurl|k)=/i.test(rawHash) ? rawHash.indexOf("&") + 1 : 0) : -1;
+      if (startIdx >= 0) hashParams = new URLSearchParams(rawHash.slice(startIdx));
+    }
+    const hostedRaw = qs.get("pack") || qs.get("packurl") || (hashParams && hashParams.get("packurl")) || "";
+    const inlinePack = (hashParams && hashParams.get("pack")) || "";
+    const inlineEpack = (hashParams && hashParams.get("epack")) || "";
+    const keyB64 = (hashParams && hashParams.get("k")) || "";
+
+    if (hostedRaw) {
+      const v = validateHostedPackUrl(hostedRaw, currentOrigin || u.origin);
+      return { kind: "hosted", valid: v.ok, error: v.error || "", url: v.url || hostedRaw, host: v.host || "", sameOrigin: Boolean(v.sameOrigin), keyB64 };
+    }
+    if (inlineEpack) {
+      return { kind: "inline", encrypted: true, param: inlineEpack, keyB64 };
+    }
+    if (inlinePack) {
+      return { kind: "inline", encrypted: false, param: inlinePack, keyB64 };
+    }
+    return null;
+  }
+
+  // Local Offline Pack Persistence (Memory- & Disk-Optimized):
+  // - Lightweight metadata index (`indoorstep_pack_index_v1`, <15 KB) for instant boot & venue discovery
+  // - High-capacity async IndexedDB store (`indoorstep_packs_v1`) holding full polygons & graphs on disk
+  // - Strict 2-pack in-memory full-geometry LRU cache (`_memFullPacks`) so 24 cached mega-malls NEVER bloat RAM!
+  // - Eliminates redundant 1.6 MB localStorage polygon mirror whenever IndexedDB is available.
+  const IDB_NAME = "indoorstep_packs_v1";
+  const IDB_STORE = "packs";
+  const INDEX_KEY = "indoorstep_pack_index_v1";
+  const MAX_MEM_FULL_PACKS = 2;
+  let _memFullPacks = new Map(); // packId -> full pack object (LRU, max 2 in RAM)
+  let _packIndex = null;         // Array of compact metadata summaries (<15 KB)
+  let _idbPromise = null;
+  let _idbAvailable = false;
+
+  function buildPackMetaSummary(pack, existingMeta, knownBytes) {
+    if (!pack || !pack.id) return null;
+    const prev = existingMeta || {};
+    let bytes = Number(knownBytes || pack._bytes || prev.bytes || 0);
+    if (!bytes && Array.isArray(pack.spots) && pack.spots.length) {
+      try { bytes = JSON.stringify(pack).length; } catch (e) { bytes = 0; }
+    }
+    const now = Date.now();
+    return {
+      id: String(pack.id),
+      name: String(pack.name || pack.id),
+      sector: String(pack.sector || prev.sector || "other"),
+      center: pack.center || prev.center || null,
+      bounds: pack.bounds || prev.bounds || null,
+      spotCount: Array.isArray(pack.spots) && pack.spots.length ? pack.spots.length : Number(pack.spotCount || prev.spotCount || 0),
+      floorCount: Array.isArray(pack.indoorFloors) && pack.indoorFloors.length ? pack.indoorFloors.length : Number(pack.floorCount || prev.floorCount || 1),
+      bytes,
+      updatedAt: pack.updatedAt || pack.registryUpdatedAt || prev.updatedAt || null,
+      _savedAt: Number(pack._savedAt || prev._savedAt || now),
+      lastOpenedAt: Number(pack.lastOpenedAt || prev.lastOpenedAt || pack._savedAt || now),
+      pinnedOffline: Boolean(pack.pinnedOffline !== undefined ? pack.pinnedOffline : prev.pinnedOffline),
+      trustStatus: pack.trustStatus || prev.trustStatus || "unofficial",
+      sourceUrl: pack.sourceUrl || prev.sourceUrl || "",
+      issuer: pack.issuer || prev.issuer || "",
+      registryVersion: Number(pack.registryVersion || prev.registryVersion || 1),
+      sharedRegistry: Boolean(pack.sharedRegistry !== undefined ? pack.sharedRegistry : prev.sharedRegistry),
+      lazyFloors: Boolean(pack.lazyFloors !== undefined ? pack.lazyFloors : prev.lazyFloors),
+      venueKey: pack.venueKey || prev.venueKey || "",
+      spots: [],
+      _isMetaStub: true
+    };
+  }
+
+  function loadPackIndexSync() {
+    if (Array.isArray(_packIndex)) return _packIndex;
+    try {
+      if (typeof localStorage === "undefined") { _packIndex = []; return _packIndex; }
+      const rawIdx = localStorage.getItem(INDEX_KEY);
+      if (rawIdx) {
+        const parsed = JSON.parse(rawIdx);
+        if (Array.isArray(parsed)) {
+          _packIndex = parsed.filter(m => m && m.id).slice(0, MAX_STORED_PACKS);
+          return _packIndex;
+        }
+      }
+      // One-time seamless migration from legacy full-pack localStorage mirror
+      const rawLegacy = localStorage.getItem(STORAGE_KEY);
+      if (rawLegacy) {
+        const arr = JSON.parse(rawLegacy);
+        if (Array.isArray(arr)) {
+          const valid = arr.filter(p => p && p.id && Array.isArray(p.spots)).slice(0, MAX_STORED_PACKS);
+          _packIndex = valid.map(p => buildPackMetaSummary(p));
+          valid.slice(0, MAX_MEM_FULL_PACKS).forEach(p => putMemFullPack(p));
+          persistPackIndex();
+          return _packIndex;
+        }
+      }
+    } catch (e) {}
+    _packIndex = [];
+    return _packIndex;
+  }
+
+  function persistPackIndex() {
+    try {
+      if (typeof localStorage === "undefined") return;
+      const list = Array.isArray(_packIndex) ? _packIndex.slice(0, MAX_STORED_PACKS) : [];
+      localStorage.setItem(INDEX_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function putMemFullPack(pack) {
+    if (!pack || !pack.id || !Array.isArray(pack.spots) || pack._isMetaStub) return;
+    if (_memFullPacks.has(pack.id)) _memFullPacks.delete(pack.id);
+    _memFullPacks.set(pack.id, pack);
+    while (_memFullPacks.size > MAX_MEM_FULL_PACKS) {
+      const oldestKey = _memFullPacks.keys().next().value;
+      if (oldestKey) _memFullPacks.delete(oldestKey);
+    }
+  }
+
+  function openPacksIdb() {
+    if (_idbPromise) return _idbPromise;
+    if (typeof indexedDB === "undefined") return Promise.resolve(null);
+    _idbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => { _idbAvailable = true; resolve(req.result); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    return _idbPromise;
+  }
+
+  function idbPutPackAsync(pack) {
+    if (!pack || !pack.id) return Promise.resolve(false);
+    return openPacksIdb().then(db => {
+      if (!db) return false;
+      return new Promise(resolve => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(Object.assign({}, pack, { _savedAt: pack._savedAt || Date.now() }));
+          tx.oncomplete = () => {
+            // Once safely stored in IndexedDB, remove legacy redundant 1.6 MB localStorage polygon mirror!
+            try { if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            resolve(true);
+          };
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+
+  function idbGetPackAsync(packId) {
+    if (!packId) return Promise.resolve(null);
+    return openPacksIdb().then(db => {
+      if (!db) return null;
+      return new Promise(resolve => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(packId);
+          req.onsuccess = () => resolve(req.result && Array.isArray(req.result.spots) ? req.result : null);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function idbDeletePackAsync(packId) {
+    if (!packId) return Promise.resolve(false);
+    return openPacksIdb().then(db => {
+      if (!db) return false;
+      return new Promise(resolve => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).delete(packId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+
+  function hydrateFromIndexedDb(opts) {
+    const o = opts || {};
+    const existingIdxFast = loadPackIndexSync();
+    let hasLegacyMirror = false;
+    try { hasLegacyMirror = Boolean(typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+    // Used-browser fast-path: when localStorage already holds the compact metadata index and no legacy mirror
+    // needs migration, skip deserializing up to 24 full multi-MB packs via IDB cursor on boot! Individual packs
+    // still hydrate on-demand via idbGetPackAsync(packId) in ~3 ms.
+    if (!o.forceScan && existingIdxFast.length > 0 && !hasLegacyMirror) {
+      if (o.autoCleanDays && o.autoCleanDays > 0) {
+        const runClean = () => { pruneExpiredStoredPacks(o.autoCleanDays).catch(() => {}); };
+        if (typeof requestIdleCallback === "function") requestIdleCallback(runClean, { timeout: 4000 });
+        else setTimeout(runClean, 2500);
+      }
+      return Promise.resolve(loadStoredPacks());
+    }
+    return openPacksIdb().then(db => {
+      if (!db) return loadStoredPacks();
+      return new Promise(resolve => {
+        try {
+          const existingIdx = loadPackIndexSync();
+          const prevById = new Map(existingIdx.map(m => [m.id, m]));
+          // Migrate any legacy localStorage full packs into IDB first, then clear legacy bloated mirror
+          try {
+            if (typeof localStorage !== "undefined") {
+              const rawLeg = localStorage.getItem(STORAGE_KEY);
+              if (rawLeg) {
+                const legArr = JSON.parse(rawLeg);
+                if (Array.isArray(legArr)) {
+                  legArr.forEach(p => { if (p && p.id && Array.isArray(p.spots)) idbPutPackAsync(p); });
+                }
+                localStorage.removeItem(STORAGE_KEY);
+              }
+            }
+          } catch (e) {}
+
+          const metaList = [];
+          const recentFullCandidates = [];
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).openCursor();
+          req.onsuccess = () => {
+            const cursor = req.result;
+            if (cursor) {
+              const r = cursor.value;
+              if (r && r.id && Array.isArray(r.spots)) {
+                const prev = prevById.get(r.id);
+                let byteLen = prev && prev.bytes ? prev.bytes : 0;
+                if (!byteLen || (r._savedAt || 0) > (prev && prev._savedAt || 0)) {
+                  try { byteLen = JSON.stringify(r).length; } catch (e) { byteLen = 0; }
+                }
+                const meta = buildPackMetaSummary(r, prev, byteLen);
+                metaList.push(meta);
+                // Keep only the top MAX_MEM_FULL_PACKS most recently used packs in RAM
+                recentFullCandidates.push({ ts: meta.lastOpenedAt || meta._savedAt || 0, pack: r });
+                if (recentFullCandidates.length > MAX_MEM_FULL_PACKS + 2) {
+                  recentFullCandidates.sort((a, b) => b.ts - a.ts);
+                  recentFullCandidates.length = MAX_MEM_FULL_PACKS;
+                }
+              }
+              cursor.continue();
+            } else {
+              const activeDuringHydrate = Array.from(_memFullPacks.values());
+              const seenIds = new Set(metaList.map(m => m.id));
+              activeDuringHydrate.forEach(p => {
+                if (p && p.id && !seenIds.has(p.id)) {
+                  metaList.push(buildPackMetaSummary(p, prevById.get(p.id), 0));
+                  seenIds.add(p.id);
+                }
+              });
+              metaList.sort((a, b) => (b.lastOpenedAt || b._savedAt || 0) - (a.lastOpenedAt || a._savedAt || 0));
+              _packIndex = metaList.slice(0, MAX_STORED_PACKS);
+              persistPackIndex();
+              recentFullCandidates.sort((a, b) => b.ts - a.ts);
+              _memFullPacks.clear();
+              recentFullCandidates.slice(0, MAX_MEM_FULL_PACKS).forEach(x => putMemFullPack(x.pack));
+              // Never evict a pack that was explicitly loaded on demand during boot while IDB was scanning!
+              activeDuringHydrate.forEach(p => { if (p && p.id && !p._isMetaStub) putMemFullPack(p); });
+              if (o.autoCleanDays && o.autoCleanDays > 0) {
+                pruneExpiredStoredPacks(o.autoCleanDays).catch(() => {});
+              }
+              resolve(loadStoredPacks());
+            }
+          };
+          req.onerror = () => resolve(loadStoredPacks());
+        } catch (e) { resolve(loadStoredPacks()); }
+      });
+    });
+  }
+
+  function loadStoredPacks() {
+    const idx = loadPackIndexSync();
+    return idx.map(m => ensureLandmarkOverviewFloor(_memFullPacks.get(m.id) || m));
+  }
+
+  async function getStoredPackByIdAsync(packId) {
+    if (!packId) return null;
+    const hit = _memFullPacks.get(packId);
+    if (hit && Array.isArray(hit.spots) && !hit._isMetaStub) {
+      touchPackLastOpened(packId);
+      return ensureLandmarkOverviewFloor(hit);
+    }
+    const fromIdb = await idbGetPackAsync(packId);
+    if (fromIdb && Array.isArray(fromIdb.spots)) {
+      ensureLandmarkOverviewFloor(fromIdb);
+      putMemFullPack(fromIdb);
+      touchPackLastOpened(packId);
+      return fromIdb;
+    }
+    // Fallback if running without IndexedDB (legacy localStorage only)
+    try {
+      if (typeof localStorage !== "undefined") {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const leg = Array.isArray(arr) ? arr.find(p => p && p.id === packId && Array.isArray(p.spots)) : null;
+        if (leg) { ensureLandmarkOverviewFloor(leg); putMemFullPack(leg); touchPackLastOpened(packId); return leg; }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function touchPackLastOpened(packId) {
+    if (!packId) return;
+    const idx = loadPackIndexSync();
+    const hit = idx.find(m => m && m.id === packId);
+    if (hit) {
+      hit.lastOpenedAt = Date.now();
+      idx.sort((a, b) => (b.lastOpenedAt || b._savedAt || 0) - (a.lastOpenedAt || a._savedAt || 0));
+      persistPackIndex();
+    }
+  }
+
+  function setPackPinnedOffline(packId, pinned) {
+    if (!packId) return false;
+    const idx = loadPackIndexSync();
+    const hit = idx.find(m => m && m.id === packId);
+    if (!hit) return false;
+    hit.pinnedOffline = Boolean(pinned);
+    persistPackIndex();
+    return true;
+  }
+
+  function getStoredPackSummaries() {
+    const idx = loadPackIndexSync();
+    let totalBytes = 0, pinnedCount = 0, unpinnedCount = 0;
+    const packs = idx.map(m => {
+      const b = Number(m.bytes || 0);
+      totalBytes += b;
+      if (m.pinnedOffline) pinnedCount++; else unpinnedCount++;
+      return {
+        id: m.id,
+        name: m.name,
+        sector: m.sector || "other",
+        spotCount: Number(m.spotCount || 0),
+        floorCount: Number(m.floorCount || 1),
+        bytes: b,
+        lastOpenedAt: m.lastOpenedAt || m._savedAt || 0,
+        pinnedOffline: Boolean(m.pinnedOffline),
+        inRam: _memFullPacks.has(m.id)
+      };
+    });
+    return { packs, totalBytes, pinnedCount, unpinnedCount };
+  }
+
+  function trimInMemoryPacks(keepPackId) {
+    let dropped = 0;
+    for (const key of Array.from(_memFullPacks.keys())) {
+      if (keepPackId && key === keepPackId) continue;
+      _memFullPacks.delete(key);
+      dropped++;
+    }
+    return dropped;
+  }
+
+  const LS_FALLBACK_MAX_BYTES = 450000;
+  function persistLocalStorageFallbackIfNoIdb(pack) {
+    if (_idbAvailable || typeof indexedDB !== "undefined" || typeof localStorage === "undefined") return false;
+    try {
+      const json = JSON.stringify([pack]);
+      if (json.length <= LS_FALLBACK_MAX_BYTES) {
+        localStorage.setItem(STORAGE_KEY, json);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  const _pendingIdbPutTimers = new Map();
+  function estimatePackBytesFast(pack, prevBytes) {
+    if (!pack || typeof pack !== "object") return Number(prevBytes || 0);
+    const spotsN = Array.isArray(pack.spots) ? pack.spots.length : 0;
+    let roomsN = 0, vertsN = 0, nodesN = 0, edgesN = 0;
+    if (Array.isArray(pack.indoorFloors)) {
+      for (let i = 0; i < pack.indoorFloors.length; i++) {
+        const rms = pack.indoorFloors[i] && pack.indoorFloors[i].rooms;
+        if (!Array.isArray(rms)) continue;
+        roomsN += rms.length;
+        for (let j = 0; j < rms.length; j++) {
+          const p = rms[j] && rms[j].polygon;
+          if (Array.isArray(p)) vertsN += p.length;
+        }
+      }
+    }
+    if (Array.isArray(pack.venueGraphs)) {
+      for (let i = 0; i < pack.venueGraphs.length; i++) {
+        const g = pack.venueGraphs[i];
+        if (!g) continue;
+        if (Array.isArray(g.nodes)) nodesN += g.nodes.length;
+        if (Array.isArray(g.edges)) edgesN += g.edges.length;
+      }
+    }
+    const est = 1800 + spotsN * 260 + roomsN * 240 + vertsN * 24 + nodesN * 240 + edgesN * 145;
+    return Math.max(est, Number(prevBytes || 0) > 0 && spotsN === 0 ? Number(prevBytes) : est);
+  }
+
+  function saveStoredPack(pack, opts) {
+    if (!pack || !pack.id) return false;
+    try {
+      const o = opts || {};
+      const idx = loadPackIndexSync();
+      const prevMeta = idx.find(m => m && m.id === pack.id) || null;
+      const now = Date.now();
+      const stamped = Object.assign({}, pack, { _savedAt: now, lastOpenedAt: now });
+      const byteLen = Number(o.knownBytes || 0) > 0
+        ? Number(o.knownBytes)
+        : estimatePackBytesFast(stamped, prevMeta && prevMeta.bytes);
+      const meta = buildPackMetaSummary(stamped, prevMeta, byteLen);
+      const nextIdx = idx.filter(m => m && m.id !== pack.id && (!pack.sourceUrl || m.sourceUrl !== pack.sourceUrl));
+      nextIdx.unshift(meta);
+      // Evict oldest UNPINNED packs first if exceeding MAX_STORED_PACKS
+      while (nextIdx.length > MAX_STORED_PACKS) {
+        let evictAt = -1;
+        for (let i = nextIdx.length - 1; i >= 0; i--) {
+          if (!nextIdx[i].pinnedOffline) { evictAt = i; break; }
+        }
+        if (evictAt < 0) evictAt = nextIdx.length - 1;
+        const dropped = nextIdx.splice(evictAt, 1)[0];
+        if (dropped && dropped.id) {
+          _memFullPacks.delete(dropped.id);
+          idbDeletePackAsync(dropped.id);
+        }
+      }
+      _packIndex = nextIdx;
+      putMemFullPack(stamped);
+      persistPackIndex();
+      if (o.deferIdbWrite && typeof setTimeout === "function") {
+        const prevT = _pendingIdbPutTimers.get(stamped.id);
+        if (prevT) clearTimeout(prevT);
+        _pendingIdbPutTimers.set(stamped.id, setTimeout(() => {
+          _pendingIdbPutTimers.delete(stamped.id);
+          const latest = _memFullPacks.get(stamped.id) || stamped;
+          idbPutPackAsync(latest);
+        }, 450));
+      } else {
+        const prevT = _pendingIdbPutTimers.get(stamped.id);
+        if (prevT) { clearTimeout(prevT); _pendingIdbPutTimers.delete(stamped.id); }
+        idbPutPackAsync(stamped);
+      }
+      persistLocalStorageFallbackIfNoIdb(stamped);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function removeStoredPack(packId) {
+    try {
+      const idx = loadPackIndexSync().filter(m => m && m.id !== packId);
+      _packIndex = idx;
+      _memFullPacks.delete(packId);
+      persistPackIndex();
+      idbDeletePackAsync(packId);
+      try {
+        if (typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY)) {
+          const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (Array.isArray(arr)) {
+            const f = arr.filter(p => p && p.id !== packId);
+            if (f.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(f));
+            else localStorage.removeItem(STORAGE_KEY);
+          }
+        }
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function clearUnpinnedStoredPacks() {
+    const idx = loadPackIndexSync();
+    const toRemove = idx.filter(m => m && !m.pinnedOffline);
+    for (const m of toRemove) {
+      _memFullPacks.delete(m.id);
+      await idbDeletePackAsync(m.id);
+    }
+    _packIndex = idx.filter(m => m && m.pinnedOffline);
+    persistPackIndex();
+    return toRemove.length;
+  }
+
+  async function pruneExpiredStoredPacks(maxAgeDays) {
+    const days = Math.max(1, Number(maxAgeDays) || 30);
+    const cutoff = Date.now() - days * 86400 * 1000;
+    const idx = loadPackIndexSync();
+    const expired = idx.filter(m => m && !m.pinnedOffline && (m.lastOpenedAt || m._savedAt || 0) > 0 && (m.lastOpenedAt || m._savedAt || 0) < cutoff);
+    if (!expired.length) return 0;
+    for (const m of expired) {
+      _memFullPacks.delete(m.id);
+      await idbDeletePackAsync(m.id);
+    }
+    const expSet = new Set(expired.map(m => m.id));
+    _packIndex = idx.filter(m => m && !expSet.has(m.id));
+    persistPackIndex();
+    return expired.length;
+  }
+
+  async function clearAllStoredPacks() {
+    _memFullPacks.clear();
+    _packIndex = [];
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(INDEX_KEY);
+      }
+    } catch (e) {}
+    try {
+      if (_idbPromise) {
+        const db = await _idbPromise.catch(() => null);
+        if (db && typeof db.close === "function") db.close();
+        _idbPromise = null;
+      }
+      if (typeof indexedDB !== "undefined") {
+        await new Promise(resolve => {
+          const timer = setTimeout(resolve, 1200);
+          try {
+            const req = indexedDB.deleteDatabase(IDB_NAME);
+            req.onsuccess = req.onerror = req.onblocked = () => { clearTimeout(timer); resolve(); };
+          } catch (e) { clearTimeout(timer); resolve(); }
+        });
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function findStoredPackBySourceUrl(sourceUrl) {
+    if (!sourceUrl) return null;
+    return loadStoredPacks().find(p => p.sourceUrl === sourceUrl) || null;
+  }
+
+  function getMergedStoredPacksData() {
+    const packs = loadStoredPacks();
+    const spots = [];
+    const graphs = [];
+    const indoorFloors = [];
+    const seen = new Set();
+    for (const p of packs) {
+      for (const s of (p.spots || [])) {
+        const key = (s.canonicalCode || s.code) + "|" + (s.accessTier || "public");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        spots.push(s);
+      }
+      for (const g of (p.venueGraphs || [])) graphs.push(g);
+      for (const fl of (p.indoorFloors || [])) {
+        indoorFloors.push(Object.assign({}, fl, { packId: p.id, packName: p.name }));
+      }
+    }
+    return { packs, spots, venueGraphs: graphs, indoorFloors };
+  }
+
+  // === INDOORSTEP_HEALER_SPLIT_START ===
+  // Geometric wall-aware graph healer (Pass A-H, ~139 KB raw). Code-split into bundles/pack-healer.<hash>.min.js
+  // on production /app so server-published pre-healed packs never download or parse it on mobile!
+  function healVenueGraphGeometry(ctx) {
+    const {
+      CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
+      pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+    } = ctx;
         const sameFlAdj = new Map();
         for (const nid of nodeMetaMap.keys()) sameFlAdj.set(nid, []);
         for (const e of gEdges) {
@@ -1163,13 +2156,26 @@
           return Math.hypot((maxLon - minLon) * mLon, (maxLat - minLat) * 111320);
         };
         const buildingEntriesByFl = new Map();
+        const rawRoomCountByFl = new Map();
         const roomPolyByCode = new Map();
         const corrPolyCountByFl = new Map();
         const corrPolysByFl = new Map();
         const RETAIL_WALL_CATS = new Set(["shop", "dining", "cafe", "restaurant", "cinema", "pharmacy", "bank", "office", "anchor", "department_store", "kiosk", "supermarket", "health", "services", "entertainment"]);
+        const NON_WALL_WALKABLE_CATS = new Set(["shell", "corridor", "skybridge", "entrance", "exit", "gate", "lobby", "atrium", "foyer", "concourse", "walkway", "plaza", "courtyard", "forecourt", "lift", "elevator", "escalator", "stairs", "ramp", "transit"]);
+        const ringAreaM2 = (ring) => {
+          if (!Array.isArray(ring) || ring.length < 4) return 0;
+          const lat0 = ring[0][1];
+          const mLon = 111320 * (Math.cos(lat0 * Math.PI / 180) || 1), mLat = 111320;
+          let a = 0;
+          for (let i = 0; i < ring.length - 1; i++) {
+            a += (ring[i][0] * mLon) * (ring[i + 1][1] * mLat) - (ring[i + 1][0] * mLon) * (ring[i][1] * mLat);
+          }
+          return Math.abs(a) * 0.5;
+        };
         for (const rf of rawFloorsForShells) {
           if (!rf || !Array.isArray(rf.rooms)) continue;
           const fk = String(rf.floor || "U0").toUpperCase();
+          rawRoomCountByFl.set(fk, (rawRoomCountByFl.get(fk) || 0) + rf.rooms.length);
           for (const rm of rf.rooms) {
             if (!rm || !Array.isArray(rm.polygon) || rm.polygon.length < 4) continue;
             const cat = String(rm.category || "").toLowerCase();
@@ -1184,8 +2190,23 @@
                 if (pt[0] < cMinLon) cMinLon = pt[0]; if (pt[0] > cMaxLon) cMaxLon = pt[0];
                 if (pt[1] < cMinLat) cMinLat = pt[1]; if (pt[1] > cMaxLat) cMaxLat = pt[1];
               }
+              let cPerimM = 0;
+              if (CP.haversineMeters) {
+                for (let pi = 0; pi < rm.polygon.length - 1; pi++) {
+                  cPerimM += CP.haversineMeters(rm.polygon[pi][1], rm.polygon[pi][0], rm.polygon[pi + 1][1], rm.polygon[pi + 1][0]);
+                }
+              }
+              const cAreaM2 = ringAreaM2(rm.polygon);
               if (!corrPolysByFl.has(fk)) corrPolysByFl.set(fk, []);
-              corrPolysByFl.get(fk).push({ poly: rm.polygon, minLon: cMinLon, maxLon: cMaxLon, minLat: cMinLat, maxLat: cMaxLat });
+              corrPolysByFl.get(fk).push({
+                id: String(rm.id || ""),
+                name: String(rm.name || ""),
+                poly: rm.polygon,
+                minLon: cMinLon, maxLon: cMaxLon, minLat: cMinLat, maxLat: cMaxLat,
+                areaM2: cAreaM2,
+                perimM: cPerimM,
+                wEst: cPerimM > 0 ? (2 * cAreaM2 / cPerimM) : 0
+              });
             } else {
               const spanM = polySpanMeters(rm.polygon);
               let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -1196,7 +2217,7 @@
                 if (pt[1] < minLat) minLat = pt[1];
                 if (pt[1] > maxLat) maxLat = pt[1];
               }
-              const isWall = rm.geometrySource !== "point" && cat !== "skybridge" && !isSurfaceParkingRoom(cat, rm.name) && (RETAIL_WALL_CATS.has(cat) || !isLinkRoomName(rm.name));
+              const isWall = rm.geometrySource !== "point" && !NON_WALL_WALKABLE_CATS.has(cat) && !isSurfaceParkingRoom(cat, rm.name) && (RETAIL_WALL_CATS.has(cat) || !isLinkRoomName(rm.name));
               const entry = { poly: rm.polygon, name: String(rm.name || ""), cat, isWall, spanM, minLon, maxLon, minLat, maxLat };
               if (!buildingEntriesByFl.has(fk)) buildingEntriesByFl.set(fk, []);
               buildingEntriesByFl.get(fk).push(entry);
@@ -1206,6 +2227,34 @@
                   roomPolyByCode.set(d.canonicalCode || d.code, entry);
                 } catch (e) {}
               }
+            }
+          }
+        }
+        // Demote whole-venue / concourse container polygons erroneously tagged as "anchor"/"room"/"shop"
+        // (e.g. OSM outer mall footprint "The Marlands" covering 101% of its shell, or a concourse wing enclosing >= 5 public corridor nodes!).
+        for (const [fk, entries] of buildingEntriesByFl.entries()) {
+          const flSh = shellsByFl.get(fk) || [];
+          const flShAreas = flSh.map(ringAreaM2);
+          const flTotalShArea = flShAreas.reduce((s, a) => s + a, 0);
+          const flCorrPts = [];
+          for (const m of nodeMetaMap.values()) {
+            if (m && m.floor === fk && m.kind === "corridor") flCorrPts.push(m);
+          }
+          for (const ent of entries) {
+            if (!ent.isWall) continue;
+            const entArea = ringAreaM2(ent.poly);
+            if ((flTotalShArea > 0 && entArea >= flTotalShArea * 0.60) || flShAreas.some(sa => sa > 500 && entArea >= sa * 0.60)) {
+              ent.isWall = false;
+              continue;
+            }
+            if (flCorrPts.length >= 5) {
+              let insideCorrs = 0;
+              for (const cm of flCorrPts) {
+                if (cm.lon >= ent.minLon && cm.lon <= ent.maxLon && cm.lat >= ent.minLat && cm.lat <= ent.maxLat && ptInRing(cm.lon, cm.lat, ent.poly)) {
+                  if (++insideCorrs >= 5) break;
+                }
+              }
+              if (insideCorrs >= 5) ent.isWall = false;
             }
           }
         }
@@ -1243,25 +2292,153 @@
         const isNonSfVertKind = k => k === "escalator" || k === "stairs";
         const distNodesM = (a, b) => CP.haversineMeters ? CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) : 999;
 
+        const spotCatByCode = new Map();
+        if (rawObj && Array.isArray(rawObj.spots)) {
+          for (const sp of rawObj.spots) {
+            if (!sp || !sp.code || !sp.category) continue;
+            const cLow = String(sp.category).toLowerCase();
+            spotCatByCode.set(String(sp.code), cLow);
+            try { const ds = CP.decode(sp.code); if (ds && ds.canonicalCode) spotCatByCode.set(ds.canonicalCode, cLow); } catch (_) {}
+          }
+        }
+        const PUBLIC_ENT_LBL_RE = /\b(?:main|north|south|east|west|central|car\s*park|station|terminal|atrium|lobby|plaza|gate|concourse)\b/i;
         const allMetasByFloor = new Map();
         for (const m of nodeMetaMap.values()) {
           m.shellIdx = resolveNodeShellIdx(m);
           const codeEntry = m.node && m.node.code ? roomPolyByCode.get(m.node.code) : null;
-          if (codeEntry) {
+          m.cat = String(
+            (m.node && m.node.category) ||
+            (codeEntry && codeEntry.cat) ||
+            (m.node && m.node.code && spotCatByCode.get(m.node.code)) ||
+            ""
+          ).toLowerCase();
+          if (codeEntry && codeEntry.isWall !== false) {
             m.roomPoly = codeEntry.poly;
             m.roomSpanM = codeEntry.spanM;
           } else if (m.kind !== "corridor") {
             const flEntries = buildingEntriesByFl.get(m.floor) || [];
             for (const be of flEntries) {
-              if (be.isWall && ptInRing(m.lon, m.lat, be.poly)) {
+              if (be.isWall && m.lon >= be.minLon && m.lon <= be.maxLon && m.lat >= be.minLat && m.lat <= be.maxLat && ptInRing(m.lon, m.lat, be.poly)) {
                 m.roomPoly = be.poly;
                 m.roomSpanM = be.spanM;
+                if (!m.cat && be.cat) m.cat = String(be.cat).toLowerCase();
+                break;
+              }
+            }
+          }
+          m.insideRetailWall = false;
+          if (m.kind === "entrance" || m.kind === "exit" || m.kind === "gate") {
+            const flEntriesE = buildingEntriesByFl.get(m.floor) || [];
+            const isBareEntLbl = !PUBLIC_ENT_LBL_RE.test(String((m.node && m.node.label) || ""));
+            for (const be of flEntriesE) {
+              if (!be.isWall || !RETAIL_WALL_CATS.has(be.cat)) continue;
+              if (m.lon >= be.minLon && m.lon <= be.maxLon && m.lat >= be.minLat && m.lat <= be.maxLat && ptInRing(m.lon, m.lat, be.poly)) {
+                m.insideRetailWall = true;
+                break;
+              }
+              // OSM shop doors sit on polygon edges and quantize ±1.5 m: catch bare "Entrance" doors within 2.0 m of a shop wall!
+              if (isBareEntLbl && distPtToRingM(m.lon, m.lat, be.poly) <= 2.0) {
+                m.insideRetailWall = true;
                 break;
               }
             }
           }
           if (!allMetasByFloor.has(m.floor)) allMetasByFloor.set(m.floor, []);
           allMetasByFloor.get(m.floor).push(m);
+        }
+
+        // Pre-Pass Service-Alley Neutralizer:
+        // Legacy OSM imports pulled private/staff/fire-escape back-of-house service corridors ("indoor=corridor" with access=private)
+        // as narrow closed "Central Concourse" polygons (wEst <= 4.6 m) winding behind retail blocks with ZERO overlap with real
+        // "Mall Corridor" walkways and ZERO public named entrances. Neutralize those non-public alleys BEFORE routing/healing so
+        // shops never exit out their back wall into non-existent public corridors (e.g. Swindon Bedeck/Samsonite/Skopes/Crocs/GANT).
+        const serviceAlleyNodeIds = new Set();
+        for (const [flKey, flCorrPolys] of corrPolysByFl.entries()) {
+          const flShells = shellsByFl.get(flKey) || [];
+          if (!flShells.length || flCorrPolys.length < 3) continue;
+          const realMcPolys = flCorrPolys.filter(cp => !/^central concourse$/i.test(String(cp.name || "").trim()));
+          if (realMcPolys.length < 2) continue;
+          const flMetas = allMetasByFloor.get(flKey) || [];
+          const flCorrMetas = flMetas.filter(m => m && m.kind === "corridor");
+          const flPubEnts = flMetas.filter(m => m && (m.kind === "entrance" || m.kind === "exit") && PUBLIC_ENT_LBL_RE.test(String((m.node && m.node.label) || "")));
+          const flFireExits = flMetas.filter(m => m && (String(m.kind || "").toLowerCase() === "fire_exit" || String(m.cat || "") === "fire_exit" || /\b(?:fire[\s-]*exit|emergency[\s-]*exit)\b/i.test(String((m.node && m.node.label) || ""))));
+          const flToiletsAndVerts = flMetas.filter(m => m && (isVertKind(m.kind) || m.cat === "toilet" || m.cat === "accessible_toilet" || /\b(?:toilet|restroom|wc)\b/i.test(String((m.node && m.node.label) || ""))));
+          const alleyPolys = [];
+          const keptPolys = [];
+          for (const cp of flCorrPolys) {
+            const isCC = /^central concourse$/i.test(String(cp.name || "").trim());
+            if (!isCC || !cp.poly || cp.poly.length < 4 || cp.wEst <= 0 || cp.wEst > 4.6) {
+              keptPolys.push(cp);
+              continue;
+            }
+            // Check centroid inside building shell
+            let sumLon = 0, sumLat = 0;
+            for (const pt of cp.poly) { sumLon += pt[0]; sumLat += pt[1]; }
+            const cLon = sumLon / cp.poly.length, cLat = sumLat / cp.poly.length;
+            const inSh = flShells.some(sh => ptInRing(cLon, cLat, sh));
+            if (!inSh) { keptPolys.push(cp); continue; }
+            const nodesInCp = flCorrMetas.filter(m => m.lon >= cp.minLon && m.lon <= cp.maxLon && m.lat >= cp.minLat && m.lat <= cp.maxLat && ptInRing(m.lon, m.lat, cp.poly));
+            const alsoInMc = nodesInCp.filter(m => realMcPolys.some(mc => m.lon >= mc.minLon && m.lon <= mc.maxLon && m.lat >= mc.minLat && m.lat <= mc.maxLat && ptInRing(m.lon, m.lat, mc.poly))).length;
+            const hasPubEnt = flPubEnts.some(pe => ptInRing(pe.lon, pe.lat, cp.poly) || distPtToRingM(pe.lon, pe.lat, cp.poly) <= 3.5);
+            const hasFireExit = flFireExits.some(fe => ptInRing(fe.lon, fe.lat, cp.poly) || distPtToRingM(fe.lon, fe.lat, cp.poly) <= 5.0);
+            const servesToiletOrVert = flToiletsAndVerts.some(tv => ptInRing(tv.lon, tv.lat, cp.poly) || distPtToRingM(tv.lon, tv.lat, cp.poly) <= 4.0);
+            const isSmallToiletHall = cp.areaM2 <= 90 && cp.perimM < 90 && servesToiletOrVert;
+            const isAlleyShape = cp.perimM >= 100 || hasFireExit || (cp.areaM2 <= 80 && nodesInCp.length >= 1);
+            if (alsoInMc === 0 && !hasPubEnt && !isSmallToiletHall && isAlleyShape) {
+              alleyPolys.push({ cp, nodesInCp });
+            } else {
+              keptPolys.push(cp);
+            }
+          }
+          if (alleyPolys.length) {
+            corrPolysByFl.set(flKey, keptPolys);
+            corrPolyCountByFl.set(flKey, keptPolys.length);
+            for (const { nodesInCp } of alleyPolys) {
+              for (const m of nodesInCp) {
+                const nearRealMc = realMcPolys.some(mc => ptInRing(m.lon, m.lat, mc.poly) || distPtToRingM(m.lon, m.lat, mc.poly) <= 2.2);
+                if (!nearRealMc) serviceAlleyNodeIds.add(m.id);
+              }
+            }
+            // Also catch boundary-quantized "Central Concourse" corridor nodes (e.g. c_U0_118, c_U0_113, c_U0_128) sitting <= 2.5 m
+            // of a confirmed service alley and > 3.0 m outside every real Mall Corridor polygon!
+            for (const m of flCorrMetas) {
+              if (serviceAlleyNodeIds.has(m.id)) continue;
+              const lbl = String((m.node && m.node.label) || "").trim();
+              if (!/^central concourse$/i.test(lbl) && !/^tj_/.test(m.id)) continue;
+              const nearRealMc = realMcPolys.some(mc => ptInRing(m.lon, m.lat, mc.poly) || distPtToRingM(m.lon, m.lat, mc.poly) <= 3.0);
+              if (nearRealMc) continue;
+              const nearAlley = alleyPolys.some(({ cp }) => distPtToRingM(m.lon, m.lat, cp.poly) <= 2.5);
+              if (nearAlley) serviceAlleyNodeIds.add(m.id);
+            }
+          }
+        }
+        if (serviceAlleyNodeIds.size) {
+          for (const sid of serviceAlleyNodeIds) {
+            const m = nodeMetaMap.get(sid);
+            if (m && m.node) {
+              m.isServiceAlley = true;
+              m.node.blocked = true;
+              m.node.publicAccess = false;
+            }
+          }
+          for (let ei = gEdges.length - 1; ei >= 0; ei--) {
+            const e = gEdges[ei];
+            if (!e) continue;
+            if (serviceAlleyNodeIds.has(String(e.from)) || serviceAlleyNodeIds.has(String(e.to))) {
+              gEdges.splice(ei, 1);
+            }
+          }
+          // Rebuild sameFlAdj and edgeKeySet after removing service-alley edges
+          for (const [k, arr] of sameFlAdj.entries()) {
+            const filt = arr.filter(id => !serviceAlleyNodeIds.has(id));
+            sameFlAdj.set(k, filt);
+          }
+          edgeKeySet.clear();
+          for (const e of gEdges) {
+            if (!e) continue;
+            const fa = String(e.from), fb = String(e.to), et = String(e.type || "corridor");
+            edgeKeySet.add((fa < fb ? (fa + "|" + fb) : (fb + "|" + fa)) + "|" + et);
+          }
         }
 
         const segCrossesWallPolys = (a, b, flWalls, skipPolyA, skipPolyB) => {
@@ -1399,6 +2576,11 @@
         // Pass B0: Interior concourse synthesizer for corridor-less indoor shells (e.g. AI/interactive mall packs with 0-2 corridor nodes).
         // Prevents shop-to-shop chaining through 5-8 closed stores and keeps routes & distances strictly inside concave building walls!
         const synthConcourseFloors = new Set();
+        for (const [flPre, flListPre] of allMetasByFloor.entries()) {
+          if (flListPre.some(m => m && m.kind === "corridor" && /^syn_c_/.test(String(m.id || "")))) {
+            synthConcourseFloors.add(flPre);
+          }
+        }
         const segStrictInShell = (a, b, poly, walls, skipA, skipB) => {
           for (let k = 1; k <= 7; k++) {
             const t = k / 8;
@@ -1437,7 +2619,7 @@
               const lon = Number((refLon + (vc.x + d.x * insetM) / mLon).toFixed(6));
               const lat = Number((refLat + (vc.y + d.y * insetM) / mLat).toFixed(6));
               if (!ptInRing(lon, lat, ring)) continue;
-              if (walls && walls.length && walls.some(w => ptInRing(lon, lat, w.poly))) continue;
+              if (walls && walls.length && walls.some(w => lon >= w.minLon && lon <= w.maxLon && lat >= w.minLat && lat <= w.maxLat && ptInRing(lon, lat, w.poly))) continue;
               if (out.some(p => (CP.haversineMeters ? CP.haversineMeters(lat, lon, p.lat, p.lon) : 99) < 7)) continue;
               out.push({ lon, lat });
               break;
@@ -1503,7 +2685,7 @@
                   const lon = minLon + ((c + 0.5) / nCols) * (maxLon - minLon);
                   if (!ptInRing(lon, lat, shPoly)) continue;
                   if (distPtToRingM(lon, lat, shPoly) < minWallInset) continue;
-                  if (flWalls.length && flWalls.some(w => ptInRing(lon, lat, w.poly))) continue;
+                  if (flWalls.length && flWalls.some(w => lon >= w.minLon && lon <= w.maxLon && lat >= w.minLat && lat <= w.maxLat && ptInRing(lon, lat, w.poly))) continue;
                   if (shellExistingCorrs.some(ec => (CP.haversineMeters ? CP.haversineMeters(lat, lon, ec.lat, ec.lon) : 99) < 12)) continue;
                   const nearAny = shellRooms.some(rm => (CP.haversineMeters ? CP.haversineMeters(lat, lon, rm.lat, rm.lon) : 999) <= stepM * 1.85);
                   if (!nearAny) continue;
@@ -1531,7 +2713,7 @@
                     for (let c = 0; c < lcCols && candPts.length < maxCandPts; c++) {
                       const lon = cMinLon + ((c + 0.5) / lcCols) * (cMaxLon - cMinLon);
                       if (!ptInRing(lon, lat, shPoly)) continue;
-                      if (flWalls.length && flWalls.some(w => ptInRing(lon, lat, w.poly))) continue;
+                      if (flWalls.length && flWalls.some(w => lon >= w.minLon && lon <= w.maxLon && lat >= w.minLat && lat <= w.maxLat && ptInRing(lon, lat, w.poly))) continue;
                       if (candPts.some(p => (CP.haversineMeters ? CP.haversineMeters(lat, lon, p.lat, p.lon) : 99) < 12)) continue;
                       const nearCore = coreRooms.some(rm => (CP.haversineMeters ? CP.haversineMeters(lat, lon, rm.lat, rm.lon) : 999) <= 36);
                       if (!nearCore) continue;
@@ -1556,7 +2738,9 @@
                 try { enc = CP.encode(pt.lat, pt.lon, { floor: fl || "U0" }); } catch (e) { continue; }
                 const synCode = (enc && (enc.full || enc.code)) || "";
                 if (!synCode) continue;
-                const synId = "syn_c_" + fl + "_" + si + "_" + k;
+                let synId = "syn_c_" + fl + "_" + si + "_" + k;
+                let synBump = 0;
+                while (nodeMetaMap.has(synId)) synId = "syn_c_" + fl + "_" + si + "_" + k + "_" + (++synBump);
                 const synNode = { id: synId, code: synCode, label: "Concourse", kind: "corridor", floor: fl, lat: pt.lat, lon: pt.lon, accessTier: "public", synthetic: true };
                 gNodes.push(synNode);
                 const meta = { id: synId, node: synNode, lat: pt.lat, lon: pt.lon, floor: fl, order: parseFloorOrder(fl), kind: "corridor", shellIdx: si, roomPoly: null, roomSpanM: 0 };
@@ -2093,7 +3277,7 @@
                     if (stepM < minShellExitM) minShellExitM = stepM;
                     break;
                   }
-                  const hitW = flWalls.find(w => w.poly !== rMeta.roomPoly && ptInRing(px, py, w.poly));
+                  const hitW = flWalls.find(w => w.poly !== rMeta.roomPoly && px >= w.minLon && px <= w.maxLon && py >= w.minLat && py <= w.maxLat && ptInRing(px, py, w.poly));
                   if (hitW) {
                     // Require opposing shop to be genuinely across the concourse (>= 18 m from rMeta center)
                     // AND not grazing a same-row adjacent shop right beside cLon/cLat!
@@ -2131,7 +3315,8 @@
                     const snTjCorr = snTj ? { lon: snTj.lon, lat: snTj.lat, kind: "corridor" } : null;
                     const { u, v } = cand.splitEdge;
                     if (snTjCorr && !segCrossesWallPolys(snTjCorr, rMeta, flWalls, null, rMeta.roomPoly) && !segCrossesWallPolys(u, snTjCorr, flWalls, null, null) && !segCrossesWallPolys(snTjCorr, v, flWalls, null, null)) {
-                      const tjId = "tj_" + fl + "_" + (++tjSeqFl);
+                      let tjId = "tj_" + fl + "_" + (++tjSeqFl);
+                      while (nodeMetaMap.has(tjId)) tjId = "tj_" + fl + "_" + (++tjSeqFl);
                       const tjNode = { id: tjId, code: snTj.code, label: "Mall Corridor", kind: "corridor", floor: fl, lat: snTj.lat, lon: snTj.lon, accessTier: rTier, synthetic: true };
                       gNodes.push(tjNode);
                       const tjMeta = { id: tjId, node: tjNode, lat: snTj.lat, lon: snTj.lon, floor: fl, order: rMeta.order, kind: "corridor", shellIdx: rMeta.shellIdx, roomPoly: null, roomSpanM: 0 };
@@ -2209,6 +3394,8 @@
                 if (cn.node && cn.node.blocked === true) continue;
                 if (normalizeAccessTier(cn.node && cn.node.accessTier) !== rTier) continue;
                 const centerD = distNodesM(cn, rMeta);
+                const maxReachD = 65 + Math.min(90, rMeta.roomSpanM || 25);
+                if (centerD > maxReachD) continue;
                 const perimD = rMeta.roomPoly ? distPtToRingM(cn.lon, cn.lat, rMeta.roomPoly) : centerD;
                 if (centerD > 65 && perimD > 20) continue;
                 if (segCrossesWallPolys(cn, rMeta, flWalls, null, rMeta.roomPoly)) continue;
@@ -2242,12 +3429,12 @@
                     const tCl = Math.max(0.12, Math.min(0.88, tRaw));
                     let px = u.lon + tCl * dx, py = u.lat + tCl * dy;
                     // If the projected chord slightly grazes a wall, nudge 2.2 m outward along perpendicular toward open concourse
-                    if (flWalls.some(w => ptInRing(px, py, w.poly))) {
+                    if (flWalls.some(w => px >= w.minLon && px <= w.maxLon && py >= w.minLat && py <= w.maxLat && ptInRing(px, py, w.poly))) {
                       const mLonC = Math.max(1e-6, Math.cos(py * Math.PI / 180) * mLatConst);
                       const odx = (px - rMeta.lon) * mLonC, ody = (py - rMeta.lat) * mLatConst;
                       const oLen = Math.hypot(odx, ody) || 1;
                       const nx = px + (odx / oLen * 2.4) / mLonC, ny = py + (ody / oLen * 2.4) / mLatConst;
-                      if (((!shPoly || ptInRing(nx, ny, shPoly)) || (flCorrPolyList.length > 0 && ptNearCorridorPolysM(nx, ny, flCorrPolyList) <= 1.8)) && !flWalls.some(w => ptInRing(nx, ny, w.poly))) {
+                      if (((!shPoly || ptInRing(nx, ny, shPoly)) || (flCorrPolyList.length > 0 && ptNearCorridorPolysM(nx, ny, flCorrPolyList) <= 1.8)) && !flWalls.some(w => nx >= w.minLon && nx <= w.maxLon && ny >= w.minLat && ny <= w.maxLat && ptInRing(nx, ny, w.poly))) {
                         px = nx; py = ny;
                       } else continue;
                     }
@@ -2364,7 +3551,8 @@
               const shPolyS = (uRef.shellIdx >= 0 && flShells[uRef.shellIdx]) ? flShells[uRef.shellIdx] : null;
               const snB = snapOpenCorridorCode(pt.lon, pt.lat, shPolyS);
               if (!snB) return null;
-              const bId = "tj_" + fl + "_" + (++tjSeqFl);
+              let bId = "tj_" + fl + "_" + (++tjSeqFl);
+              while (nodeMetaMap.has(bId)) bId = "tj_" + fl + "_" + (++tjSeqFl);
               const bNode = { id: bId, code: snB.code, label: "Mall Corridor", kind: "corridor", floor: fl, lat: snB.lat, lon: snB.lon, accessTier: cTier, synthetic: true };
               gNodes.push(bNode);
               const bMeta = { id: bId, node: bNode, lat: snB.lat, lon: snB.lon, floor: fl, order: uRef.order, kind: "corridor", shellIdx: uRef.shellIdx, roomPoly: null, roomSpanM: 0 };
@@ -2539,14 +3727,25 @@
             for (const rMeta of walkNodes) {
               if (rMeta.kind === "corridor") continue;
               if (rMeta.node && rMeta.node.blocked === true) continue;
+              const hasExplicitDoorA3 = (wAdj.get(rMeta.id) || []).some(nb => {
+                const nm = nodeMetaMap.get(nb.to);
+                return nm && (nm.kind === "entrance" || nm.kind === "exit") && nb.d <= 22;
+              });
+              if (hasExplicitDoorA3) continue;
               const corrNbrsA3 = (wAdj.get(rMeta.id) || [])
                 .map(nb => ({ nb, m: nodeMetaMap.get(nb.to) }))
                 .filter(x => x.m && x.m.kind === "corridor");
               const rTierD = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               if (corrNbrsA3.length > 0) {
                 const minCorrD = corrNbrsA3.reduce((acc, x) => Math.min(acc, x.nb.d), Infinity);
+                const isSingleFrontRetailA3 = Boolean(
+                  rMeta.roomPoly && rMeta.roomSpanM < 45 &&
+                  (RETAIL_WALL_CATS.has(rMeta.cat) || rMeta.cat === "room") &&
+                  rMeta.cat !== "anchor" && rMeta.cat !== "department_store" && rMeta.cat !== "supermarket"
+                );
                 // If a room's nearest corridor edge is > 11 m (or lands outside mapped corridor polygons) while a strictly closer
                 // unobstructed node inside a mapped corridor polygon sits right outside its front door (<= 14 m), link that front door too!
+                // NEVER punch a second opposite-side backdoor (>= 115 deg from an existing clean corridor) on < 45 m retail shops!
                 if (minCorrD <= 40 && flCorrPolyList.length > 0 && !isVertKind(rMeta.kind) && rMeta.kind !== "entrance" && rMeta.kind !== "exit") {
                   let bestCloseCorr = null, bestCloseD = Math.min(14, minCorrD * 0.90);
                   for (const cn of corrNodesFl) {
@@ -2558,6 +3757,17 @@
                     if (ptNearCorridorPolysM(cn.lon, cn.lat, flCorrPolyList) > 0.5) continue;
                     if (segCrossesWallPolys(cn, rMeta, flWalls, null, rMeta.roomPoly)) continue;
                     if (rMeta.roomPoly && classifyCorridorSide(rMeta, cn.lon, cn.lat).isBackPerimeter) continue;
+                    if (isSingleFrontRetailA3 && minCorrD <= 22) {
+                      const candAng = Math.atan2(cn.lat - rMeta.lat, (cn.lon - rMeta.lon) * Math.cos(rMeta.lat * Math.PI / 180)) * 180 / Math.PI;
+                      const isOppositeWall = corrNbrsA3.some(x => {
+                        if (x.nb.d > 24 || x.nb.d < 2) return false;
+                        const exAng = Math.atan2(x.m.lat - rMeta.lat, (x.m.lon - rMeta.lon) * Math.cos(rMeta.lat * Math.PI / 180)) * 180 / Math.PI;
+                        let diff = Math.abs(candAng - exAng) % 360;
+                        if (diff > 180) diff = 360 - diff;
+                        return diff >= 115;
+                      });
+                      if (isOppositeWall) continue;
+                    }
                     bestCloseD = dC;
                     bestCloseCorr = cn;
                   }
@@ -2613,6 +3823,31 @@
                 }
                 continue;
               }
+              if (rMeta.kind === "lift" || rMeta.kind === "elevator" || rMeta.kind === "ramp") {
+                // Guarantee EVERY public lift/ramp landing (including synthesized vl_* landings like Gunwharf Quays Lift (G)!)
+                // opens directly onto a same-floor public corridor — never stranded behind stairs, escalators, or closed retail shops!
+                let bestLiftCorr = null, bestLiftSc = Infinity, bestLiftHitW = false;
+                for (const cn of corrNodesFl) {
+                  if (!cn || (cn.node && cn.node.blocked === true) || isHealForbiddenNode(cn)) continue;
+                  if (normalizeAccessTier(cn.node && cn.node.accessTier) !== rTierD) continue;
+                  if (rMeta.shellIdx >= 0 && cn.shellIdx >= 0 && rMeta.shellIdx !== cn.shellIdx) continue;
+                  const dC = distNodesM(cn, rMeta);
+                  if (dC > 45) continue;
+                  const hitW = flWalls.length > 0 && segCrossesWallPolys(cn, rMeta, flWalls, null, rMeta.roomPoly);
+                  if (hitW && dC > 26) continue;
+                  const sc = dC + (hitW ? 220 : 0);
+                  if (sc < bestLiftSc) { bestLiftSc = sc; bestLiftCorr = cn; bestLiftHitW = hitW; }
+                }
+                if (bestLiftCorr) {
+                  const leObj = { from: bestLiftCorr.id, to: rMeta.id, type: "corridor", label: "Lift Lobby", stepFree: true, kind: "corridor", accessTier: rTierD };
+                  if (!bestLiftHitW || distNodesM(bestLiftCorr, rMeta) <= 22) leObj.doorwayHealed = true;
+                  pushCleanEdge(leObj);
+                  sameFlAdj.get(bestLiftCorr.id).push(rMeta.id); sameFlAdj.get(rMeta.id).push(bestLiftCorr.id);
+                  const dl = Math.max(1, distNodesM(bestLiftCorr, rMeta));
+                  wAdj.get(bestLiftCorr.id).push({ to: rMeta.id, d: dl }); wAdj.get(rMeta.id).push({ to: bestLiftCorr.id, d: dl });
+                }
+                continue;
+              }
               if (isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
               const directCand = findBestFrontCorridorAttachment(rMeta, null, rTierD);
               if (directCand) {
@@ -2623,13 +3858,24 @@
               }
             }
 
-            // (b) Wide-building (>= 18 m) or named link-corridor unobstructed through-corridor frontage snap (never dead-end spurs, never back-perimeter walls, and NEVER bypass explicit marked doors!)
+            // (b) Wide-building (>= 18 m) or named link-corridor unobstructed through-corridor frontage snap
+            // NEVER attach back-doors to entrance/exit nodes (prevents turning a single shop door into a front-to-back shop tunnel!),
+            // and NEVER assume regular <45 m retail shops that already have a <=14 m front corridor can be entered from behind!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind)) continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "gate") continue;
               if (rMeta.node && rMeta.node.blocked === true) continue;
               const rTierB = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               const isLinkRm = isLinkRoomName(rMeta.node && rMeta.node.label);
               if (!isLinkRm && (!rMeta.roomPoly || !(rMeta.roomSpanM >= 18))) continue;
+              const rCatLowB = String(rMeta.cat || (rMeta.node && rMeta.node.category) || "").toLowerCase();
+              const isRegularRetailShop = !isLinkRm && RETAIL_WALL_CATS.has(rCatLowB) && !(rMeta.roomSpanM >= 45);
+              if (isRegularRetailShop) {
+                const hasFrontCorr = (wAdj.get(rMeta.id) || []).some(nb => {
+                  const nm = nodeMetaMap.get(nb.to);
+                  return nm && nm.kind === "corridor" && nb.d <= 16;
+                });
+                if (hasFrontCorr) continue;
+              }
               const existingNbrs = new Set((wAdj.get(rMeta.id) || []).map(nb => nb.to));
               const hasExplicitDoor = Array.from(existingNbrs).some(nid => {
                 const nm = nodeMetaMap.get(nid);
@@ -2784,6 +4030,8 @@
             const e = gEdges[ei];
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
+            // Always clear stale cutsOutsideShell from older revs before re-evaluating geometry
+            if (e.cutsOutsideShell) delete e.cutsOutsideShell;
             const dM = CP.haversineMeters ? CP.haversineMeters(ma.lat, ma.lon, mb.lat, mb.lon) : 0;
             if (dM < 12) continue;
             const flShells = shellsByFl.get(ma.floor) || [];
@@ -2809,6 +4057,14 @@
             const midLon = (ma.lon + mb.lon) * 0.5, midLat = (ma.lat + mb.lat) * 0.5;
             const midInCorrE = flCorrPolysE.length > 0 && ptNearCorridorPolysM(midLon, midLat, flCorrPolysE) <= 2.2;
             const midOutM = (ptInRing(midLon, midLat, sharedShell) || midInCorrE) ? 0 : distPtToRingM(midLon, midLat, sharedShell);
+            const aIn = ptInRing(ma.lon, ma.lat, sharedShell), bIn = ptInRing(mb.lon, mb.lat, sharedShell);
+            const isSurfOutAccessE = (m) => Boolean(m && m.floor === "U0" && (
+              /^(?:parking|car_park|taxi|cab_pickup|dropoff|transit|bus)$/.test(String(m.cat || m.kind || "").toLowerCase()) ||
+              /\b(?:car\s*park|coach\s*park|taxi\s*rank|drop[\s-]*off|bus\s*stop)\b/i.test(String((m.node && m.node.label) || ""))
+            ));
+            // If an endpoint sits outside the building shell or is a ground-floor outdoor Car Park/Taxi/Bus spot,
+            // exiting the shell is required to reach it — never flag cutsOutsideShell on non-corridor outdoor/entrance links!
+            if (((!aIn || !bIn) || isSurfOutAccessE(ma) || isSurfOutAccessE(mb)) && (ma.kind !== "corridor" || mb.kind !== "corridor")) continue;
             if (!(outHits >= 2 || midOutM > 3.5 || maxOutM > 6.0)) continue;
 
             // Attempt interior corner-bend repair ONLY on corridor-less shells (e.g. L-shaped buildings with no mapped corridor polygons).
@@ -2816,7 +4072,6 @@
             // across retail shops — flag cutsOutsideShell so routing strictly follows the real mapped corridors!
             const et = String(e.type || "corridor").toLowerCase();
             const hasMappedCorridorsFl = (corrPolyCountByFl.get(ma.floor) || 0) >= 2;
-            const aIn = ptInRing(ma.lon, ma.lat, sharedShell), bIn = ptInRing(mb.lon, mb.lat, sharedShell);
             const aNearShell = aIn || distPtToRingM(ma.lon, ma.lat, sharedShell) <= 14.0;
             const bNearShell = bIn || distPtToRingM(mb.lon, mb.lat, sharedShell) <= 14.0;
             const canBend = !hasMappedCorridorsFl && typeof CP.encode === "function" && !e.oneWay && e.blocked !== true && et !== "lift" && et !== "escalator" && et !== "stairs" && aNearShell && bNearShell;
@@ -2889,7 +4144,8 @@
                         try { enc = CP.encode(wp.lat, wp.lon, { floor: ma.floor || "U0" }); } catch (err) { encOk = false; break; }
                         const bCode = (enc && (enc.full || enc.code)) || "";
                         if (!bCode) { encOk = false; break; }
-                        const bId = "bend_c_" + ma.floor + "_" + (++bendNodeSeq);
+                        let bId = "bend_c_" + ma.floor + "_" + (++bendNodeSeq);
+                        while (nodeMetaMap.has(bId)) bId = "bend_c_" + ma.floor + "_" + (++bendNodeSeq);
                         const bNode = { id: bId, code: bCode, label: "Interior Walkway", kind: "corridor", floor: ma.floor, lat: wp.lat, lon: wp.lon, accessTier: e.accessTier || "public", synthetic: true };
                         gNodes.push(bNode);
                         const bMeta = { id: bId, node: bNode, lat: wp.lat, lon: wp.lon, floor: ma.floor, order: ma.order, kind: "corridor", shellIdx: ma.shellIdx, roomPoly: null, roomSpanM: 0 };
@@ -3023,7 +4279,8 @@
               if (!sCode) continue;
               const baseLbl = String((st.node && st.node.label) || "Stairs").replace(/\s*\([^)]*\)\s*$/, "").trim();
               const nxtShort = shortFloorLabel(nxtF.fl);
-              const lndId = "vl_heal_" + nxtF.fl + "_" + (++healStairSeq);
+              let lndId = "vl_heal_" + nxtF.fl + "_" + (++healStairSeq);
+              while (nodeMetaMap.has(lndId)) lndId = "vl_heal_" + nxtF.fl + "_" + (++healStairSeq);
               const lndNode = {
                 id: lndId,
                 code: sCode,
@@ -3051,11 +4308,97 @@
           }
         }
 
+        // Pass G2: Orphan / Long-Hop Vertical Connector Landing Linker (e.g. Multi Storey Car Park Lift on U1
+        // sitting 15 m from Car Park · Level 1 with a verified vertical shaft from U0 but no local landing edge!).
+        // Attaches isolated vertical landings (no same-floor edge <= 32 m) to their nearest same-floor, same-tier
+        // destination/corridor within <= 28 m so real step-free lifts beat synthetic unverified "Floor Access" fallbacks.
+        if (allMetasByFloor.size >= 2 && gEdges.length) {
+          const minSameFlDistG2 = new Map();
+          const hasVertEdgeG2 = new Set();
+          for (const e of gEdges) {
+            if (!e || e.blocked) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb) continue;
+            if (ma.floor === mb.floor) {
+              const ed = CP.haversineMeters(ma.lat, ma.lon, mb.lat, mb.lon);
+              if (isFinite(ed)) {
+                if (ed < (minSameFlDistG2.get(ma.id) ?? Infinity)) minSameFlDistG2.set(ma.id, ed);
+                if (ed < (minSameFlDistG2.get(mb.id) ?? Infinity)) minSameFlDistG2.set(mb.id, ed);
+              }
+            } else if (!e.unverifiedConnector) {
+              hasVertEdgeG2.add(ma.id);
+              hasVertEdgeG2.add(mb.id);
+            }
+          }
+          for (const [flKey, flList] of allMetasByFloor.entries()) {
+            const wallsG2 = (buildingEntriesByFl.get(flKey) || []).filter(e => e.isWall);
+            for (const vm of flList) {
+              if (!vm || !hasVertEdgeG2.has(vm.id) || (minSameFlDistG2.get(vm.id) ?? Infinity) <= 32) continue;
+              if (!/^(lift|elevator|escalator|stairs|ramp)$/.test(String(vm.kind || ""))) continue;
+              if (isHealForbiddenNode(vm)) continue;
+              const vTier = normalizeAccessTier(vm.node && vm.node.accessTier);
+              let bestT = null, bestSc = Infinity, bestWall = false, bestD = Infinity;
+              for (const cand of flList) {
+                if (!cand || cand.id === vm.id || isHealForbiddenNode(cand)) continue;
+                if (normalizeAccessTier(cand.node && cand.node.accessTier) !== vTier) continue;
+                if (String(cand.id || "").startsWith("vl_")) continue;
+                const d = CP.haversineMeters(vm.lat, vm.lon, cand.lat, cand.lon);
+                if (!isFinite(d) || d > 52) continue;
+                const hitW = wallsG2.length > 0 && segCrossesWallPolys(vm, cand, wallsG2, null, cand.kind === "corridor" ? null : cand.roomPoly);
+                const sc = d + (cand.kind === "corridor" ? 0 : 4) + (hitW ? 200 : 0);
+                if (sc < bestSc) { bestSc = sc; bestT = cand; bestWall = hitW; bestD = d; }
+              }
+              const allowCarParkLobbyDoor = Boolean(bestT && bestWall && bestD <= 22 && vm.shellIdx !== bestT.shellIdx && /park|garage|deck/i.test(String((vm.node && vm.node.label) || "") + " " + String((bestT.node && bestT.node.label) || "")));
+              if (bestT && (!bestWall || allowCarParkLobbyDoor)) {
+                pushCleanEdge({ from: vm.id, to: bestT.id, type: "corridor", label: "Lift Landing", stepFree: true, kind: "corridor", accessTier: vTier });
+                if (bestD < (minSameFlDistG2.get(vm.id) ?? Infinity)) minSameFlDistG2.set(vm.id, bestD);
+                if (bestD < (minSameFlDistG2.get(bestT.id) ?? Infinity)) minSameFlDistG2.set(bestT.id, bestD);
+              }
+            }
+          }
+        }
+
         // Pass H: Final Unified Wall-Piercing & Off-Corridor Retail-Block Audit Sweep!
         // Runs AFTER every earlier pass (A/B0/B/C/C2/D/E/F/G) over ALL same-floor walkable edges
         // (corridor<->corridor, corridor<->room, corridor<->vert, room<->room, room<->vert, entrance<->room)
-        // so NO wall-piercing or cross-retail chord can ever sneak past into solveVenueMaze unflagged!
+        // so NO wall-piercing, shop-entrance backdoor, or cross-retail chord can ever sneak past into solveVenueMaze unflagged!
         if (gEdges.length && nodeMetaMap.size) {
+          // Prune legacy healer-fabricated backdoor "Walkway" edges attached to:
+          //   (a) single-shop interior/perimeter entrance nodes that already have a real front corridor edge, AND
+          //   (b) shops/rooms/anchors that ALREADY have an explicit mapped entrance door with a clean corridor connection
+          //       (e.g. Swindon John Lewis -> c_U0_118 backdoor bypassing n_U0_10, Holland & Barrett -> c_U0_123 backdoor)!
+          const nonWalkwayCorrCnt = new Map();
+          const anyCleanCorrEnts = new Set();
+          for (const e of gEdges) {
+            if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            if ((ma.kind === "entrance" || ma.kind === "exit") && mb.kind === "corridor") anyCleanCorrEnts.add(ma.id);
+            if ((mb.kind === "entrance" || mb.kind === "exit") && ma.kind === "corridor") anyCleanCorrEnts.add(mb.id);
+            if (String(e.label || "") === "Walkway") continue;
+            if (ma.insideRetailWall && mb.kind === "corridor") nonWalkwayCorrCnt.set(ma.id, (nonWalkwayCorrCnt.get(ma.id) || 0) + 1);
+            if (mb.insideRetailWall && ma.kind === "corridor") nonWalkwayCorrCnt.set(mb.id, (nonWalkwayCorrCnt.get(mb.id) || 0) + 1);
+          }
+          const roomsWithConnectedExplicitDoor = new Set();
+          for (const e of gEdges) {
+            if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit") && anyCleanCorrEnts.has(mb.id)) roomsWithConnectedExplicitDoor.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit") && anyCleanCorrEnts.has(ma.id)) roomsWithConnectedExplicitDoor.add(mb.id);
+          }
+          for (let ei = gEdges.length - 1; ei >= 0; ei--) {
+            const e = gEdges[ei];
+            if (!e || String(e.label || "") !== "Walkway") continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            if ((ma.insideRetailWall && mb.kind === "corridor" && (nonWalkwayCorrCnt.get(ma.id) || 0) >= 1) ||
+                (mb.insideRetailWall && ma.kind === "corridor" && (nonWalkwayCorrCnt.get(mb.id) || 0) >= 1) ||
+                (roomsWithConnectedExplicitDoor.has(ma.id) && mb.kind === "corridor") ||
+                (roomsWithConnectedExplicitDoor.has(mb.id) && ma.kind === "corridor")) {
+              gEdges.splice(ei, 1);
+            }
+          }
           const cleanAdjH = new Map();
           for (const id of nodeMetaMap.keys()) cleanAdjH.set(id, []);
           const suspectH = [];
@@ -3070,14 +4413,43 @@
             const flWallsH = (buildingEntriesByFl.get(ma.floor) || []).filter(x => x.isWall);
             const flCorrPolysH = corrPolysByFl.get(ma.floor) || [];
             const flShellsH = shellsByFl.get(ma.floor) || [];
-            let bad = Boolean(e.piercesWall);
+            // Re-evaluate wall-piercing cleanly whenever this floor has mapped rooms/shells (clears stale piercesWall & legacy
+            // doorwayHealed from older revs — including point-only floors like Westfield London U1/U0 & Heathrow U1/D2/D4 where
+            // flWallsH.length === 0 — while preserving manual piercesWall flags on room-less unit-test fixtures!).
+            const isFreshLiftLobbyH = e.doorwayHealed === true && String(e.label || "") === "Lift Lobby";
+            if (e.doorwayHealed === true && !isFreshLiftLobbyH) delete e.doorwayHealed;
+            const floorHasMappedGeomH = flWallsH.length > 0 || (rawRoomCountByFl.get(ma.floor) || 0) > 0;
+            if (floorHasMappedGeomH && flWallsH.length === 0 && e.piercesWall) delete e.piercesWall;
+            let bad = isFreshLiftLobbyH ? false : (floorHasMappedGeomH ? false : Boolean(e.piercesWall));
             let badOffCorr = false;
-            if (!bad && flWallsH.length) {
+            const isCarParkLiftDoorH = dM <= 30 &&
+              (ma.kind === "lift" || mb.kind === "lift") &&
+              /park|garage|deck/i.test(String((ma.node && ma.node.label) || "") + " " + String((mb.node && mb.node.label) || ""));
+            // Never flag real mapped outdoor OSM Campus Footpath segments (zoo/university/hospital outdoor walkways,
+            // even inside an outer zoo/campus perimeter boundary shell like Marwell Zoo) as indoor wall-piercing edges!
+            const isMappedCfNodeH = (m) => Boolean(
+              m && m.floor === "U0" && m.kind === "corridor" &&
+              !/^syn_c_|^tj_|^bend_c_/i.test(String(m.id || "")) &&
+              /campus\s+footpath/i.test(String((m.node && m.node.label) || ""))
+            );
+            const isOutdoorCampusFootpathH = Boolean(
+              ma.floor === "U0" && (
+                (isMappedCfNodeH(ma) && isMappedCfNodeH(mb) && dM <= 115) ||
+                (((isMappedCfNodeH(ma) && mb.kind !== "corridor") || (isMappedCfNodeH(mb) && ma.kind !== "corridor")) && dM <= 135)
+              )
+            );
+            if (isCarParkLiftDoorH || isFreshLiftLobbyH || isOutdoorCampusFootpathH) {
+              bad = false;
+              if (e.piercesWall) delete e.piercesWall;
+            }
+            if (!bad && !isCarParkLiftDoorH && !isFreshLiftLobbyH && !isOutdoorCampusFootpathH && flWallsH.length) {
               if (segCrossesWallPolys(ma, mb, flWallsH, ma.kind === "corridor" ? null : ma.roomPoly, mb.kind === "corridor" ? null : mb.roomPoly)) {
                 bad = true;
+              } else if (e.piercesWall) {
+                delete e.piercesWall;
               }
             }
-            if (!bad && !synthConcourseFloors.has(ma.floor) && flCorrPolysH.length >= 2 && flShellsH.length && dM > 22) {
+            if (!bad && !isCarParkLiftDoorH && !isOutdoorCampusFootpathH && !synthConcourseFloors.has(ma.floor) && flWallsH.length > 0 && flCorrPolysH.length >= 2 && flShellsH.length && dM > 22) {
               const midLon = (ma.lon + mb.lon) * 0.5, midLat = (ma.lat + mb.lat) * 0.5;
               const midInShell = flShellsH.some(sh => ptInRing(midLon, midLat, sh));
               if (midInShell) {
@@ -3130,15 +4502,54 @@
             }
             return Infinity;
           };
+          const isOutdoorAccessSpotH = (m) => Boolean(m && m.floor === "U0" && !m.insideRetailWall && (
+            /^(?:parking|car_park|taxi|cab_pickup|dropoff|transit|bus|train|station)$/.test(String(m.cat || m.kind || "").toLowerCase()) ||
+            /\b(?:car\s*park|parking|taxi\s*rank|drop[\s-]*off|bus\s*stop)\b/i.test(String((m.node && m.node.label) || ""))
+          ));
+          const isRealVertKindH = (m) => Boolean(m && (
+            m.kind === "lift" || m.kind === "elevator" || m.kind === "ramp" ||
+            (/^(escalator|stairs)$/.test(String(m.kind || "")) && !String(m.id || "").startsWith("vl_")) ||
+            ((m.kind === "entrance" || m.kind === "exit") && !m.insideRetailWall) ||
+            isOutdoorAccessSpotH(m)
+          ));
+          suspectH.sort((a, b) => a.dM - b.dM);
           const toDropIdx = [];
           for (const item of suspectH) {
-            const { ei, e, ma, mb, dM } = item;
+            const { ei, e, ma, mb, dM, badOffCorr } = item;
             if (e.oneWay) { e.piercesWall = true; continue; }
             const reqTierH = normalizeAccessTier(e.accessTier || (ma.node && ma.node.accessTier) || "public");
             const reqSfH = e.stepFree !== false;
             const altLimit = Math.max(dM * 4.5, dM + 260);
+            const isPubMainEntSoleH = (
+              ((ma.kind === "entrance" && !ma.insideRetailWall) || (mb.kind === "entrance" && !mb.insideRetailWall)) && dM <= 72
+            ) || ((isOutdoorAccessSpotH(ma) || isOutdoorAccessSpotH(mb)) && dM <= 85);
             if (isFinite(cleanReachH(ma.id, mb.id, altLimit, reqTierH, reqSfH))) {
               toDropIdx.push(ei);
+            } else if (!badOffCorr && (dM <= 36 || isPubMainEntSoleH) && (
+              (isRealVertKindH(ma) && (cleanAdjH.get(ma.id) || []).length === 0) ||
+              (isRealVertKindH(mb) && (cleanAdjH.get(mb.id) || []).length === 0)
+            )) {
+              // Before unlocking a wall-piercing sole doorway (e.g. Stratford Main Mall Escalators -> c_U0_97 through Tesla!),
+              // check if a WALL-FREE corridor exists within <= 35 m (or 55 m for main entrances) on the same floor; if so,
+              // keep this edge flagged so Pass I1b attaches the real wall-free corridor instead!
+              const vertM = isRealVertKindH(ma) && (cleanAdjH.get(ma.id) || []).length === 0 ? ma : mb;
+              const flWallsV = (buildingEntriesByFl.get(vertM.floor) || []).filter(x => x.isWall);
+              const vList = allMetasByFloor.get(vertM.floor) || [];
+              const scanWF = vertM.kind === "entrance" ? 55 : 35;
+              const hasNearbyWallFreeCorr = flWallsV.length > 0 && vList.some(cn =>
+                cn && cn.kind === "corridor" && !(cn.node && cn.node.blocked === true) && !isHealForbiddenNode(cn) &&
+                normalizeAccessTier(cn.node && cn.node.accessTier) === reqTierH &&
+                distNodesM(vertM, cn) <= scanWF &&
+                !segCrossesWallPolys(vertM, cn, flWallsV, vertM.roomPoly || null, null)
+              );
+              if (hasNearbyWallFreeCorr) {
+                e.piercesWall = true;
+              } else {
+                // Never brick up a real lift/escalator/stairs landing's SOLE short doorway (<= 36 m) when no wall-free corridor exists!
+                if (e.piercesWall) delete e.piercesWall;
+                cleanAdjH.get(ma.id).push({ to: mb.id, d: dM, tier: reqTierH, sf: reqSfH });
+                cleanAdjH.get(mb.id).push({ to: ma.id, d: dM, tier: reqTierH, sf: reqSfH });
+              }
             } else {
               e.piercesWall = true;
               if (ma.floor === "U0" && dM > 45 && (ma.shellIdx !== mb.shellIdx || ma.shellIdx < 0 || mb.shellIdx < 0)) {
@@ -3150,896 +4561,543 @@
             toDropIdx.sort((a, b) => b - a);
             for (const idx of toDropIdx) gEdges.splice(idx, 1);
           }
-        }
-      }
-      if (gNodes.length >= 2 && gEdges.length >= 1) {
-        const gStatusSan = g.status
-          ? String(g.status).toLowerCase()
-          : (rawObj.trustStatus === "official" ? "official" : ((rawObj.aiGenerated || rawObj.trustStatus === "unofficial") ? "unofficial" : "official"));
-        venueGraphs.push({
-          id: String(g.id || (packId + "_g" + venueGraphs.length)).slice(0, 64),
-          name: cleanText(g.name || packName, 64, CP),
-          building: cleanText(g.building || packName, 48, CP),
-          status: gStatusSan,
-          lat: gLat !== null ? Number(gLat.toFixed(6)) : Number((sumLat / spots.length).toFixed(6)),
-          lon: gLon !== null ? Number(gLon.toFixed(6)) : Number((sumLon / spots.length).toFixed(6)),
-          accessTier: normalizeAccessTier(g.accessTier || packTier),
-          packId,
-          nodes: gNodes,
-          edges: gEdges
-        });
-      }
-    }
 
-    const tierCounts = { public: 0, courier: 0, staff: 0 };
-    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-    spots.forEach(s => {
-      tierCounts[s.accessTier] = (tierCounts[s.accessTier] || 0) + 1;
-      if (isFinite(s.lat) && isFinite(s.lon)) {
-        if (s.lat < minLat) minLat = s.lat;
-        if (s.lat > maxLat) maxLat = s.lat;
-        if (s.lon < minLon) minLon = s.lon;
-        if (s.lon > maxLon) maxLon = s.lon;
-      }
-    });
-    indoorFloors.forEach(fl => {
-      (fl.rooms || []).forEach(rm => {
-        (rm.polygon || []).forEach(pt => {
-          if (Array.isArray(pt) && isFinite(pt[0]) && isFinite(pt[1])) {
-            if (pt[1] < minLat) minLat = pt[1];
-            if (pt[1] > maxLat) maxLat = pt[1];
-            if (pt[0] < minLon) minLon = pt[0];
-            if (pt[0] > maxLon) maxLon = pt[0];
+          // Prune clearly fabricated far opposite-wall corridor edges on small/medium single-frontage retail shops (< 40 m span):
+          // if a shop already touches a real front corridor right outside its wall (dPoly <= 5.5 m) while another corridor edge
+          // reaches >= 135 deg out the opposite back wall at >= 1.45x centroid distance AND >= +4 m further from the shop wall, drop the rear edge!
+          const cleanCorrEdgesByRoom = new Map();
+          const roomsWithEntH = new Set();
+          for (let ei = 0; ei < gEdges.length; ei++) {
+            const e = gEdges[ei];
+            if (!e || e.blocked || e.piercesWall || e.cutsOutsideShell || e.outdoor) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) roomsWithEntH.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) roomsWithEntH.add(mb.id);
+            if (ma.kind === "room" && mb.kind === "corridor") {
+              if (!cleanCorrEdgesByRoom.has(ma.id)) cleanCorrEdgesByRoom.set(ma.id, []);
+              cleanCorrEdgesByRoom.get(ma.id).push({ ei, cor: mb });
+            } else if (mb.kind === "room" && ma.kind === "corridor") {
+              if (!cleanCorrEdgesByRoom.has(mb.id)) cleanCorrEdgesByRoom.set(mb.id, []);
+              cleanCorrEdgesByRoom.get(mb.id).push({ ei, cor: ma });
+            }
           }
-        });
-      });
-    });
-    const bounds = (isFinite(minLat) && isFinite(maxLat) && isFinite(minLon) && isFinite(maxLon))
-      ? {
-          minLat: Number(minLat.toFixed(6)),
-          maxLat: Number(maxLat.toFixed(6)),
-          minLon: Number(minLon.toFixed(6)),
-          maxLon: Number(maxLon.toFixed(6))
-        }
-      : undefined;
-
-    const packSector = VALID_SECTORS.has(String(rawObj.sector || "").toLowerCase()) ? String(rawObj.sector).toLowerCase() : undefined;
-    const isAiPack = Boolean(rawObj.aiGenerated || (rawObj.aiProvenance && typeof rawObj.aiProvenance === "object") || /ai-(?:planner|unofficial)|osm-public/i.test(issuer));
-    const trustStatus = rawObj.trustStatus === "official" ? "official" : (isAiPack || rawObj.trustStatus === "unofficial" ? "unofficial" : undefined);
-    const aiGeneratedAt = rawObj.aiGeneratedAt || (rawObj.aiProvenance && rawObj.aiProvenance.generatedAt) || (isAiPack ? (rawObj.createdAt || new Date().toISOString()) : undefined);
-    const aiProvenance = sanitizeAiProvenance(rawObj.aiProvenance) || (isAiPack ? { method: "ai-generated", generatedAt: aiGeneratedAt } : undefined);
-    const packOutages = sanitizeOutages(rawObj.outages);
-    const packBranding = sanitizeBranding(rawObj.branding, CP);
-    const hasLazyManifestFloors = indoorFloors.some(f => f && f.lazy);
-    const outPack = {
-        schema: SCHEMA_PACK,
-        id: packId,
-        name: packName,
-        sector: packSector,
-        accessTier: packTier,
-        trustStatus,
-        aiGenerated: isAiPack || undefined,
-        aiGeneratedAt: aiGeneratedAt ? String(aiGeneratedAt).slice(0, 40) : undefined,
-        aiProvenance,
-        licensing: (rawObj.licensing && typeof rawObj.licensing === "object") ? {
-          source: rawObj.licensing.source ? String(rawObj.licensing.source).slice(0, 64) : undefined,
-          license: rawObj.licensing.license ? String(rawObj.licensing.license).slice(0, 80) : undefined,
-          emergencyUseAllowed: rawObj.licensing.emergencyUseAllowed === true ? true : false
-        } : undefined,
-        venueKey: rawObj.venueKey ? String(rawObj.venueKey).slice(0, 120) : undefined,
-        supersedesPackId: rawObj.supersedesPackId ? String(rawObj.supersedesPackId).slice(0, 80) : undefined,
-        supersededBy: rawObj.supersededBy ? String(rawObj.supersededBy).slice(0, 80) : undefined,
-        isDefault: rawObj.isDefault !== undefined ? Boolean(rawObj.isDefault) : undefined,
-        registryVersion: isFinite(Number(rawObj.registryVersion)) ? Number(rawObj.registryVersion) : undefined,
-        version: isFinite(Number(rawObj.version)) ? Number(rawObj.version) : undefined,
-        sharedRegistry: rawObj.sharedRegistry ? true : undefined,
-        updatedAt: (rawObj.registryUpdatedAt || rawObj.updatedAt) ? String(rawObj.registryUpdatedAt || rawObj.updatedAt).slice(0, 40) : undefined,
-        geoRev: isFinite(rawObj.geoRev) ? Number(rawObj.geoRev) : undefined,
-        graphHealRev: GRAPH_HEAL_REV,
-        graphHealedWithLazyFloors: hasLazyManifestFloors || undefined,
-        outages: packOutages,
-        branding: packBranding,
-        featuredSpot: (rawObj.featuredSpot && typeof rawObj.featuredSpot === "object" && (rawObj.featuredSpot.spotCode || rawObj.featuredSpot.spotLabel)) ? {
-          spotCode: String(rawObj.featuredSpot.spotCode || "").slice(0, 80),
-          spotLabel: cleanText(rawObj.featuredSpot.spotLabel || "", 72, CP),
-          floor: String(rawObj.featuredSpot.floor || "U0").slice(0, 12),
-          badgeLabel: String(rawObj.featuredSpot.badgeLabel || "Featured").slice(0, 32),
-          offerText: cleanText(rawObj.featuredSpot.offerText || "", 90, CP),
-          expiresAt: rawObj.featuredSpot.expiresAt ? String(rawObj.featuredSpot.expiresAt).slice(0, 40) : null,
-          updatedAt: rawObj.featuredSpot.updatedAt ? String(rawObj.featuredSpot.updatedAt).slice(0, 40) : null
-        } : undefined,
-        recommendedParking: (rawObj.recommendedParking && typeof rawObj.recommendedParking === "object" && rawObj.recommendedParking.code) ? {
-          code: String(rawObj.recommendedParking.code).slice(0, 80),
-          label: cleanText(rawObj.recommendedParking.label || "Recommended Visitor Parking", 64, CP) || "Recommended Visitor Parking",
-          floor: String(rawObj.recommendedParking.floor || "U0").slice(0, 12),
-          lat: Number(rawObj.recommendedParking.lat),
-          lon: Number(rawObj.recommendedParking.lon),
-          parkingType: String(rawObj.recommendedParking.parkingType || "free_visitor").slice(0, 32),
-          note: cleanText(rawObj.recommendedParking.note || "", 120, CP)
-        } : undefined,
-        orderedPath: rawObj.orderedPath ? true : undefined,
-        openingHours: rawObj.openingHours ? (cleanText(rawObj.openingHours, 80, CP) || undefined) : undefined,
-        issuer: issuer || undefined,
-        sourceUrl: sourceUrl || undefined,
-        sourceHost: sourceHost || undefined,
-        importedAt: new Date().toISOString(),
-        center: {
-          lat: Number((sumLat / spots.length).toFixed(6)),
-          lon: Number((sumLon / spots.length).toFixed(6))
-        },
-        bounds,
-        tierCounts,
-        skipped,
-        spots,
-        venueGraphs,
-        indoorFloors
-      };
-    ensureLandmarkOverviewFloor(outPack);
-    return { ok: true, pack: outPack };
-  }
-
-  // Base64URL helpers (browser + Node safe)
-  function bytesToB64u(bytes) {
-    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
-      return Buffer.from(u8).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-    let bin = "";
-    const chunk = 0x8000;
-    for (let i = 0; i < u8.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
-    }
-    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  }
-
-  function b64uToBytes(str) {
-    const clean = String(str || "").trim().replace(/-/g, "+").replace(/_/g, "/");
-    const pad = clean.length % 4 ? "=".repeat(4 - (clean.length % 4)) : "";
-    if (typeof Buffer !== "undefined" && typeof Buffer.from === "function") {
-      return new Uint8Array(Buffer.from(clean + pad, "base64"));
-    }
-    const bin = atob(clean + pad);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-
-  function getSubtle() {
-    const c = (typeof globalThis !== "undefined" && globalThis.crypto) ? globalThis.crypto : null;
-    if (!c || !c.subtle) throw new Error("WebCrypto SubtleCrypto unavailable (requires HTTPS or localhost).");
-    return { crypto: c, subtle: c.subtle };
-  }
-
-  async function encryptPack(packObj, opts) {
-    const o = opts || {};
-    const { crypto: c, subtle } = getSubtle();
-    const plaintext = new TextEncoder().encode(JSON.stringify(packObj));
-    const iv = new Uint8Array(12);
-    c.getRandomValues(iv);
-    let cryptoKey = null;
-    let keyB64 = null;
-    let saltB64 = null;
-    let encMode = "aes-256-gcm";
-
-    if (o.passphrase && String(o.passphrase).trim()) {
-      encMode = "aes-256-gcm-pbkdf2";
-      const salt = new Uint8Array(16);
-      c.getRandomValues(salt);
-      saltB64 = bytesToB64u(salt);
-      const baseKey = await subtle.importKey("raw", new TextEncoder().encode(String(o.passphrase).trim()), "PBKDF2", false, ["deriveKey"]);
-      cryptoKey = await subtle.deriveKey(
-        { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
-        baseKey,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt"]
-      );
-    } else {
-      const rawKey = new Uint8Array(32);
-      c.getRandomValues(rawKey);
-      keyB64 = bytesToB64u(rawKey);
-      cryptoKey = await subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt"]);
-    }
-
-    const ctBuf = await subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, plaintext);
-    const envelope = {
-      schema: SCHEMA_ENC,
-      enc: encMode,
-      accessTier: normalizeAccessTier(packObj.accessTier || "staff"),
-      name: String(packObj.name || "Encrypted Area Pack").slice(0, 64),
-      iv: bytesToB64u(iv),
-      ct: bytesToB64u(new Uint8Array(ctBuf))
-    };
-    if (saltB64) {
-      envelope.salt = saltB64;
-      envelope.iter = PBKDF2_ITERATIONS;
-    }
-    return { envelope, keyB64 };
-  }
-
-  async function decryptPack(encObj, opts) {
-    if (!encObj || !isSupportedEncSchema(encObj.schema) || !encObj.iv || !encObj.ct) {
-      throw new Error("Invalid encrypted Area Pack envelope.");
-    }
-    const o = opts || {};
-    const { subtle } = getSubtle();
-    const iv = b64uToBytes(encObj.iv);
-    const ct = b64uToBytes(encObj.ct);
-    let cryptoKey = null;
-
-    if (encObj.enc === "aes-256-gcm-pbkdf2") {
-      const pass = String(o.passphrase || "").trim();
-      if (!pass) throw new Error("PASSPHRASE_REQUIRED");
-      const salt = b64uToBytes(encObj.salt || "");
-      const iter = Math.min(500000, Math.max(10000, Number(encObj.iter) || PBKDF2_ITERATIONS));
-      const baseKey = await subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-      cryptoKey = await subtle.deriveKey(
-        { name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" },
-        baseKey,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["decrypt"]
-      );
-    } else {
-      const kb = String(o.keyB64 || "").trim();
-      if (!kb) throw new Error("KEY_REQUIRED");
-      const rawKey = b64uToBytes(kb);
-      if (rawKey.length !== 32) throw new Error("Invalid decryption key length.");
-      cryptoKey = await subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["decrypt"]);
-    }
-
-    let plainBuf;
-    try {
-      plainBuf = await subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ct);
-    } catch (e) {
-      throw new Error("Decryption failed — wrong passphrase or key.");
-    }
-    return JSON.parse(new TextDecoder().decode(new Uint8Array(plainBuf)));
-  }
-
-  async function compressBytes(u8) {
-    if (typeof CompressionStream === "function") {
-      try {
-        const cs = new CompressionStream("deflate-raw");
-        const w = cs.writable.getWriter();
-        w.write(u8);
-        w.close();
-        const out = await new Response(cs.readable).arrayBuffer();
-        return { compressed: true, bytes: new Uint8Array(out) };
-      } catch (e) {}
-    }
-    return { compressed: false, bytes: u8 };
-  }
-
-  async function decompressBytes(u8) {
-    if (typeof DecompressionStream === "function") {
-      const ds = new DecompressionStream("deflate-raw");
-      const w = ds.writable.getWriter();
-      w.write(u8);
-      w.close();
-      const out = await new Response(ds.readable).arrayBuffer();
-      return new Uint8Array(out);
-    }
-    throw new Error("Browser lacks DecompressionStream for compressed pack link.");
-  }
-
-  async function encodeInlinePackParam(packOrEncObj) {
-    const raw = new TextEncoder().encode(JSON.stringify(packOrEncObj));
-    const res = await compressBytes(raw);
-    return (res.compressed ? "z." : "j.") + bytesToB64u(res.bytes);
-  }
-
-  async function decodeInlinePackParam(paramStr) {
-    const s = String(paramStr || "").trim();
-    if (!s || s.length > 32000) throw new Error("Inline pack parameter is empty or too large.");
-    if (s.startsWith("z.")) {
-      const inflated = await decompressBytes(b64uToBytes(s.slice(2)));
-      if (inflated.length > MAX_PACK_BYTES) throw new Error("Decompressed pack exceeds size limit.");
-      return JSON.parse(new TextDecoder().decode(inflated));
-    }
-    const raw = b64uToBytes(s.startsWith("j.") ? s.slice(2) : s);
-    if (raw.length > MAX_PACK_BYTES) throw new Error("Pack exceeds size limit.");
-    return JSON.parse(new TextDecoder().decode(raw));
-  }
-
-  function isPrivateOrLocalHost(hostname) {
-    const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-    if (!h) return true;
-    if (h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "0.0.0.0") return "loopback";
-    if (h.endsWith(".local") || h.endsWith(".internal")) return true;
-    const m4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (m4) {
-      const a = Number(m4[1]), b = Number(m4[2]);
-      if (a === 10 || a === 127 || a === 0) return true;
-      if (a === 169 && b === 254) return true;
-      if (a === 192 && b === 168) return true;
-      if (a === 172 && b >= 16 && b <= 31) return true;
-    }
-    if (/^(fe80|fc|fd)/i.test(h)) return true;
-    return false;
-  }
-
-  function validateHostedPackUrl(rawUrl, currentOrigin) {
-    const s = String(rawUrl || "").trim();
-    if (!s || s.length > 1024) return { ok: false, error: "Pack URL is empty or too long." };
-    let u;
-    try {
-      u = new URL(s, currentOrigin || undefined);
-    } catch (e) {
-      return { ok: false, error: "Malformed pack URL." };
-    }
-    if (u.username || u.password) return { ok: false, error: "Credentials in pack URL are blocked." };
-    let curHost = "";
-    try { if (currentOrigin) curHost = new URL(currentOrigin).hostname.toLowerCase(); } catch (e) {}
-    const isDevClient = (curHost === "localhost" || curHost === "127.0.0.1");
-    const priv = isPrivateOrLocalHost(u.hostname);
-    if (u.protocol !== "https:") {
-      if (!(u.protocol === "http:" && priv === "loopback" && isDevClient)) {
-        return { ok: false, error: "Hosted Area Pack URLs must use HTTPS." };
-      }
-    }
-    if (priv === true || (priv === "loopback" && !isDevClient)) {
-      return { ok: false, error: "Private or local network pack URLs are blocked." };
-    }
-    const sameOrigin = Boolean(currentOrigin && u.origin === currentOrigin);
-    return { ok: true, url: u.href, host: u.host, hostname: u.hostname, sameOrigin };
-  }
-
-  async function fetchHostedPack(rawUrl, opts) {
-    const o = opts || {};
-    const v = validateHostedPackUrl(rawUrl, o.currentOrigin || (typeof location !== "undefined" ? location.origin : ""));
-    if (!v.ok) return { ok: false, error: v.error };
-    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    const tid = ctrl ? setTimeout(() => ctrl.abort(), o.timeoutMs || 12000) : null;
-    try {
-      const resp = await fetch(v.url, {
-        method: "GET",
-        mode: "cors",
-        cache: "no-store",
-        credentials: "omit",
-        headers: { Accept: "application/json, text/plain;q=0.8" },
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (tid) clearTimeout(tid);
-      if (!resp.ok) return { ok: false, error: "Host returned HTTP " + resp.status + " for pack file." };
-      const txt = await resp.text();
-      if (txt.length > MAX_PACK_BYTES) return { ok: false, error: "Hosted pack exceeds 8 MB limit." };
-      let obj;
-      try { obj = JSON.parse(txt); } catch (e) { return { ok: false, error: "Hosted file is not valid JSON." }; }
-      const isEnc = Boolean(obj && isSupportedEncSchema(obj.schema));
-      return {
-        ok: true,
-        encrypted: isEnc,
-        envelope: isEnc ? obj : null,
-        rawPack: isEnc ? null : obj,
-        sourceUrl: v.url,
-        sourceHost: v.host,
-        sameOrigin: v.sameOrigin,
-        bytes: txt.length
-      };
-    } catch (e) {
-      if (tid) clearTimeout(tid);
-      const msg = (e && e.name === "AbortError")
-        ? "Timed out downloading pack from " + v.host
-        : ("Could not download pack from " + v.host + " (check HTTPS & Access-Control-Allow-Origin: * header).");
-      return { ok: false, error: msg };
-    }
-  }
-
-  function buildShareablePackLink(opts) {
-    const o = opts || {};
-    const origin = String(o.baseOrigin || "https://indoorstep.org").replace(/\/+$/, "");
-    const targetPath = o.targetCode ? ("/" + encodeURIComponent(String(o.targetCode).trim()).replace(/%3A/gi, ":").replace(/%2F/gi, "/")) : "/";
-    if (o.hostedPackUrl) {
-      const url = origin + targetPath + "?pack=" + encodeURIComponent(String(o.hostedPackUrl).trim());
-      return o.keyB64 ? (url + "#k=" + encodeURIComponent(o.keyB64)) : url;
-    }
-    if (o.inlinePackParam) {
-      const paramKey = o.encrypted ? "epack" : "pack";
-      let hash = "#" + paramKey + "=" + o.inlinePackParam;
-      if (o.keyB64) hash += "&k=" + encodeURIComponent(o.keyB64);
-      return origin + targetPath + hash;
-    }
-    return origin + targetPath;
-  }
-
-  function extractPackIntentFromLocation(locHref, currentOrigin) {
-    let u;
-    try { u = new URL(locHref); } catch (e) { return null; }
-    const qs = u.searchParams;
-    const rawHash = u.hash && u.hash.length > 1 ? u.hash.slice(1) : "";
-    let hashParams = null;
-    if (/(?:^|&)(?:pack|epack|packurl|k)=/i.test(rawHash)) {
-      const startIdx = rawHash.indexOf("=") >= 0 ? (rawHash.includes("&") && !/^(?:pack|epack|packurl|k)=/i.test(rawHash) ? rawHash.indexOf("&") + 1 : 0) : -1;
-      if (startIdx >= 0) hashParams = new URLSearchParams(rawHash.slice(startIdx));
-    }
-    const hostedRaw = qs.get("pack") || qs.get("packurl") || (hashParams && hashParams.get("packurl")) || "";
-    const inlinePack = (hashParams && hashParams.get("pack")) || "";
-    const inlineEpack = (hashParams && hashParams.get("epack")) || "";
-    const keyB64 = (hashParams && hashParams.get("k")) || "";
-
-    if (hostedRaw) {
-      const v = validateHostedPackUrl(hostedRaw, currentOrigin || u.origin);
-      return { kind: "hosted", valid: v.ok, error: v.error || "", url: v.url || hostedRaw, host: v.host || "", sameOrigin: Boolean(v.sameOrigin), keyB64 };
-    }
-    if (inlineEpack) {
-      return { kind: "inline", encrypted: true, param: inlineEpack, keyB64 };
-    }
-    if (inlinePack) {
-      return { kind: "inline", encrypted: false, param: inlinePack, keyB64 };
-    }
-    return null;
-  }
-
-  // Local Offline Pack Persistence (Memory- & Disk-Optimized):
-  // - Lightweight metadata index (`indoorstep_pack_index_v1`, <15 KB) for instant boot & venue discovery
-  // - High-capacity async IndexedDB store (`indoorstep_packs_v1`) holding full polygons & graphs on disk
-  // - Strict 2-pack in-memory full-geometry LRU cache (`_memFullPacks`) so 24 cached mega-malls NEVER bloat RAM!
-  // - Eliminates redundant 1.6 MB localStorage polygon mirror whenever IndexedDB is available.
-  const IDB_NAME = "indoorstep_packs_v1";
-  const IDB_STORE = "packs";
-  const INDEX_KEY = "indoorstep_pack_index_v1";
-  const MAX_MEM_FULL_PACKS = 2;
-  let _memFullPacks = new Map(); // packId -> full pack object (LRU, max 2 in RAM)
-  let _packIndex = null;         // Array of compact metadata summaries (<15 KB)
-  let _idbPromise = null;
-  let _idbAvailable = false;
-
-  function buildPackMetaSummary(pack, existingMeta, knownBytes) {
-    if (!pack || !pack.id) return null;
-    const prev = existingMeta || {};
-    let bytes = Number(knownBytes || pack._bytes || prev.bytes || 0);
-    if (!bytes && Array.isArray(pack.spots) && pack.spots.length) {
-      try { bytes = JSON.stringify(pack).length; } catch (e) { bytes = 0; }
-    }
-    const now = Date.now();
-    return {
-      id: String(pack.id),
-      name: String(pack.name || pack.id),
-      sector: String(pack.sector || prev.sector || "other"),
-      center: pack.center || prev.center || null,
-      bounds: pack.bounds || prev.bounds || null,
-      spotCount: Array.isArray(pack.spots) && pack.spots.length ? pack.spots.length : Number(pack.spotCount || prev.spotCount || 0),
-      floorCount: Array.isArray(pack.indoorFloors) && pack.indoorFloors.length ? pack.indoorFloors.length : Number(pack.floorCount || prev.floorCount || 1),
-      bytes,
-      updatedAt: pack.updatedAt || pack.registryUpdatedAt || prev.updatedAt || null,
-      _savedAt: Number(pack._savedAt || prev._savedAt || now),
-      lastOpenedAt: Number(pack.lastOpenedAt || prev.lastOpenedAt || pack._savedAt || now),
-      pinnedOffline: Boolean(pack.pinnedOffline !== undefined ? pack.pinnedOffline : prev.pinnedOffline),
-      trustStatus: pack.trustStatus || prev.trustStatus || "unofficial",
-      sourceUrl: pack.sourceUrl || prev.sourceUrl || "",
-      issuer: pack.issuer || prev.issuer || "",
-      registryVersion: Number(pack.registryVersion || prev.registryVersion || 1),
-      sharedRegistry: Boolean(pack.sharedRegistry !== undefined ? pack.sharedRegistry : prev.sharedRegistry),
-      venueKey: pack.venueKey || prev.venueKey || "",
-      spots: [],
-      _isMetaStub: true
-    };
-  }
-
-  function loadPackIndexSync() {
-    if (Array.isArray(_packIndex)) return _packIndex;
-    try {
-      if (typeof localStorage === "undefined") { _packIndex = []; return _packIndex; }
-      const rawIdx = localStorage.getItem(INDEX_KEY);
-      if (rawIdx) {
-        const parsed = JSON.parse(rawIdx);
-        if (Array.isArray(parsed)) {
-          _packIndex = parsed.filter(m => m && m.id).slice(0, MAX_STORED_PACKS);
-          return _packIndex;
-        }
-      }
-      // One-time seamless migration from legacy full-pack localStorage mirror
-      const rawLegacy = localStorage.getItem(STORAGE_KEY);
-      if (rawLegacy) {
-        const arr = JSON.parse(rawLegacy);
-        if (Array.isArray(arr)) {
-          const valid = arr.filter(p => p && p.id && Array.isArray(p.spots)).slice(0, MAX_STORED_PACKS);
-          _packIndex = valid.map(p => buildPackMetaSummary(p));
-          valid.slice(0, MAX_MEM_FULL_PACKS).forEach(p => putMemFullPack(p));
-          persistPackIndex();
-          return _packIndex;
-        }
-      }
-    } catch (e) {}
-    _packIndex = [];
-    return _packIndex;
-  }
-
-  function persistPackIndex() {
-    try {
-      if (typeof localStorage === "undefined") return;
-      const list = Array.isArray(_packIndex) ? _packIndex.slice(0, MAX_STORED_PACKS) : [];
-      localStorage.setItem(INDEX_KEY, JSON.stringify(list));
-    } catch (e) {}
-  }
-
-  function putMemFullPack(pack) {
-    if (!pack || !pack.id || !Array.isArray(pack.spots) || pack._isMetaStub) return;
-    if (_memFullPacks.has(pack.id)) _memFullPacks.delete(pack.id);
-    _memFullPacks.set(pack.id, pack);
-    while (_memFullPacks.size > MAX_MEM_FULL_PACKS) {
-      const oldestKey = _memFullPacks.keys().next().value;
-      if (oldestKey) _memFullPacks.delete(oldestKey);
-    }
-  }
-
-  function openPacksIdb() {
-    if (_idbPromise) return _idbPromise;
-    if (typeof indexedDB === "undefined") return Promise.resolve(null);
-    _idbPromise = new Promise(resolve => {
-      try {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE, { keyPath: "id" });
-          }
-        };
-        req.onsuccess = () => { _idbAvailable = true; resolve(req.result); };
-        req.onerror = () => resolve(null);
-      } catch (e) { resolve(null); }
-    });
-    return _idbPromise;
-  }
-
-  function idbPutPackAsync(pack) {
-    if (!pack || !pack.id) return Promise.resolve(false);
-    return openPacksIdb().then(db => {
-      if (!db) return false;
-      return new Promise(resolve => {
-        try {
-          const tx = db.transaction(IDB_STORE, "readwrite");
-          tx.objectStore(IDB_STORE).put(Object.assign({}, pack, { _savedAt: pack._savedAt || Date.now() }));
-          tx.oncomplete = () => {
-            // Once safely stored in IndexedDB, remove legacy redundant 1.6 MB localStorage polygon mirror!
-            try { if (typeof localStorage !== "undefined") localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-            resolve(true);
-          };
-          tx.onerror = () => resolve(false);
-        } catch (e) { resolve(false); }
-      });
-    });
-  }
-
-  function idbGetPackAsync(packId) {
-    if (!packId) return Promise.resolve(null);
-    return openPacksIdb().then(db => {
-      if (!db) return null;
-      return new Promise(resolve => {
-        try {
-          const tx = db.transaction(IDB_STORE, "readonly");
-          const req = tx.objectStore(IDB_STORE).get(packId);
-          req.onsuccess = () => resolve(req.result && Array.isArray(req.result.spots) ? req.result : null);
-          req.onerror = () => resolve(null);
-        } catch (e) { resolve(null); }
-      });
-    });
-  }
-
-  function idbDeletePackAsync(packId) {
-    if (!packId) return Promise.resolve(false);
-    return openPacksIdb().then(db => {
-      if (!db) return false;
-      return new Promise(resolve => {
-        try {
-          const tx = db.transaction(IDB_STORE, "readwrite");
-          tx.objectStore(IDB_STORE).delete(packId);
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
-        } catch (e) { resolve(false); }
-      });
-    });
-  }
-
-  function hydrateFromIndexedDb(opts) {
-    const o = opts || {};
-    return openPacksIdb().then(db => {
-      if (!db) return loadStoredPacks();
-      return new Promise(resolve => {
-        try {
-          const existingIdx = loadPackIndexSync();
-          const prevById = new Map(existingIdx.map(m => [m.id, m]));
-          // Migrate any legacy localStorage full packs into IDB first, then clear legacy bloated mirror
-          try {
-            if (typeof localStorage !== "undefined") {
-              const rawLeg = localStorage.getItem(STORAGE_KEY);
-              if (rawLeg) {
-                const legArr = JSON.parse(rawLeg);
-                if (Array.isArray(legArr)) {
-                  legArr.forEach(p => { if (p && p.id && Array.isArray(p.spots)) idbPutPackAsync(p); });
-                }
-                localStorage.removeItem(STORAGE_KEY);
+          const oppDropSet = new Set();
+          for (const [rmId, list] of cleanCorrEdgesByRoom.entries()) {
+            if (list.length < 2 || roomsWithEntH.has(rmId)) continue;
+            const rm = nodeMetaMap.get(rmId);
+            if (!rm || !rm.roomPoly || rm.roomPoly.length < 4 || rm.roomSpanM >= 40) continue;
+            if (!RETAIL_WALL_CATS.has(rm.cat) || rm.cat === "anchor" || rm.cat === "department_store" || rm.cat === "supermarket" || rm.cat === "cinema") continue;
+            const cosLat = Math.cos(rm.lat * Math.PI / 180) || 1;
+            const scored = list.map(x => ({
+              ei: x.ei,
+              cor: x.cor,
+              dC: distNodesM(rm, x.cor),
+              dP: distPtToRingM(x.cor.lon, x.cor.lat, rm.roomPoly),
+              ang: Math.atan2(x.cor.lat - rm.lat, (x.cor.lon - rm.lon) * cosLat) * 180 / Math.PI
+            })).sort((a, b) => (a.dP - b.dP) || (a.dC - b.dC));
+            const best = scored[0];
+            if (!best || best.dP > 5.5 || best.dC < 2) continue;
+            for (let si = 1; si < scored.length; si++) {
+              const cand = scored[si];
+              let diff = Math.abs(cand.ang - best.ang) % 360;
+              if (diff > 180) diff = 360 - diff;
+              if (diff >= 135 && cand.dC >= best.dC * 1.45 && cand.dP >= best.dP + 4.0) {
+                oppDropSet.add(cand.ei);
               }
             }
-          } catch (e) {}
+          }
+          if (oppDropSet.size) {
+            const oppDropSorted = Array.from(oppDropSet).sort((a, b) => b - a);
+            for (const idx of oppDropSorted) gEdges.splice(idx, 1);
+          }
+        }
 
-          const metaList = [];
-          const recentFullCandidates = [];
-          const tx = db.transaction(IDB_STORE, "readonly");
-          const req = tx.objectStore(IDB_STORE).openCursor();
-          req.onsuccess = () => {
-            const cursor = req.result;
-            if (cursor) {
-              const r = cursor.value;
-              if (r && r.id && Array.isArray(r.spots)) {
-                const prev = prevById.get(r.id);
-                let byteLen = prev && prev.bytes ? prev.bytes : 0;
-                if (!byteLen || (r._savedAt || 0) > (prev && prev._savedAt || 0)) {
-                  try { byteLen = JSON.stringify(r).length; } catch (e) { byteLen = 0; }
+        // Pass I1: Storefront Perimeter Doorway Healing (Build/Heal-Time)
+        // Ensures L-shaped/corner shops & entrances whose centroid-to-corridor chord clips a neighbour's corner
+        // still get their genuine wall-free storefront doorway (e.g. SMB Bekasi Ibox 8 m storefront vs 43 m back alley,
+        // or Swindon Entrance sitting 0 m on top of a corridor node!) baked directly into the healed graph.
+        if (gEdges.length && nodeMetaMap.size && allMetasByFloor.size) {
+          const rcHeal = (CP && CP.ROUTING_CONFIG) || {};
+          const triggerM = isFinite(rcHeal.doorwayHealTriggerM) ? rcHeal.doorwayHealTriggerM : 16;
+          const coLocM = isFinite(rcHeal.doorwayCoLocatedM) ? rcHeal.doorwayCoLocatedM : 2.5;
+          const perimMaxM = isFinite(rcHeal.doorwayPerimeterMaxM) ? rcHeal.doorwayPerimeterMaxM : 14;
+          const SKIP_DW_KINDS = new Set(["corridor", "lift", "elevator", "stairs", "escalator", "ramp", "skybridge", "parking", "car_park", "transit", "bus", "train", "station"]);
+          const minCleanCorrById = new Map();
+          const cleanNbrsById = new Map();
+          const hasCleanExplicitDoorI = new Set();
+          const wallEdgeByPair = new Map();
+          for (const e of gEdges) {
+            if (!e || e.blocked) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            const pk = ma.id < mb.id ? (ma.id + "|" + mb.id) : (mb.id + "|" + ma.id);
+            if (e.piercesWall || e.cutsOutsideShell || e.outdoor) {
+              if (e.piercesWall && !e.cutsOutsideShell && !e.outdoor) wallEdgeByPair.set(pk, e);
+              continue;
+            }
+            if (!cleanNbrsById.has(ma.id)) cleanNbrsById.set(ma.id, new Set());
+            if (!cleanNbrsById.has(mb.id)) cleanNbrsById.set(mb.id, new Set());
+            cleanNbrsById.get(ma.id).add(mb.id);
+            cleanNbrsById.get(mb.id).add(ma.id);
+            const d = distNodesM(ma, mb);
+            if (!isFinite(d)) continue;
+            if (d <= 22 && ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) hasCleanExplicitDoorI.add(ma.id);
+            if (d <= 22 && mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) hasCleanExplicitDoorI.add(mb.id);
+            if (mb.kind === "corridor" && d < (minCleanCorrById.get(ma.id) ?? Infinity)) minCleanCorrById.set(ma.id, d);
+            if (ma.kind === "corridor" && d < (minCleanCorrById.get(mb.id) ?? Infinity)) minCleanCorrById.set(mb.id, d);
+          }
+          for (const [flKey, flList] of allMetasByFloor.entries()) {
+            if (lazyFloorsSet.has(flKey)) continue;
+            const flCorrs = flList.filter(m => m && m.kind === "corridor" && !isHealForbiddenNode(m));
+            if (!flCorrs.length) continue;
+            const flWallsI = (buildingEntriesByFl.get(flKey) || []).filter(x => x.isWall);
+            const flShellsI = shellsByFl.get(flKey) || [];
+            const staysInShellI = (ax, ay, bx, by) => {
+              if (!flShellsI.length) return true;
+              const aIn = flShellsI.some(sh => ptInRing(ax, ay, sh));
+              const bIn = flShellsI.some(sh => ptInRing(bx, by, sh));
+              if (!aIn || !bIn) return true;
+              for (let si = 1; si <= 5; si++) {
+                const t = si / 6;
+                if (!flShellsI.some(sh => ptInRing(ax + (bx - ax) * t, ay + (by - ay) * t, sh))) return false;
+              }
+              return true;
+            };
+            for (const rm of flList) {
+              if (!rm || isHealForbiddenNode(rm)) continue;
+              const rk = String(rm.kind || "").toLowerCase();
+              const rc = String((rm.node && rm.node.category) || "").toLowerCase();
+              if (SKIP_DW_KINDS.has(rk) || SKIP_DW_KINDS.has(rc)) continue;
+              if (hasCleanExplicitDoorI.has(rm.id)) continue;
+              if (rm.insideRetailWall && (cleanNbrsById.get(rm.id) || new Set()).size >= 1) continue;
+              const curMin = minCleanCorrById.get(rm.id) ?? Infinity;
+              if (curMin <= coLocM) continue;
+              const rmTier = normalizeAccessTier(rm.node && rm.node.accessTier);
+              const existingSet = cleanNbrsById.get(rm.id);
+              // Skip if this shop already has a clean corridor right outside its own polygon wall (<= 8 m from perimeter),
+              // preventing large shops (Apple Store, Five Guys) whose centroid is >16 m from their front door from getting fake rear doors!
+              if (rm.roomPoly && rm.roomPoly.length >= 4 && existingSet && existingSet.size) {
+                let hasCloseFrontWallCorr = false;
+                for (const exId of existingSet) {
+                  const exM = nodeMetaMap.get(exId);
+                  if (exM && exM.kind === "corridor" && distPtToRingM(exM.lon, exM.lat, rm.roomPoly) <= 8.0) {
+                    hasCloseFrontWallCorr = true;
+                    break;
+                  }
                 }
-                const meta = buildPackMetaSummary(r, prev, byteLen);
-                metaList.push(meta);
-                // Keep only the top MAX_MEM_FULL_PACKS most recently used packs in RAM
-                recentFullCandidates.push({ ts: meta.lastOpenedAt || meta._savedAt || 0, pack: r });
-                if (recentFullCandidates.length > MAX_MEM_FULL_PACKS + 2) {
-                  recentFullCandidates.sort((a, b) => b.ts - a.ts);
-                  recentFullCandidates.length = MAX_MEM_FULL_PACKS;
+                if (hasCloseFrontWallCorr) continue;
+              }
+              // Scale max scan radius for large anchor stores (>= 35 m span, e.g. M&S Outlet, John Lewis) that currently
+              // have ZERO clean corridor edges (curMin === Infinity), since their centroid can sit 28-48 m behind their own wall!
+              const isStrandedLargeAnchor = !isFinite(curMin) && Boolean(rm.roomPoly && rm.roomPoly.length >= 4 && rm.roomSpanM >= 35);
+              const dynMaxCentM = isStrandedLargeAnchor ? Math.max(26, Math.min(55, rm.roomSpanM * 0.78 + 12)) : 26;
+              const maxScanM = curMin > triggerM ? Math.min(dynMaxCentM, curMin - 5) : coLocM;
+              if (maxScanM < coLocM) continue;
+              const flCorrPolysI = corrPolysByFl.get(flKey) || [];
+              const cands = [];
+              for (const cn of flCorrs) {
+                if (cn.id === rm.id || (existingSet && existingSet.has(cn.id))) continue;
+                if (cn.node && cn.node.blocked === true) continue;
+                if (normalizeAccessTier(cn.node && cn.node.accessTier) !== rmTier) continue;
+                const d = distNodesM(rm, cn);
+                if (isFinite(d) && d <= maxScanM) {
+                  const offC = flCorrPolysI.length >= 2 ? ptNearCorridorPolysM(cn.lon, cn.lat, flCorrPolysI) : 0;
+                  const perimD = (rm.roomPoly && rm.roomPoly.length >= 4) ? distPtToRingM(cn.lon, cn.lat, rm.roomPoly) : d;
+                  // Sort by storefront perimeter distance FIRST (so a corridor 1.1 m outside Apple Store's own wall beats one
+                  // 8.5 m away behind Thérapie Clinic!), breaking ties by centroid distance!
+                  cands.push({ cn, d, perimD, sc: perimD * 1.8 + d * 0.45 + (offC > 2.5 ? 18 : 0) });
                 }
               }
-              cursor.continue();
+              if (!cands.length) continue;
+              cands.sort((a, b) => a.sc - b.sc);
+              let added = 0;
+              const cap = Math.min(cands.length, 10);
+              const maxPerimHealM = isStrandedLargeAnchor ? 10.5 : 8.5;
+              const maxMidHealM = isStrandedLargeAnchor ? 12.5 : Math.min(perimMaxM, 10.5);
+              for (let ci = 0; ci < cap && added < 1; ci++) {
+                const { cn, d, perimD } = cands[ci];
+                const directWallFree = d <= coLocM || (
+                  staysInShellI(rm.lon, rm.lat, cn.lon, cn.lat) &&
+                  !segCrossesWallPolys(rm, cn, flWallsI, rm.roomPoly || null, null)
+                );
+                let wallFree = directWallFree;
+                if (!wallFree && rm.roomPoly && rm.roomPoly.length >= 4 && d <= dynMaxCentM && perimD <= maxPerimHealM) {
+                  // Only allow L-shaped/corner storefront healing when no strictly wall-free corridor exists within 12 m of perimeter,
+                  // and verify the perimeter midpoint actually fronts open space (not a shared party wall into a neighbor shop!).
+                  const poly = rm.roomPoly;
+                  for (let pi = 0; pi < poly.length - 1; pi++) {
+                    const mLon = (poly[pi][0] + poly[pi + 1][0]) * 0.5;
+                    const mLat = (poly[pi][1] + poly[pi + 1][1]) * 0.5;
+                    const dMid = CP.haversineMeters ? CP.haversineMeters(mLat, mLon, cn.lat, cn.lon) : 999;
+                    if (dMid <= maxMidHealM && staysInShellI(mLon, mLat, cn.lon, cn.lat) &&
+                        !segCrossesWallPolys({ lon: mLon, lat: mLat, kind: "room" }, cn, flWallsI, rm.roomPoly, null)) {
+                      // Check that stepping 0.5 m from the wall midpoint toward cn does NOT land inside another shop!
+                      const stepT = dMid > 0.5 ? (0.5 / dMid) : 0.2;
+                      const probeLon = mLon + (cn.lon - mLon) * stepT;
+                      const probeLat = mLat + (cn.lat - mLat) * stepT;
+                      const landsInNeighbor = flWallsI.some(w => w.poly !== rm.roomPoly &&
+                        probeLon >= w.minLon && probeLon <= w.maxLon && probeLat >= w.minLat && probeLat <= w.maxLat &&
+                        ptInRing(probeLon, probeLat, w.poly));
+                      if (!landsInNeighbor) {
+                        wallFree = true;
+                        break;
+                      }
+                    }
+                  }
+                }
+                if (!wallFree) continue;
+                const pairK = rm.id < cn.id ? (rm.id + "|" + cn.id) : (cn.id + "|" + rm.id);
+                const prevWallE = wallEdgeByPair.get(pairK);
+                if (prevWallE) {
+                  delete prevWallE.piercesWall;
+                  prevWallE.doorwayHealed = true;
+                  prevWallE.environment = "indoor";
+                } else {
+                  const ekDrop = pairK + "|corridor";
+                  edgeKeySet.delete(ekDrop);
+                  pushCleanEdge({
+                    from: rm.id,
+                    to: cn.id,
+                    type: "corridor",
+                    label: (cn.node && cn.node.label) || "Corridor",
+                    stepFree: true,
+                    kind: "corridor",
+                    environment: "indoor",
+                    doorwayHealed: true,
+                    accessTier: rmTier
+                  });
+                }
+                if (!cleanNbrsById.has(rm.id)) cleanNbrsById.set(rm.id, new Set());
+                if (!cleanNbrsById.has(cn.id)) cleanNbrsById.set(cn.id, new Set());
+                cleanNbrsById.get(rm.id).add(cn.id);
+                cleanNbrsById.get(cn.id).add(rm.id);
+                if (d < (minCleanCorrById.get(rm.id) ?? Infinity)) minCleanCorrById.set(rm.id, d);
+                added++;
+              }
+            }
+          }
+        }
+
+        // Pass I1b: Guarantee EVERY public vertical connector landing (lift/ramp up to 155 m same-shell / 85 m cross-shell,
+        // and stranded escalator/stairs up to 45 m wall-free) opens directly onto a same-floor corridor — AND bridge any
+        // corridor island whose ONLY corridor edge is flagged cutsOutsideShell (e.g. Gunwharf Quays qa_cor_u0_30 -> Guess)!
+        if (gEdges.length && nodeMetaMap.size && allMetasByFloor.size) {
+          const cleanWalkHubByVert = new Set();
+          const cleanCorrDegById = new Map();
+          const hasCosCorrById = new Set();
+          for (const e of gEdges) {
+            if (!e || e.blocked) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== mb.floor) continue;
+            if (e.cutsOutsideShell && ma.kind === "corridor" && mb.kind === "corridor") {
+              hasCosCorrById.add(ma.id);
+              hasCosCorrById.add(mb.id);
+            }
+            if (e.piercesWall || e.cutsOutsideShell) continue;
+            const isVertM = (m) => m.kind === "lift" || m.kind === "elevator" || m.kind === "ramp" || m.kind === "escalator" || m.kind === "stairs" || (m.kind === "entrance" && !m.insideRetailWall);
+            if (isVertM(ma) && (mb.kind === "corridor" || mb.kind === "entrance")) cleanWalkHubByVert.add(ma.id);
+            if (isVertM(mb) && (ma.kind === "corridor" || ma.kind === "entrance")) cleanWalkHubByVert.add(mb.id);
+            if (ma.kind === "corridor" && mb.kind === "corridor") {
+              cleanCorrDegById.set(ma.id, (cleanCorrDegById.get(ma.id) || 0) + 1);
+              cleanCorrDegById.set(mb.id, (cleanCorrDegById.get(mb.id) || 0) + 1);
+            }
+          }
+          for (const [flKey, flList] of allMetasByFloor.entries()) {
+            if (lazyFloorsSet.has(flKey)) continue;
+            const flCorrs = flList.filter(m => m && m.kind === "corridor" && !isHealForbiddenNode(m) && !(m.node && m.node.blocked === true));
+            if (!flCorrs.length) continue;
+            const flWallsL = (buildingEntriesByFl.get(flKey) || []).filter(x => x.isWall);
+            const flShellsL = shellsByFl.get(flKey) || [];
+            const staysInShellL = (ax, ay, bx, by) => {
+              if (!flShellsL.length) return true;
+              const aIn = flShellsL.some(sh => ptInRing(ax, ay, sh));
+              const bIn = flShellsL.some(sh => ptInRing(bx, by, sh));
+              if (!aIn || !bIn) return false;
+              for (let si = 1; si <= 5; si++) {
+                const t = si / 6;
+                if (!flShellsL.some(sh => ptInRing(ax + (bx - ax) * t, ay + (by - ay) * t, sh))) return false;
+              }
+              return true;
+            };
+            for (const lm of flList) {
+              if (!lm || isHealForbiddenNode(lm) || cleanWalkHubByVert.has(lm.id)) continue;
+              const isStepFreeVert = lm.kind === "lift" || lm.kind === "elevator" || lm.kind === "ramp";
+              const isSteppedVert = lm.kind === "escalator" || lm.kind === "stairs";
+              const isPubEntPortal = lm.kind === "entrance" && !lm.insideRetailWall;
+              const isOutAccessI1b = lm.floor === "U0" && !lm.insideRetailWall && (
+                /^(?:parking|car_park|taxi|cab_pickup|dropoff|transit|bus)$/.test(String(lm.cat || lm.kind || "").toLowerCase()) ||
+                /\b(?:car\s*park|taxi\s*rank|drop[\s-]*off|bus\s*stop)\b/i.test(String((lm.node && lm.node.label) || ""))
+              );
+              if (!isStepFreeVert && !isSteppedVert && !isPubEntPortal && !isOutAccessI1b) continue;
+              const lTier = normalizeAccessTier(lm.node && lm.node.accessTier);
+              const maxSameShellD = isStepFreeVert ? 180 : (isPubEntPortal ? 72 : (isOutAccessI1b ? 55 : 45));
+              const maxCrossShellD = isStepFreeVert ? 95 : (isPubEntPortal ? 72 : (isOutAccessI1b ? 55 : 35));
+              let bestCn = null, bestSc = Infinity, bestWallFree = null, bestWallFreeD = Infinity, bestAny = null, bestAnyD = Infinity;
+              for (const cn of flCorrs) {
+                if (normalizeAccessTier(cn.node && cn.node.accessTier) !== lTier) continue;
+                const sameSh = lm.shellIdx < 0 || cn.shellIdx < 0 || lm.shellIdx === cn.shellIdx;
+                const d = distNodesM(lm, cn);
+                if (d > (sameSh ? maxSameShellD : maxCrossShellD)) continue;
+                if (isStepFreeVert && d < bestAnyD) { bestAnyD = d; bestAny = cn; }
+                const hitW = flWallsL.length > 0 && segCrossesWallPolys(lm, cn, flWallsL, lm.roomPoly || null, null);
+                if (!hitW && d < bestWallFreeD) { bestWallFreeD = d; bestWallFree = cn; }
+                if (hitW && (!isStepFreeVert || d > 35)) continue;
+                const sc = d + (sameSh ? 0 : 30) + (hitW ? 260 : 0);
+                if (sc < bestSc) { bestSc = sc; bestCn = cn; }
+              }
+              const pickCn = bestWallFree || bestCn || (isStepFreeVert ? bestAny : null);
+              if (pickCn) {
+                const pk = lm.id < pickCn.id ? (lm.id + "|" + pickCn.id) : (pickCn.id + "|" + lm.id);
+                edgeKeySet.delete(pk + "|corridor");
+                pushCleanEdge({
+                  from: lm.id, to: pickCn.id, type: "corridor", label: isStepFreeVert ? "Lift Lobby" : "Landing",
+                  stepFree: true, kind: "corridor", environment: "indoor", doorwayHealed: true, accessTier: lTier
+                });
+                cleanWalkHubByVert.add(lm.id);
+              }
+            }
+            // Rescue corridor nodes whose ONLY corridor link(s) cut outside the shell (e.g. Gunwharf Quays qa_cor_u0_30 -> Guess)
+            for (const cm of flCorrs) {
+              if (!hasCosCorrById.has(cm.id) || (cleanCorrDegById.get(cm.id) || 0) >= 1) continue;
+              const cTier = normalizeAccessTier(cm.node && cm.node.accessTier);
+              let bestNb = null, bestNbD = Infinity;
+              for (const cand of flCorrs) {
+                if (cand.id === cm.id || (cleanCorrDegById.get(cand.id) || 0) < 1) continue;
+                if (normalizeAccessTier(cand.node && cand.node.accessTier) !== cTier) continue;
+                const d = distNodesM(cm, cand);
+                if (d > 55 || d >= bestNbD) continue;
+                if (!staysInShellL(cm.lon, cm.lat, cand.lon, cand.lat)) continue;
+                if (flWallsL.length > 0 && segCrossesWallPolys(cm, cand, flWallsL, null, null)) continue;
+                bestNbD = d;
+                bestNb = cand;
+              }
+              if (bestNb) {
+                pushCleanEdge({
+                  from: cm.id, to: bestNb.id, type: "corridor", label: (cm.node && cm.node.label) || "Mall Corridor",
+                  stepFree: true, kind: "corridor", environment: "indoor", accessTier: cTier
+                });
+                cleanCorrDegById.set(cm.id, (cleanCorrDegById.get(cm.id) || 0) + 1);
+                cleanCorrDegById.set(bestNb.id, (cleanCorrDegById.get(bestNb.id) || 0) + 1);
+              }
+            }
+          }
+        }
+
+        // Pass I1c: Exterior Building Shell Wall-Punch Protection (Ground floor U0):
+        //   (1) Indoor shops inside a closed building shell must NOT connect across the exterior brick wall to outdoor nodes
+        //       (> 4 m outside shell) when an indoor corridor/entrance already exists (e.g. Swindon Sole Trader / Timberland / T&B Delights).
+        //   (2) Outdoor transit/parking/landmark spots (> 12 m outside every shell) must enter buildings via a mapped public
+        //       exterior building entrance rather than punching straight through an exterior wall into an indoor corridor
+        //       (e.g. Swindon Great Western Outlet Village / Dean Street / Emlyn Square -> West Entrance!).
+        if (gEdges.length && nodeMetaMap.size && (shellsByFl.get("U0") || []).length > 0) {
+          const flShellsU0W = shellsByFl.get("U0") || [];
+          const inAnyShellU0 = (m) => flShellsU0W.some(sh => ptInRing(m.lon, m.lat, sh));
+          const distOutShellU0 = (m) => {
+            let best = Infinity;
+            for (const sh of flShellsU0W) {
+              if (ptInRing(m.lon, m.lat, sh)) return 0;
+              const d = distPtToRingM(m.lon, m.lat, sh);
+              if (d < best) best = d;
+            }
+            return best;
+          };
+          const distInShellWallU0 = (m) => {
+            let best = Infinity;
+            for (const sh of flShellsU0W) {
+              if (!ptInRing(m.lon, m.lat, sh)) continue;
+              const d = distPtToRingM(m.lon, m.lat, sh);
+              if (d < best) best = d;
+            }
+            return isFinite(best) ? best : 0;
+          };
+          // Find public exterior building entrances connected to at least one clean indoor corridor/node
+          const cleanIndoorById = new Set();
+          const indoorDegByRoom = new Map();
+          for (const e of gEdges) {
+            if (!e || e.blocked || e.piercesWall || e.cutsOutsideShell) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== "U0" || mb.floor !== "U0") continue;
+            const aIn = inAnyShellU0(ma), bIn = inAnyShellU0(mb);
+            if (aIn && (mb.kind === "corridor" || mb.kind === "entrance") && distOutShellU0(mb) <= 4) {
+              indoorDegByRoom.set(ma.id, (indoorDegByRoom.get(ma.id) || 0) + 1);
+            }
+            if (bIn && (ma.kind === "corridor" || ma.kind === "entrance") && distOutShellU0(ma) <= 4) {
+              indoorDegByRoom.set(mb.id, (indoorDegByRoom.get(mb.id) || 0) + 1);
+            }
+            if ((ma.kind === "entrance" || ma.kind === "exit") && mb.kind === "corridor" && bIn) cleanIndoorById.add(ma.id);
+            if ((mb.kind === "entrance" || mb.kind === "exit") && ma.kind === "corridor" && aIn) cleanIndoorById.add(mb.id);
+          }
+          const extPubEntsU0 = (allMetasByFloor.get("U0") || []).filter(m =>
+            m && (m.kind === "entrance" || m.kind === "exit") &&
+            !m.insideRetailWall && !isHealForbiddenNode(m) &&
+            cleanIndoorById.has(m.id) &&
+            distOutShellU0(m) <= 12 &&
+            (distInShellWallU0(m) <= 12 || PUBLIC_ENT_LBL_RE.test(String((m.node && m.node.label) || "")))
+          );
+          for (let ei = gEdges.length - 1; ei >= 0; ei--) {
+            const e = gEdges[ei];
+            if (!e || e.blocked) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb || ma.floor !== "U0" || mb.floor !== "U0") continue;
+            if (ma.kind === "entrance" || mb.kind === "entrance" || ma.kind === "exit" || mb.kind === "exit") continue;
+            const aIn = inAnyShellU0(ma), bIn = inAnyShellU0(mb);
+            if (aIn === bIn) continue;
+            const inM = aIn ? ma : mb;
+            const outM = aIn ? mb : ma;
+            const outD = distOutShellU0(outM);
+            // (1) Drop indoor-shop -> outdoor-node exterior wall punch when shop already has an indoor corridor/entrance
+            if (inM.kind === "room" && outD > 4 && (indoorDegByRoom.get(inM.id) || 0) >= 1) {
+              gEdges.splice(ei, 1);
+              continue;
+            }
+            // (2) Re-wire outdoor spot (> 12 m outside shell) punching directly through wall into an indoor corridor/room
+            if (outM.kind !== "corridor" && outD > 12 && extPubEntsU0.length > 0) {
+              const oldD = distNodesM(outM, inM);
+              let bestEnt = null, bestEntD = Infinity;
+              for (const pe of extPubEntsU0) {
+                if (normalizeAccessTier(pe.node && pe.node.accessTier) !== normalizeAccessTier(outM.node && outM.node.accessTier)) continue;
+                const dE = distNodesM(outM, pe);
+                if (dE < bestEntD) { bestEntD = dE; bestEnt = pe; }
+              }
+              if (bestEnt && bestEntD <= Math.max(oldD + 160, oldD * 1.85)) {
+                const oldPk = (outM.id < bestEnt.id ? (outM.id + "|" + bestEnt.id) : (bestEnt.id + "|" + outM.id)) + "|corridor";
+                if (edgeKeySet.has(oldPk)) {
+                  gEdges.splice(ei, 1);
+                } else {
+                  e.from = outM.id;
+                  e.to = bestEnt.id;
+                  e.environment = "outdoor";
+                  e.outdoor = true;
+                  delete e.piercesWall;
+                  edgeKeySet.add(oldPk);
+                }
+              }
+            }
+          }
+        }
+
+        // Pass I1d: Coalesce duplicate stacked synthetic tj_* corridor junctions (< 0.5 m on same floor & accessTier)
+        // Eliminates hundreds of redundant ghost junction nodes from repeated historical heals and speeds up Dijkstra/K-shortest.
+        if (gNodes.length && gEdges.length) {
+          const canonByCell = new Map();
+          const remapTj = new Map();
+          for (const n of gNodes) {
+            if (!n || n.kind !== "corridor" || !/^tj_/.test(String(n.id || "")) || n.blocked === true) continue;
+            const m = nodeMetaMap.get(String(n.id));
+            if (!m) continue;
+            const tier = normalizeAccessTier(n.accessTier);
+            const cellKey = m.floor + "|" + tier + "|" + Math.round(m.lat * 200000) + "|" + Math.round(m.lon * 200000);
+            if (!canonByCell.has(cellKey)) {
+              canonByCell.set(cellKey, m.id);
             } else {
-              const activeDuringHydrate = Array.from(_memFullPacks.values());
-              const seenIds = new Set(metaList.map(m => m.id));
-              activeDuringHydrate.forEach(p => {
-                if (p && p.id && !seenIds.has(p.id)) {
-                  metaList.push(buildPackMetaSummary(p, prevById.get(p.id), 0));
-                  seenIds.add(p.id);
-                }
-              });
-              metaList.sort((a, b) => (b.lastOpenedAt || b._savedAt || 0) - (a.lastOpenedAt || a._savedAt || 0));
-              _packIndex = metaList.slice(0, MAX_STORED_PACKS);
-              persistPackIndex();
-              recentFullCandidates.sort((a, b) => b.ts - a.ts);
-              _memFullPacks.clear();
-              recentFullCandidates.slice(0, MAX_MEM_FULL_PACKS).forEach(x => putMemFullPack(x.pack));
-              // Never evict a pack that was explicitly loaded on demand during boot while IDB was scanning!
-              activeDuringHydrate.forEach(p => { if (p && p.id && !p._isMetaStub) putMemFullPack(p); });
-              if (o.autoCleanDays && o.autoCleanDays > 0) {
-                pruneExpiredStoredPacks(o.autoCleanDays).catch(() => {});
-              }
-              resolve(loadStoredPacks());
+              remapTj.set(m.id, canonByCell.get(cellKey));
             }
-          };
-          req.onerror = () => resolve(loadStoredPacks());
-        } catch (e) { resolve(loadStoredPacks()); }
-      });
-    });
-  }
-
-  function loadStoredPacks() {
-    const idx = loadPackIndexSync();
-    return idx.map(m => ensureLandmarkOverviewFloor(_memFullPacks.get(m.id) || m));
-  }
-
-  async function getStoredPackByIdAsync(packId) {
-    if (!packId) return null;
-    const hit = _memFullPacks.get(packId);
-    if (hit && Array.isArray(hit.spots) && !hit._isMetaStub) {
-      touchPackLastOpened(packId);
-      return ensureLandmarkOverviewFloor(hit);
-    }
-    const fromIdb = await idbGetPackAsync(packId);
-    if (fromIdb && Array.isArray(fromIdb.spots)) {
-      ensureLandmarkOverviewFloor(fromIdb);
-      putMemFullPack(fromIdb);
-      touchPackLastOpened(packId);
-      return fromIdb;
-    }
-    // Fallback if running without IndexedDB (legacy localStorage only)
-    try {
-      if (typeof localStorage !== "undefined") {
-        const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        const leg = Array.isArray(arr) ? arr.find(p => p && p.id === packId && Array.isArray(p.spots)) : null;
-        if (leg) { ensureLandmarkOverviewFloor(leg); putMemFullPack(leg); touchPackLastOpened(packId); return leg; }
-      }
-    } catch (e) {}
-    return null;
-  }
-
-  function touchPackLastOpened(packId) {
-    if (!packId) return;
-    const idx = loadPackIndexSync();
-    const hit = idx.find(m => m && m.id === packId);
-    if (hit) {
-      hit.lastOpenedAt = Date.now();
-      idx.sort((a, b) => (b.lastOpenedAt || b._savedAt || 0) - (a.lastOpenedAt || a._savedAt || 0));
-      persistPackIndex();
-    }
-  }
-
-  function setPackPinnedOffline(packId, pinned) {
-    if (!packId) return false;
-    const idx = loadPackIndexSync();
-    const hit = idx.find(m => m && m.id === packId);
-    if (!hit) return false;
-    hit.pinnedOffline = Boolean(pinned);
-    persistPackIndex();
-    return true;
-  }
-
-  function getStoredPackSummaries() {
-    const idx = loadPackIndexSync();
-    let totalBytes = 0, pinnedCount = 0, unpinnedCount = 0;
-    const packs = idx.map(m => {
-      const b = Number(m.bytes || 0);
-      totalBytes += b;
-      if (m.pinnedOffline) pinnedCount++; else unpinnedCount++;
-      return {
-        id: m.id,
-        name: m.name,
-        sector: m.sector || "other",
-        spotCount: Number(m.spotCount || 0),
-        floorCount: Number(m.floorCount || 1),
-        bytes: b,
-        lastOpenedAt: m.lastOpenedAt || m._savedAt || 0,
-        pinnedOffline: Boolean(m.pinnedOffline),
-        inRam: _memFullPacks.has(m.id)
-      };
-    });
-    return { packs, totalBytes, pinnedCount, unpinnedCount };
-  }
-
-  function trimInMemoryPacks(keepPackId) {
-    let dropped = 0;
-    for (const key of Array.from(_memFullPacks.keys())) {
-      if (keepPackId && key === keepPackId) continue;
-      _memFullPacks.delete(key);
-      dropped++;
-    }
-    return dropped;
-  }
-
-  const LS_FALLBACK_MAX_BYTES = 450000;
-  function persistLocalStorageFallbackIfNoIdb(pack) {
-    if (_idbAvailable || typeof indexedDB !== "undefined" || typeof localStorage === "undefined") return false;
-    try {
-      const json = JSON.stringify([pack]);
-      if (json.length <= LS_FALLBACK_MAX_BYTES) {
-        localStorage.setItem(STORAGE_KEY, json);
-        return true;
-      }
-    } catch (e) {}
-    return false;
-  }
-
-  function saveStoredPack(pack) {
-    if (!pack || !pack.id) return false;
-    try {
-      const idx = loadPackIndexSync();
-      const prevMeta = idx.find(m => m && m.id === pack.id) || null;
-      const now = Date.now();
-      const stamped = Object.assign({}, pack, { _savedAt: now, lastOpenedAt: now });
-      let byteLen = 0;
-      try { byteLen = JSON.stringify(stamped).length; } catch (e) {}
-      const meta = buildPackMetaSummary(stamped, prevMeta, byteLen);
-      const nextIdx = idx.filter(m => m && m.id !== pack.id && (!pack.sourceUrl || m.sourceUrl !== pack.sourceUrl));
-      nextIdx.unshift(meta);
-      // Evict oldest UNPINNED packs first if exceeding MAX_STORED_PACKS
-      while (nextIdx.length > MAX_STORED_PACKS) {
-        let evictAt = -1;
-        for (let i = nextIdx.length - 1; i >= 0; i--) {
-          if (!nextIdx[i].pinnedOffline) { evictAt = i; break; }
-        }
-        if (evictAt < 0) evictAt = nextIdx.length - 1;
-        const dropped = nextIdx.splice(evictAt, 1)[0];
-        if (dropped && dropped.id) {
-          _memFullPacks.delete(dropped.id);
-          idbDeletePackAsync(dropped.id);
-        }
-      }
-      _packIndex = nextIdx;
-      putMemFullPack(stamped);
-      persistPackIndex();
-      idbPutPackAsync(stamped);
-      persistLocalStorageFallbackIfNoIdb(stamped);
-      return true;
-    } catch (e) { return false; }
-  }
-
-  function removeStoredPack(packId) {
-    try {
-      const idx = loadPackIndexSync().filter(m => m && m.id !== packId);
-      _packIndex = idx;
-      _memFullPacks.delete(packId);
-      persistPackIndex();
-      idbDeletePackAsync(packId);
-      try {
-        if (typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY)) {
-          const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-          if (Array.isArray(arr)) {
-            const f = arr.filter(p => p && p.id !== packId);
-            if (f.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(f));
-            else localStorage.removeItem(STORAGE_KEY);
+          }
+          if (remapTj.size) {
+            const seenDedup = new Set();
+            for (let ei = gEdges.length - 1; ei >= 0; ei--) {
+              const e = gEdges[ei];
+              if (!e) continue;
+              const nf = remapTj.get(String(e.from)) || String(e.from);
+              const nt = remapTj.get(String(e.to)) || String(e.to);
+              if (nf === nt) { gEdges.splice(ei, 1); continue; }
+              e.from = nf;
+              e.to = nt;
+              const ek = (nf < nt ? (nf + "|" + nt) : (nt + "|" + nf)) + "|" + String(e.type || "corridor");
+              if (seenDedup.has(ek)) { gEdges.splice(ei, 1); continue; }
+              seenDedup.add(ek);
+            }
+            for (let ni = gNodes.length - 1; ni >= 0; ni--) {
+              if (gNodes[ni] && remapTj.has(String(gNodes[ni].id))) {
+                nodeMetaMap.delete(String(gNodes[ni].id));
+                gNodes.splice(ni, 1);
+              }
+            }
           }
         }
-      } catch (e) {}
-      return true;
-    } catch (e) { return false; }
-  }
 
-  async function clearUnpinnedStoredPacks() {
-    const idx = loadPackIndexSync();
-    const toRemove = idx.filter(m => m && !m.pinnedOffline);
-    for (const m of toRemove) {
-      _memFullPacks.delete(m.id);
-      await idbDeletePackAsync(m.id);
-    }
-    _packIndex = idx.filter(m => m && m.pinnedOffline);
-    persistPackIndex();
-    return toRemove.length;
+        // Pass I2: Explicit Edge Environment Tagging ("indoor" | "outdoor" | "portal")
+        // Replaces fragile downstream OSRM/outdoor guessing by recording each edge's true environment directly on the healed graph.
+        if (gEdges.length && nodeMetaMap.size) {
+          const flShellsU0 = shellsByFl.get("U0") || [];
+          const isSurfExtMeta = (m) => {
+            if (!m || m.floor !== "U0") return false;
+            const k = String(m.kind || "").toLowerCase();
+            if (k === "lift" || k === "elevator" || k === "escalator" || k === "stairs" || k === "corridor" || k === "ramp" || k === "skybridge") return false;
+            const cat = String((m.node && m.node.category) || "").toLowerCase();
+            const lbl = String((m.node && m.node.label) || "");
+            if (k === "transit" || k === "bus" || k === "train" || k === "station" || k === "dropoff" || k === "drop_off" || k === "taxi" ||
+                cat === "transit" || cat === "bus" || cat === "train" || cat === "station" || cat === "dropoff") return true;
+            if ((k === "parking" || k === "car_park" || cat === "parking") && isSurfaceParkingRoom("parking", lbl)) return true;
+            return false;
+          };
+          const isPortalMeta = (m) => Boolean(m && (m.kind === "entrance" || m.kind === "gate" || m.kind === "exit"));
+          const minShellDistU0 = (m) => {
+            if (!flShellsU0.length) return 0;
+            let best = Infinity;
+            for (const sh of flShellsU0) {
+              if (ptInRing(m.lon, m.lat, sh)) return 0;
+              const d = distPtToRingM(m.lon, m.lat, sh);
+              if (d < best) best = d;
+            }
+            return best;
+          };
+          for (const e of gEdges) {
+            if (!e) continue;
+            const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
+            if (!ma || !mb) continue;
+            const et = String(e.type || "corridor").toLowerCase();
+            const ek = String(e.kind || "").toLowerCase();
+            if (e.outdoor === true || e.cutsOutsideShell === true || et === "outdoor" || et === "street" || ek === "outdoor" || e.environment === "outdoor") {
+              e.environment = "outdoor";
+            } else if (ma.floor !== mb.floor || ma.floor !== "U0" || et === "skybridge" || ek === "skybridge" || et === "lift" || et === "escalator" || et === "stairs") {
+              e.environment = "indoor";
+            } else {
+              const dM = distNodesM(ma, mb);
+              const dShA = minShellDistU0(ma), dShB = minShellDistU0(mb);
+              const isMappedCampusFpI2 = ma.kind === "corridor" && mb.kind === "corridor" &&
+                /campus\s+footpath/i.test(String((ma.node && ma.node.label) || "")) &&
+                /campus\s+footpath/i.test(String((mb.node && mb.node.label) || "")) && dM <= 110;
+              if (isMappedCampusFpI2 || (flShellsU0.length > 0 && dShA > 8 && dShB > 8)) {
+                // Mapped outdoor campus/zoo footpaths or endpoints strictly >8 m outside EVERY Ground building shell
+                e.environment = "outdoor";
+              } else if (ma.shellIdx >= 0 && mb.shellIdx >= 0) {
+                if (ma.shellIdx === mb.shellIdx) {
+                  e.environment = "indoor";
+                } else {
+                  const shA = flShellsU0[ma.shellIdx], shB = flShellsU0[mb.shellIdx];
+                  const nearAdj = (!isSurfExtMeta(ma) && !isSurfExtMeta(mb)) && (
+                    dM <= 45 ||
+                    (shB && distPtToRingM(ma.lon, ma.lat, shB) <= 12) ||
+                    (shA && distPtToRingM(mb.lon, mb.lat, shA) <= 12)
+                  );
+                  e.environment = nearAdj ? "indoor" : "outdoor";
+                }
+              } else if ((ma.shellIdx < 0) !== (mb.shellIdx < 0)) {
+                if ((isSurfExtMeta(ma) || isSurfExtMeta(mb)) && dM >= 15) {
+                  e.environment = "outdoor";
+                } else if (isPortalMeta(ma) || isPortalMeta(mb)) {
+                  e.environment = dM <= 15 ? "portal" : "outdoor";
+                } else {
+                  e.environment = dM <= 25 ? "indoor" : "outdoor";
+                }
+              } else {
+                if (isSurfExtMeta(ma) || isSurfExtMeta(mb)) {
+                  e.environment = dM >= 15 ? "outdoor" : "portal";
+                } else if (flShellsU0.length > 0 && dM >= 25) {
+                  e.environment = "outdoor";
+                } else {
+                  e.environment = "indoor";
+                }
+              }
+            }
+          }
+        }
   }
+  // === INDOORSTEP_HEALER_SPLIT_END ===
 
-  async function pruneExpiredStoredPacks(maxAgeDays) {
-    const days = Math.max(1, Number(maxAgeDays) || 30);
-    const cutoff = Date.now() - days * 86400 * 1000;
-    const idx = loadPackIndexSync();
-    const expired = idx.filter(m => m && !m.pinnedOffline && (m.lastOpenedAt || m._savedAt || 0) > 0 && (m.lastOpenedAt || m._savedAt || 0) < cutoff);
-    if (!expired.length) return 0;
-    for (const m of expired) {
-      _memFullPacks.delete(m.id);
-      await idbDeletePackAsync(m.id);
-    }
-    const expSet = new Set(expired.map(m => m.id));
-    _packIndex = idx.filter(m => m && !expSet.has(m.id));
-    persistPackIndex();
-    return expired.length;
-  }
-
-  async function clearAllStoredPacks() {
-    _memFullPacks.clear();
-    _packIndex = [];
-    try {
-      if (typeof localStorage !== "undefined") {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(INDEX_KEY);
-      }
-    } catch (e) {}
-    try {
-      if (_idbPromise) {
-        const db = await _idbPromise.catch(() => null);
-        if (db && typeof db.close === "function") db.close();
-        _idbPromise = null;
-      }
-      if (typeof indexedDB !== "undefined") {
-        await new Promise(resolve => {
-          const timer = setTimeout(resolve, 1200);
-          try {
-            const req = indexedDB.deleteDatabase(IDB_NAME);
-            req.onsuccess = req.onerror = req.onblocked = () => { clearTimeout(timer); resolve(); };
-          } catch (e) { clearTimeout(timer); resolve(); }
-        });
-      }
-    } catch (e) {}
-    return true;
-  }
-
-  function findStoredPackBySourceUrl(sourceUrl) {
-    if (!sourceUrl) return null;
-    return loadStoredPacks().find(p => p.sourceUrl === sourceUrl) || null;
-  }
-
-  function getMergedStoredPacksData() {
-    const packs = loadStoredPacks();
-    const spots = [];
-    const graphs = [];
-    const indoorFloors = [];
-    const seen = new Set();
-    for (const p of packs) {
-      for (const s of (p.spots || [])) {
-        const key = (s.canonicalCode || s.code) + "|" + (s.accessTier || "public");
-        if (seen.has(key)) continue;
-        seen.add(key);
-        spots.push(s);
-      }
-      for (const g of (p.venueGraphs || [])) graphs.push(g);
-      for (const fl of (p.indoorFloors || [])) {
-        indoorFloors.push(Object.assign({}, fl, { packId: p.id, packName: p.name }));
-      }
-    }
-    return { packs, spots, venueGraphs: graphs, indoorFloors };
-  }
-
+  // === INDOORSTEP_DEMOS_SPLIT_START ===
   // Built-in 4-Floor 2-Wing Skybridge Hospital Campus (St Mary's Hospital, Paddington — London GBLON)
   // Demonstrates MazeMap-grade multi-building wings, glass skybridges over streets, utility POIs (AED, Accessible Toilets,
   // Lifts, Cafes), Step-Free A* routing with Backup Lift B, & strict Public/Courier/Staff tier stripping!
@@ -5314,6 +6372,8 @@
     }, CP);
   }
 
+  // === INDOORSTEP_DEMOS_SPLIT_END ===
+
   // Unified Built-in 3D Venue Catalog (for Locations list, Case Studies & Map Viewport Proximity Auto-Discovery!)
   const BUILTIN_VENUES = [
     {
@@ -5371,7 +6431,7 @@
     }
   ];
 
-  return {
+  const api = {
     SCHEMA_PACK,
     SCHEMA_ENC,
     MAX_PACK_BYTES,
@@ -5392,6 +6452,17 @@
     buildUniversityCampusDemoPack,
     buildMallIndoorDemoPack,
     buildAirportIndoorDemoPack,
+    registerDemoBuilders(map) {
+      if (map && typeof map === "object") Object.assign(api, map);
+      return api;
+    },
+    hasGraphHealer() {
+      return typeof healVenueGraphGeometry === "function";
+    },
+    registerGraphHealer(fn) {
+      if (typeof fn === "function") healVenueGraphGeometry = fn;
+      return api;
+    },
     sanitizeImportedPack,
     encryptPack,
     decryptPack,
@@ -5416,4 +6487,5 @@
     findStoredPackBySourceUrl,
     getMergedStoredPacksData
   };
+  return api;
 });

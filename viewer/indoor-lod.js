@@ -296,6 +296,15 @@
       if (!nestedInLarger) shellFeats.push(s.feat);
     }
 
+    // Tag whether each POI point lies inside a building shell so Floor Focus can hide stray outside-shell dots
+    for (let i = 0; i < poiPointFeats.length; i++) {
+      const pf = poiPointFeats[i];
+      const coords = pf && pf.geometry && pf.geometry.coordinates;
+      const inShell = (!rawShells.length || (Array.isArray(coords) && coords.length >= 2 &&
+        rawShells.some(s => ptInRing2D(coords[0], coords[1], s.ring))));
+      pf.properties.inShell = inShell ? 1 : 0;
+    }
+
     return {
       shellFC: { type: "FeatureCollection", features: shellFeats },
       corrFC: { type: "FeatureCollection", features: corrFeats },
@@ -478,8 +487,9 @@
    * Builds a lightweight venue manifest (metadata + floor index + default floor geometry only)
    * for lazy per-floor streaming on large multi-floor packs.
    */
-  function buildPackManifest(pack, initialFloor) {
+  function buildPackManifest(pack, initialFloor, opts) {
     if (!pack || typeof pack !== "object") return null;
+    const o = opts || {};
     const floors = Array.isArray(pack.indoorFloors) ? pack.indoorFloors : [];
     const reqFl = String(initialFloor || "U0").toUpperCase();
     const initialFloorObj = floors.find(f => String(f.floor || "").toUpperCase() === reqFl)
@@ -509,11 +519,28 @@
       };
     });
 
-    return Object.assign({}, pack, {
+    const hasGraph = Array.isArray(pack.venueGraphs) && pack.venueGraphs.length > 0;
+    const deferGraph = Boolean(o.deferGraph && hasGraph);
+    const out = Object.assign({}, pack, {
       lazyFloors: floors.length > 1,
       loadedFloors: initialCode ? [initialCode] : [],
       indoorFloors: stubFloors
     });
+    if (deferGraph) {
+      out.lazyGraph = true;
+      out.venueGraphs = [];
+    }
+    return out;
+  }
+
+  function extractGraphSlice(pack) {
+    if (!pack || typeof pack !== "object") return null;
+    return {
+      ok: true,
+      packId: pack.id,
+      venueGraphs: Array.isArray(pack.venueGraphs) ? pack.venueGraphs : [],
+      graphHealRev: Number(pack.graphHealRev || 0)
+    };
   }
 
   function extractFloorSlice(pack, floorCode) {
@@ -544,6 +571,7 @@
     selectVisibleIndoorLabels,
     paginateSpotItems,
     buildPackManifest,
-    extractFloorSlice
+    extractFloorSlice,
+    extractGraphSlice
   };
 });

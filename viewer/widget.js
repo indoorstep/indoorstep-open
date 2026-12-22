@@ -78,7 +78,7 @@
     ".cpw-label{font-size:13px;font-weight:700;color:var(--cpw-ink);display:flex;align-items:center;gap:6px;}",
     ".cpw-badge{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:4px;background:var(--cpw-soft);color:var(--cpw-muted);border:1px solid var(--cpw-line);}",
     ".cpw-row{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;}",
-    ".cpw-input{flex:1;min-width:0;width:100%;padding:9px 11px;border:1.5px solid var(--cpw-line);border-radius:6px;background:var(--cpw-input-bg);color:var(--cpw-ink);font-family:'Source Code Pro',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:slashed-zero tabular-nums;font-size:14px;font-weight:700;letter-spacing:.02em;outline:none;transition:border-color .15s;}",
+    ".cpw-input{flex:1 1 210px;min-width:min(100%,210px);padding:9px 11px;border:1.5px solid var(--cpw-line);border-radius:6px;background:var(--cpw-input-bg);color:var(--cpw-ink);font-family:'Source Code Pro',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:slashed-zero tabular-nums;font-size:14px;font-weight:700;letter-spacing:.02em;outline:none;transition:border-color .15s;}",
     ".cpw-input::placeholder{font-family:'Lato',sans-serif;font-weight:400;color:var(--cpw-muted);letter-spacing:0;}",
     ".cpw-input:focus{border-color:var(--cpw-blue);}",
     ".cpw-input.is-ok{border-color:var(--cpw-ok);}",
@@ -145,6 +145,10 @@
       this._pickZoom = 18; // ~1.2m/px grid canvas
       this._drag = null;
       this._hiddenInputs = {};
+      this._viaCode = ""; // the first stop that the parking field stands for
+      this._pendingFloor = false; // chosen before a code was entered
+      this._pendingVia = false;
+      this._formRoot = null;
       this._themeObs = null;
       this._mq = null;
       this._mqHandler = null;
@@ -155,6 +159,7 @@
       this._syncTheme();
       this._watchTheme();
       this._ensureHiddenInputs();
+      this._guardForm();
       var initVal = this.getAttribute("value") || "";
       var self = this;
       ensureEngine().then(function (cp) {
@@ -168,7 +173,28 @@
       });
     }
 
+    // The visible field is inside a shadow root, where the browser does not check it before a form is sent
+    _guardForm() {
+      var self = this;
+      this._onSubmit = function (ev) {
+        var form = ev.target;
+        if (!self.hasAttribute("required") || !form || !form.contains || !form.contains(self)) return;
+        if (form.noValidate || (ev.submitter && ev.submitter.formNoValidate)) return;
+        if (!self._cp && self._elInput.value.trim()) return; // the code cannot be checked without the engine
+        if (self.checkValidity()) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        self.reportValidity();
+      };
+      this._formRoot = this.getRootNode();
+      this._formRoot.addEventListener("submit", this._onSubmit, true);
+    }
+
     disconnectedCallback() {
+      if (this._formRoot) {
+        this._formRoot.removeEventListener("submit", this._onSubmit, true);
+        this._formRoot = null;
+      }
       if (this._themeObs) {
         this._themeObs.disconnect();
         this._themeObs = null;
@@ -231,6 +257,7 @@
       if (this._elInput) {
         this._elInput.value = str;
         this._validate();
+        this._applyPending();
       } else {
         this.setAttribute("value", str);
       }
@@ -394,11 +421,12 @@
 
       var self = this;
       this._elInput.addEventListener("input", function () { self._validate(); });
+      this._elInput.addEventListener("change", function () { self._applyPending(); });
       if (this._elFloor) {
-        this._elFloor.addEventListener("change", function () { self._applyFloorOrVia(); });
+        this._elFloor.addEventListener("change", function () { self._pendingFloor = true; self._applyFloorOrVia(); });
       }
       if (this._elVia) {
-        this._elVia.addEventListener("input", function () { self._applyFloorOrVia(); });
+        this._elVia.addEventListener("input", function () { self._pendingVia = true; self._applyFloorOrVia(); });
       }
       sr.getElementById("cpw-gps").addEventListener("click", function () { self._locateGPS(false); });
       sr.getElementById("cpw-map").addEventListener("click", function () { self._openModal(); });
@@ -451,40 +479,78 @@
       }
     }
 
+    _applyPending() {
+      if ((this._pendingFloor || this._pendingVia) && this._detail && this._detail.valid) this._applyFloorOrVia();
+    }
+
+    // Splits the entered text into the final code and the stops before it
+    _parts(raw) {
+      var CP = this._cp;
+      if (typeof CP.isRouteInput === "function" && CP.isRouteInput(raw)) {
+        var pr = CP.parseRoute(raw);
+        if (!pr || !pr.ok) return null;
+        var pre = (pr.waypoints && pr.waypoints.length) ? pr.waypoints : (pr.stops || []).slice(0, -1);
+        return { dest: CP.decode(pr.to.code), before: pre.map(function (s) { return s.code; }) };
+      }
+      return CP.validate(raw).valid ? { dest: CP.decode(raw), before: [] } : null;
+    }
+
+    // Rebuilds the code from the final code, the chosen floor and the parking or gate pin
     _applyFloorOrVia() {
       var CP = this._cp;
       if (!CP) return;
       var raw = this._elInput.value.trim();
       if (!raw) return;
-      var lead = raw.split(/(?:\s+via\s+|\/VIA\/)/i)[0].trim();
-      var v = CP.validate(lead);
-      if (!v.valid) {
+      var parts = this._parts(raw);
+      if (!parts) {
         this._validate();
         return;
       }
-      var fl = this._elFloor ? this._elFloor.value : "";
-      var dec = CP.decode(lead);
+      var dec = parts.dest;
+      var fl = this._elFloor ? this._elFloor.value : (dec.floor || "");
       var core = dec.coreCode || (CP.splitVerticalTail ? CP.splitVerticalTail(dec.code).main : dec.code);
       var suf = CP.formatVerticalSuffix ? CP.formatVerticalSuffix(fl, dec.spot, "", false) : ((fl ? ("-" + fl) : "") + (dec.spot ? (":" + dec.spot) : ""));
       var out = core + suf;
-      var viaVal = this._elVia ? this._elVia.value.trim() : "";
-      if (viaVal) {
-        var vv = CP.validate(viaVal, dec.anchor.id);
-        if (vv.valid) {
-          var vd = CP.decode(viaVal, dec.anchor.id);
-          if (typeof CP.buildRouteUrl === "function") {
-            out = CP.buildRouteUrl([vd.code, out]).routeCode;
-          } else {
-            var doorSeg = vd.anchor.id === dec.anchor.id ? out.slice(6) : out;
-            out = vd.code + " -> " + doorSeg;
-          }
+      var before = parts.before;
+      var viaBad = "";
+      if (this._elVia) {
+        if (this._viaCode && before[0] === this._viaCode) before = before.slice(1);
+        this._viaCode = "";
+        var viaVal = this._elVia.value.trim();
+        if (viaVal && CP.validate(viaVal, dec.anchor.id).valid) {
+          this._viaCode = CP.decode(viaVal, dec.anchor.id).code;
+          before = [this._viaCode].concat(before);
+        } else {
+          viaBad = viaVal;
         }
       }
+      if (before.length) {
+        out = typeof CP.buildRouteUrl === "function"
+          ? CP.buildRouteUrl(before.concat(out)).routeCode
+          : before.concat(out).join(" -> ");
+      }
+      this._pendingFloor = this._pendingVia = false;
       this._elInput.value = out;
-      this._validate();
+      this._validate(true, viaBad);
     }
 
-    _validate() {
+    // Shows the floor and first stop of the entered code in the two extra fields, unless the person is setting them now
+    _showParts(floor, firstStop, fromFields) {
+      if (this._elFloor && !this._pendingFloor) {
+        if (floor && !this._elFloor.querySelector('option[value="' + floor + '"]')) {
+          var opt = document.createElement("option");
+          opt.value = opt.textContent = floor;
+          this._elFloor.appendChild(opt);
+        }
+        this._elFloor.value = floor || "";
+      }
+      if (this._elVia && !this._pendingVia && !fromFields) {
+        this._elVia.value = firstStop || "";
+        this._viaCode = firstStop || "";
+      }
+    }
+
+    _validate(fromFields, viaBad) {
       var CP = this._cp;
       var raw = this._elInput.value.trim();
       if (!raw) {
@@ -518,9 +584,7 @@
           this._elInput.classList.remove("is-err");
           this._pickLat = dest.lat;
           this._pickLon = dest.lon;
-          if (this._elVia && firstStep && !this._elVia.value.trim()) {
-            this._elVia.value = firstStep.code;
-          }
+          this._showParts(dest.floor, firstStep ? firstStep.code : "", fromFields);
           this._detail = {
             valid: true,
             code: pr.routeCode,
@@ -547,6 +611,15 @@
       }
 
       var v = CP.validate(raw);
+      if (v.valid && viaBad) {
+        // Without this, the order would be sent without the parking or gate pin that the person is entering
+        this._elInput.classList.remove("is-ok");
+        this._detail = { valid: false, code: "", raw: raw, reason: "The parking or gate pin is not a valid IndoorStep Code." };
+        this._showStatus("err", this._detail.reason, "Correct it or clear the field.");
+        this._syncHiddenInputs();
+        this._emitChange();
+        return;
+      }
       if (v.valid) {
         var dec = CP.decode(raw);
         var gMaps = "https://www.google.com/maps/search/?api=1&query=" + dec.lat.toFixed(6) + "," + dec.lon.toFixed(6);
@@ -555,9 +628,7 @@
         this._elInput.classList.remove("is-err");
         this._pickLat = dec.lat;
         this._pickLon = dec.lon;
-        if (this._elFloor && dec.floor && this._elFloor.querySelector('option[value="' + dec.floor + '"]')) {
-          this._elFloor.value = dec.floor;
-        }
+        this._showParts(dec.floor, "", fromFields);
         this._detail = {
           valid: true,
           code: dec.code,
@@ -633,12 +704,13 @@
         composed: true,
         detail: detail
       }));
-      // Backward-compatible legacy event alias
-      this.dispatchEvent(new CustomEvent("indoorstep-change", {
-        bubbles: true,
-        composed: true,
-        detail: detail
-      }));
+    }
+
+    // A new final position keeps the parking or gate pin that is already in its field
+    _setPin(code) {
+      this._elInput.value = code;
+      if (this._elVia && this._elVia.value.trim()) this._applyFloorOrVia();
+      else this._validate();
     }
 
     _locateGPS(inModal) {
@@ -656,8 +728,7 @@
         } else if (self._cp) {
           var fl = self._elFloor ? self._elFloor.value : "";
           var enc = self._cp.encode(self._pickLat, self._pickLon, fl ? { floor: fl } : {});
-          self._elInput.value = enc.code;
-          self._validate();
+          self._setPin(enc.code);
         }
       }, function (err) {
         self._showStatus("warn", "Could not read GPS", escHtml(err && err.message ? err.message : "Permission denied. Use Pick Pin instead."));
@@ -824,14 +895,7 @@
       if (!this._cp) return;
       var fl = this._elFloor ? this._elFloor.value : "";
       var enc = this._cp.encode(this._pickLat, this._pickLon, fl ? { floor: fl } : {});
-      var out = enc.code;
-      var viaVal = this._elVia ? this._elVia.value.trim() : "";
-      if (viaVal && this._cp.validate(viaVal, enc.anchor.id).valid) {
-        var vd = this._cp.decode(viaVal, enc.anchor.id);
-        out += " via " + (vd.anchor.id === enc.anchor.id ? vd.code.slice(6) : vd.code);
-      }
-      this._elInput.value = out;
-      this._validate();
+      this._setPin(enc.code);
       this._closeModal();
     }
   }

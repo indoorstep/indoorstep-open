@@ -44,12 +44,14 @@ function extractCoordsFromTextOrUrl(raw) {
   // geo:lat,lon URI
   const geo = s.match(/geo:(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/i);
   if (geo) return { lat: parseFloat(geo[1]), lon: parseFloat(geo[2]) };
-  // Raw decimal coordinate pair anywhere in selected text
-  const pair = s.match(/(-?\d{1,2}\.\d{3,})\s*[,\s]\s*(-?\d{1,3}\.\d{3,})/);
-  if (pair) {
-    const la = parseFloat(pair[1]), lo = parseFloat(pair[2]);
-    if (la >= -90 && la <= 90 && lo >= -180 && lo <= 180) return { lat: la, lon: lo };
-  }
+  const inRange = (la, lo) => (Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat: la, lon: lo } : null);
+  // Coordinates with compass letters, such as 51.5007 N, 0.1246 W
+  const nsew = s.match(/(?<![\d.])(\d{1,2}(?:\.\d+)?)\s*°?\s*([NS])[,;\s]*(\d{1,3}(?:\.\d+)?)\s*°?\s*([EW])(?![A-Z])/i);
+  if (nsew) return inRange(parseFloat(nsew[1]) * (/s/i.test(nsew[2]) ? -1 : 1), parseFloat(nsew[3]) * (/w/i.test(nsew[4]) ? -1 : 1));
+  // Decimal coordinate pair inside other text. Whole numbers only, and at least four decimal places in one of them:
+  // prices and measurements usually have fewer.
+  const pair = s.match(/(?<![\d.,])(-?\d{1,2}\.\d{3,})(?:\s*,\s*|\s+)(-?\d{1,3}\.\d{3,})(?![\d.])/);
+  if (pair && /\.\d{4,}/.test(pair[1] + " " + pair[2])) return inRange(parseFloat(pair[1]), parseFloat(pair[2]));
   return null;
 }
 

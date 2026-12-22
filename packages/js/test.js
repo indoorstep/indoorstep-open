@@ -786,7 +786,79 @@ const sfFailover = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraph
 assert(sfFailover.ok && sfFailover.viaConnectors.some(v => v.includes("East Wing Lift")), "Lift outage failover should reroute via East Wing Lift");
 const tpMega = CP.computeOptimalAreaRoute(oxParkW, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true });
 assert(tpMega.ok && tpMega.tier === 1 && tpMega.twoPhase && tpMega.outdoorMeters > 800, "Two-Phase Mega-Campus outdoor->indoor graph routing failed");
-console.log("✓ Hub Directory (?hub=), Fixed Plaque (?p=1), Accessible (?a=1), 3-State Accessibility, Outage Failover & Two-Phase Mega-Campus tests passed!");
+
+// 10b. Routing Edge-Case Regressions: Mixed Lift+Stairs step-free probing, Generic-Label distinct backup shafts, Lockdown dedup, skipTier2Connectors
+{
+  const encR = (lat, lon, fl, sp) => CP.encode(lat, lon, { floor: fl || "U0", spot: sp || "" }).code;
+  // (a) Mixed Lift+Stairs primary must still surface 100% step-free lift option & never mislabel itself bare "Via Lift"
+  const bLat = 51.5000, bLon = -0.1000;
+  const gMix = {
+    id: "t_mix", name: "Mixed Tower", status: "official",
+    nodes: [
+      { id: "s", label: "Lobby", kind: "lobby", floor: "U0", code: encR(bLat, bLon, "U0", "LOBBY") },
+      { id: "la0", label: "Atrium Lift", kind: "lift", floor: "U0", code: encR(bLat, bLon + 0.00014, "U0", "LA"), accessibility: verLiftAcc },
+      { id: "la1", label: "Atrium Lift", kind: "lift", floor: "U1", code: encR(bLat, bLon + 0.00014, "U1", "LA"), accessibility: verLiftAcc },
+      { id: "sb1", label: "Mezz Stairs", kind: "stairs", floor: "U1", code: encR(bLat + 0.00004, bLon + 0.00018, "U1", "SB"), accessibility: { kind: "stairs", stepFree: false } },
+      { id: "sb2", label: "Mezz Stairs", kind: "stairs", floor: "U2", code: encR(bLat + 0.00004, bLon + 0.00018, "U2", "SB"), accessibility: { kind: "stairs", stepFree: false } },
+      { id: "lb0", label: "Tower Lift", kind: "lift", floor: "U0", code: encR(bLat + 0.00060, bLon, "U0", "LB"), accessibility: verLiftAcc },
+      { id: "lb2", label: "Tower Lift", kind: "lift", floor: "U2", code: encR(bLat + 0.00060, bLon, "U2", "LB"), accessibility: verLiftAcc },
+      { id: "t", label: "Sky Lounge", kind: "room", floor: "U2", code: encR(bLat + 0.00010, bLon + 0.00022, "U2", "SKY") }
+    ],
+    edges: [
+      { from: "s", to: "la0", type: "corridor", meters: 10 },
+      { from: "la0", to: "la1", type: "lift", label: "Atrium Lift", meters: 4, accessibility: verLiftAcc },
+      { from: "la1", to: "sb1", type: "corridor", meters: 5 },
+      { from: "sb1", to: "sb2", type: "stairs", label: "Mezz Stairs", meters: 6, accessibility: { kind: "stairs", stepFree: false } },
+      { from: "sb2", to: "t", type: "corridor", meters: 8 },
+      { from: "s", to: "lb0", type: "corridor", meters: 65 },
+      { from: "lb0", to: "lb2", type: "lift", label: "Tower Lift", meters: 8, accessibility: verLiftAcc },
+      { from: "lb2", to: "t", type: "corridor", meters: 58 }
+    ]
+  };
+  const rMix = CP.computeOptimalAreaRoute(gMix.nodes[0].code, gMix.nodes[7].code, [], { venueGraph: gMix, stepFree: false });
+  assert(rMix.ok && Array.isArray(rMix.routeOptions) && rMix.routeOptions.length >= 2, "Mixed Lift+Stairs must return >= 2 route options");
+  assert.strictEqual(rMix.routeOptions[0].modeKind, "lift_stairs", "Mixed Lift+Stairs primary must have modeKind='lift_stairs'");
+  assert.strictEqual(rMix.routeOptions[0].title, "Lift + Stairs", "Mixed Lift+Stairs primary must be titled 'Lift + Stairs'");
+  assert(rMix.routeOptions.some(o => o.isStepFree === true && o.modeKind === "lift"), "Mixed Lift+Stairs must still offer a 100% step-free lift alternative");
+
+  // (b) Two physically distinct lifts both generically labeled "Passenger Lift" must NOT be deduplicated away
+  const gDup = {
+    id: "t_dup", name: "Dual Generic Lifts", status: "official",
+    nodes: [
+      { id: "s", label: "Entrance", kind: "entrance", floor: "U0", code: encR(bLat + 0.01, bLon, "U0", "ENT") },
+      { id: "l1g", label: "Passenger Lift", kind: "lift", floor: "U0", code: encR(bLat + 0.01, bLon + 0.00020, "U0", "L1"), accessibility: verLiftAcc },
+      { id: "l1u", label: "Passenger Lift", kind: "lift", floor: "U1", code: encR(bLat + 0.01, bLon + 0.00020, "U1", "L1"), accessibility: verLiftAcc },
+      { id: "l2g", label: "Passenger Lift", kind: "lift", floor: "U0", code: encR(bLat + 0.01035, bLon, "U0", "L2"), accessibility: verLiftAcc },
+      { id: "l2u", label: "Passenger Lift", kind: "lift", floor: "U1", code: encR(bLat + 0.01035, bLon, "U1", "L2"), accessibility: verLiftAcc },
+      { id: "t", label: "Clinic", kind: "room", floor: "U1", code: encR(bLat + 0.01020, bLon + 0.00020, "U1", "CLN") }
+    ],
+    edges: [
+      { from: "s", to: "l1g", type: "corridor", meters: 15 },
+      { from: "l1g", to: "l1u", type: "lift", label: "Passenger Lift", meters: 4, accessibility: verLiftAcc },
+      { from: "l1u", to: "t", type: "corridor", meters: 22 },
+      { from: "s", to: "l2g", type: "corridor", meters: 38 },
+      { from: "l2g", to: "l2u", type: "lift", label: "Passenger Lift", meters: 4, accessibility: verLiftAcc },
+      { from: "l2u", to: "t", type: "corridor", meters: 18 }
+    ]
+  };
+  const rDup = CP.computeOptimalAreaRoute(gDup.nodes[0].code, gDup.nodes[5].code, [], { venueGraph: gDup, stepFree: true });
+  assert(rDup.ok && rDup.routeOptions && rDup.routeOptions.length === 2, "Distinct generic-label backup lift must not be deduplicated");
+  assert(rDup.routeOptions[0].subtitle !== rDup.routeOptions[1].subtitle, "Duplicate generic subtitles should be disambiguated");
+
+  // (c) Security lockdown warning must appear once (no duplicate sentence)
+  const rLock = CP.computeOptimalAreaRoute(gDup.nodes[5].code, encR(bLat + 0.008, bLon, "U0", "ST"), [], { venueGraph: gDup, emergencyMode: "lockdown", outsideStart: false, outsideEnd: true });
+  assert.strictEqual((String(rLock.warning || "").match(/lockdown/gi) || []).length, 1, "Lockdown warning must not duplicate itself");
+
+  // (d) skipTier2Connectors prevents speculative vertical shafts on landmark-only personal_arrival packs
+  const persSpots = [
+    { code: encR(bLat + 0.02, bLon, "U0", "DOOR"), label: "Entry Door", category: "entrance", status: "official" },
+    { code: encR(bLat + 0.02005, bLon + 0.00005, "U0", "STAIR"), label: "Garden Stairs", category: "stairs", status: "official" },
+    { code: encR(bLat + 0.02010, bLon + 0.00010, "U1", "FLAT4"), label: "Flat 4", category: "other", status: "official" }
+  ];
+  const rPers = CP.computeOptimalAreaRoute(persSpots[0].code, persSpots[2].code, persSpots, { skipTier2Connectors: true });
+  assert(rPers.ok && rPers.tier === 3 && rPers.stops.length === 2, "skipTier2Connectors must return clean direct Tier-3 path without fabricating vertical connectors");
+}
+console.log("✓ Hub Directory (?hub=), Fixed Plaque (?p=1), Accessible (?a=1), 3-State Accessibility, Outage Failover, Multi-Route Edge Cases & Two-Phase Mega-Campus tests passed!");
 
 // 11. Write official cross-language conformance test-vectors.json (v2.3.0 / Spec 1.0.0)
 const vectorDoc = {

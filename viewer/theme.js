@@ -73,18 +73,44 @@
     return l.split("-")[0] || "en";
   }
 
+  function syncSiteLangPickers(code){
+    const norm = normalizeSiteLang(code) || getSiteLang();
+    const meta = SITE_LANGS.find(l => l.code === norm) || SITE_LANGS[0];
+    document.querySelectorAll("select[data-site-lang-picker], select[data-lang-picker]").forEach(sel => {
+      sel.value = norm;
+      sel.setAttribute("data-selected-lang", norm);
+      if (meta && meta.label) sel.title = "Language: " + meta.label;
+      Array.prototype.forEach.call(sel.options || [], o => {
+        const isSel = (o.value === norm);
+        o.selected = isSel;
+        o.defaultSelected = isSel;
+      });
+    });
+    return norm;
+  }
+
+  function syncUrlLangQuery(norm){
+    try {
+      if (typeof window === "undefined" || !window.location || !window.history || typeof window.history.replaceState !== "function") return;
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("lang") && u.searchParams.get("lang") !== norm) {
+        u.searchParams.set("lang", norm);
+        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  }
+
   function setSiteLang(code){
     const norm = normalizeSiteLang(code) || "en";
     try { localStorage.setItem(LANG_KEY, norm); } catch (e) {}
+    syncUrlLangQuery(norm);
     if (global.IndoorStepI18n && typeof global.IndoorStepI18n.setLang === "function") {
       global.IndoorStepI18n.setLang(norm, true);
     } else if (document.documentElement) {
       document.documentElement.lang = norm === "en-US" ? "en-US" : (norm === "en" ? "en" : norm);
       document.documentElement.dataset.cpLang = norm;
     }
-    document.querySelectorAll("select[data-site-lang-picker]").forEach(sel => {
-      if (sel.value !== norm) sel.value = norm;
-    });
+    syncSiteLangPickers(norm);
     try {
       window.dispatchEvent(new CustomEvent("indoorstep-lang-change", { detail: { lang: norm, apiLang: getApiLang() } }));
     } catch (e) {}
@@ -102,16 +128,21 @@
     sel.className = "lang-sel";
     sel.setAttribute("data-site-lang-picker", "1");
     sel.setAttribute("aria-label", "Language");
-    sel.title = "Language (English by default)";
     const cur = getSiteLang();
+    const curMeta = SITE_LANGS.find(l => l.code === cur) || SITE_LANGS[0];
+    sel.title = "Language: " + (curMeta ? curMeta.label : "EN · English");
     SITE_LANGS.forEach(l => {
       const opt = document.createElement("option");
       opt.value = l.code;
       opt.textContent = l.short;
       opt.title = l.label;
-      if (l.code === cur) opt.selected = true;
+      const isCur = (l.code === cur);
+      opt.selected = isCur;
+      opt.defaultSelected = isCur;
       sel.appendChild(opt);
     });
+    sel.value = cur;
+    sel.setAttribute("data-selected-lang", cur);
     sel.addEventListener("change", () => setSiteLang(sel.value));
     wrap.appendChild(sel);
     if (navIn) {
@@ -123,6 +154,7 @@
     } else if (document.body) {
       document.body.appendChild(wrap);
     }
+    syncSiteLangPickers(cur);
   }
 
   function mountQuickToolButtons(){
@@ -249,12 +281,15 @@
 
   window.addEventListener("storage", ev => {
     if (ev.key === KEY) applyTheme(getPref());
-    if (ev.key === LANG_KEY) {
-      const cur = getSiteLang();
-      document.querySelectorAll("select[data-site-lang-picker]").forEach(sel => {
-        if (sel.value !== cur) sel.value = cur;
-      });
-    }
+    if (ev.key === LANG_KEY) syncSiteLangPickers(normalizeSiteLang(ev.newValue) || getSiteLang());
+  });
+  window.addEventListener("pageshow", () => {
+    applyTheme(getPref());
+    syncSiteLangPickers(getSiteLang());
+  });
+  window.addEventListener("indoorstep-lang-change", ev => {
+    const next = ev && ev.detail && ev.detail.lang;
+    if (next) syncSiteLangPickers(next);
   });
 
   if (document.readyState === "loading") {

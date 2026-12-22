@@ -50,25 +50,27 @@
       if (localCfg.enabled) return localCfg;
       if (typeof location !== "undefined" && (location.protocol === "http:" || location.protocol === "https:")) {
         try {
-          const resp = await fetch("/v1/config", { headers: { Accept: "application/json" } });
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && data.ok) {
-              const curCfg = Object.assign({}, root.INDOORSTEP_CONFIG || {});
-              const nextCfg = Object.assign({}, curCfg, {
-                pmtilesStyleUrl: curCfg.pmtilesStyleUrl || data.pmtilesStyleUrl || "",
-                overtureBuildingsUrl: curCfg.overtureBuildingsUrl || data.overtureBuildingsUrl || "",
-                overtureBuildingsSourceLayer: curCfg.overtureBuildingsSourceLayer || data.overtureBuildingsSourceLayer || "building",
-                ukOsBuildingsUrl: curCfg.ukOsBuildingsUrl || data.ukOsBuildingsUrl || "",
-                ukOsBuildingsSourceLayer: curCfg.ukOsBuildingsSourceLayer || data.ukOsBuildingsSourceLayer || "building",
-                satelliteTileUrl: curCfg.satelliteTileUrl || data.satelliteTileUrl || "",
-                satelliteAttribution: curCfg.satelliteAttribution || data.satelliteAttribution || "",
-                googleMapsApiKey: data.googleMapsApiKey || "",
-                googleMapsMapId: data.googleMapsMapId || "DEMO_MAP_ID",
-                googleMapsDefault: Boolean(data.googleMapsDefault)
-              });
-              root.INDOORSTEP_CONFIG = nextCfg;
-            }
+          if (!root.__ISTEP_CONFIG_PROMISE__) {
+            root.__ISTEP_CONFIG_PROMISE__ = fetch("/v1/config", { cache: "no-cache", headers: { Accept: "application/json" } })
+              .then(function (r) { return r && r.ok ? r.json().catch(function () { return null; }) : null; })
+              .catch(function () { return null; });
+          }
+          const data = await root.__ISTEP_CONFIG_PROMISE__;
+          if (data && data.ok) {
+            const curCfg = Object.assign({}, root.INDOORSTEP_CONFIG || {});
+            const nextCfg = Object.assign({}, curCfg, {
+              pmtilesStyleUrl: curCfg.pmtilesStyleUrl || data.pmtilesStyleUrl || "",
+              overtureBuildingsUrl: curCfg.overtureBuildingsUrl || data.overtureBuildingsUrl || "",
+              overtureBuildingsSourceLayer: curCfg.overtureBuildingsSourceLayer || data.overtureBuildingsSourceLayer || "building",
+              ukOsBuildingsUrl: curCfg.ukOsBuildingsUrl || data.ukOsBuildingsUrl || "",
+              ukOsBuildingsSourceLayer: curCfg.ukOsBuildingsSourceLayer || data.ukOsBuildingsSourceLayer || "building",
+              satelliteTileUrl: curCfg.satelliteTileUrl || data.satelliteTileUrl || "",
+              satelliteAttribution: curCfg.satelliteAttribution || data.satelliteAttribution || "",
+              googleMapsApiKey: data.googleMapsApiKey || "",
+              googleMapsMapId: data.googleMapsMapId || "DEMO_MAP_ID",
+              googleMapsDefault: Boolean(data.googleMapsDefault)
+            });
+            root.INDOORSTEP_CONFIG = nextCfg;
           }
         } catch (e) {}
       }

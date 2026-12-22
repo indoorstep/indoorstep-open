@@ -31,6 +31,7 @@
   const LANG_META = {};
   LANGUAGES.forEach(function (l) { LANG_META[l.code] = l; });
 
+  // === INDOORSTEP_I18N_STRINGS_START ===
   const STRINGS = {
     en: {
       // Dock & Search
@@ -1432,13 +1433,15 @@
   // Extended Modern App UI, Pin Card, Floor Bar, Settings & Airport/RTL Strings across all 12 languages
   const EXTRA_STRINGS = {
     en: {
-      btn_locations: "Locations", btn_saved: "Saved", btn_directions: "Directions",
+      btn_locations: "Venues", btn_saved: "Saved", btn_directions: "Directions",
       btn_park: "Park", btn_car: "Car", btn_map_builder: "Map Builder", btn_map_builder_ai: "Map Builder (AI)",
-      btn_directory: "Directory", btn_fastest: "Fastest", btn_lifts_only: "Lifts only", btn_search_tab: "Search",
+      btn_directory: "Places", btn_fastest: "Fastest", btn_lifts_only: "Lifts only", btn_search_tab: "Search",
       btn_resume: "Resume", btn_snap_sign: "Snap Sign", btn_search_outside: "Search outside", btn_scope_here: "Scope here",
       lbl_inside: "Inside", ph_search_inside: "Search inside…",
       cat_dining: "Dining", cat_taxi: "Pickup", cat_pickup_exits: "Pickup / Exits", cat_toilet: "Toilets", cat_pharmacy: "Pharmacy",
       cat_parking: "Parking", cat_lift: "Lifts", cat_cafe: "Cafes", cat_prayer: "Prayer", cat_entrance: "Exits", cat_aed: "AED", cat_only_suffix: "Only",
+      cat_accessible_toilet: "Accessible WC", cat_taxi_pickup: "Taxi Pickup", cat_first_aid: "First Aid", cat_security: "Security",
+      arr_nearest_toilet: "Nearest Toilet", arr_meet_here: "Meet Here", arr_rate_prompt: "Did this route get you there?", arr_rated_thanks: "Thanks for rating this route!", arr_spot_issue: "Spot issue?", btn_yes: "Yes", btn_issue: "Issue", dp_boarding_time: "Boarding / appt time", arr_back_to_car: "Back to Car", arr_parking: "Parking", arr_nearest_exit: "Nearest Exit", arr_nearest_taxi: "Nearest Taxi", arr_clear_car: "Clear Saved Car", micro_moved: "Moved", micro_closed: "Closed", micro_lift_broken: "Lift broken", micro_wrong_floor: "Wrong floor", lbl_zone: "Zone:", hrs_open: "Open", hrs_open_24h: "Open 24h", hrs_closed: "Closed", hrs_closes: "Closes", hrs_opens: "Opens", ac_recent: "Recent", arr_walk_back: "Walk back to", dp_where_start: "Where are you starting?", dp_tap_where_standing: "Tap where you're standing on the map", dp_tap_where_sub: "Or search a nearby shop or landmark in From above.", dp_pick_on_map: "Pick on Map", wf_step_free_short: "Step-free", wf_arrived_chk: "Arrived ✓", wf_issue_ph: "What went wrong? (e.g. door locked, lift out, moved…)", btn_send: "Send", wf_report_step: "Report step", wf_pitstop_lbl: "Add quick pitstop along route", pc_report_issue: "Report issue", pc_live_meet: "Live Meet",
       dpq_open: "Open on phone", dpq_scan_route: "Scan route", dpq_scan_pin: "Scan pin", dpq_foot: "Scan · No app install", dpq_pill: "Phone QR",
       dir_step_free: "Step-free", dir_suggested: "Suggested", dir_steps_btn: "Steps", dir_map_btn: "Map", dir_start_3d: "Start Navigation", dir_step_sg: "step", dir_step_pl: "steps",
       set_largetext: "Large text", set_feedback: "Send Feedback / Report Issue",
@@ -1461,7 +1464,7 @@
       wf_walk_view: "Walk View", wf_back_2d: "← Back to 2D Directions", wf_full_3d: "⛶ Full 3D",
       map_building_ai: "✨ Map a Building (AI)",
       set_title: "Settings", set_a11y: "Accessibility", set_contrast: "Enable high contrast mode",
-      set_stepfree: "Avoid stairs & escalators (Lifts only)", set_owner_tools: "Show venue owner & admin tools",
+      set_stepfree: "Avoid stairs & escalators (Lifts only)", set_owner_tools: "Show venue owner tools",
       set_lang: "Language", set_units: "Distance units", set_units_auto: "Auto (by location)", set_units_metric: "Meters / Kilometers", set_units_imperial: "Feet / Miles",
       set_appearance: "Appearance", set_theme_auto: "Auto", set_theme_light: "Light", set_theme_dark: "Dark",
       set_pin_fmt: "Pin code format", set_offline_maps: "Offline Maps", set_offline_compass: "Offline Compass",
@@ -1470,11 +1473,13 @@
     ar: {
       btn_locations: "المواقع", btn_saved: "المحفوظات", btn_directions: "الاتجاهات",
       btn_park: "موقف", btn_car: "سيارتي", btn_map_builder: "منشئ الخرائط", btn_map_builder_ai: "منشئ الخرائط (AI)",
-      btn_directory: "الدليل", btn_fastest: "الأسرع", btn_lifts_only: "مصاعد فقط", btn_search_tab: "بحث",
+      btn_directory: "الأماكن", btn_fastest: "الأسرع", btn_lifts_only: "مصاعد فقط", btn_search_tab: "بحث",
       btn_resume: "متابعة", btn_snap_sign: "صوّر اللوحة", btn_search_outside: "بحث في الخارج", btn_scope_here: "حصر هنا",
       lbl_inside: "داخل", ph_search_inside: "ابحث بالداخل…",
       cat_dining: "مطاعم", cat_taxi: "تاكسي", cat_pickup_exits: "تاكسي / مخارج", cat_toilet: "دورات المياه", cat_pharmacy: "صيدلية",
       cat_parking: "مواقف", cat_lift: "مصاعد", cat_cafe: "مقاهي", cat_prayer: "مصلى", cat_entrance: "مخارج", cat_aed: "إسعاف", cat_only_suffix: "فقط",
+      cat_accessible_toilet: "دورة مياه مجهزة", cat_taxi_pickup: "تاكسي", cat_first_aid: "إسعافات أولية", cat_security: "أمن",
+      arr_nearest_toilet: "أقرب دورة مياه", arr_meet_here: "التقِ بي هنا", arr_rate_prompt: "هل أوصلك هذا المسار؟", arr_rated_thanks: "شكراً لتقييمك هذا المسار!", arr_spot_issue: "مشكلة بالمكان؟", btn_yes: "نعم", btn_issue: "مشكلة", dp_boarding_time: "وقت الصعود / الموعد", arr_back_to_car: "العودة للسيارة", arr_parking: "موقف السيارات", arr_nearest_exit: "أقرب مخرج", arr_nearest_taxi: "أقرب تاكسي", arr_clear_car: "مسح موقع السيارة", micro_moved: "انتقل", micro_closed: "مغلق", micro_lift_broken: "المصعد معطل", micro_wrong_floor: "طابق خاطئ", lbl_zone: "المنطقة:", hrs_open: "مفتوح", hrs_open_24h: "مفتوح 24 ساعة", hrs_closed: "مغلق", hrs_closes: "يغلق", hrs_opens: "يفتح", ac_recent: "الأخيرة", arr_walk_back: "العودة إلى", dp_where_start: "من أين تبدأ؟", dp_tap_where_standing: "انقر مكان وقوفك على الخريطة", dp_tap_where_sub: "أو ابحث عن متجر أو معلم قريب في حقل البداية أعلاه.", dp_pick_on_map: "اختر على الخريطة", wf_step_free_short: "بلا سلالم", wf_arrived_chk: "وصلت ✓", wf_issue_ph: "ما المشكلة؟ (مثل: باب مغلق، مصعد معطل، انتقل…)", btn_send: "إرسال", wf_report_step: "الإبلاغ عن خطوة", wf_pitstop_lbl: "أضف توقفاً سريعاً على المسار", pc_report_issue: "الإبلاغ عن مشكلة", pc_live_meet: "لقاء مباشر",
       dpq_open: "افتح على الهاتف", dpq_scan_route: "امسح المسار", dpq_scan_pin: "امسح الموقع", dpq_foot: "امسح · بدون تطبيق", dpq_pill: "QR للهاتف",
       dir_step_free: "بلا سلالم", dir_suggested: "مقترح", dir_steps_btn: "الخطوات", dir_map_btn: "الخريطة", dir_start_3d: "بدء الملاحة 3D", dir_step_sg: "خطوة", dir_step_pl: "خطوات",
       set_largetext: "نص كبير", set_feedback: "إرسال ملاحظات / إبلاغ عن مشكلة",
@@ -1504,13 +1509,15 @@
       set_area_dir: "دليل المباني", set_terms: "الشروط وإخلاء المسؤولية", set_privacy: "الخصوصية والتراخيص ↗", btn_close: "إغلاق"
     },
     es: {
-      btn_locations: "Lugares", btn_saved: "Guardados", btn_directions: "Indicaciones",
+      btn_locations: "Recintos", btn_saved: "Guardados", btn_directions: "Indicaciones",
       btn_park: "Aparcar", btn_car: "Coche", btn_map_builder: "Editor de Mapas", btn_map_builder_ai: "Editor de Mapas (IA)",
-      btn_directory: "Directorio", btn_fastest: "Más rápida", btn_lifts_only: "Solo ascensores", btn_search_tab: "Buscar",
+      btn_directory: "Lugares", btn_fastest: "Más rápida", btn_lifts_only: "Solo ascensores", btn_search_tab: "Buscar",
       btn_resume: "Reanudar", btn_snap_sign: "Foto señal", btn_search_outside: "Buscar fuera", btn_scope_here: "Limitar aquí",
       lbl_inside: "Dentro de", ph_search_inside: "Buscar dentro…",
       cat_dining: "Restaurantes", cat_taxi: "Taxi", cat_pickup_exits: "Taxi / Salidas", cat_toilet: "Aseos", cat_pharmacy: "Farmacia",
       cat_parking: "Parking", cat_lift: "Ascensores", cat_cafe: "Cafés", cat_prayer: "Oración", cat_entrance: "Salidas", cat_aed: "DEA", cat_only_suffix: "solo",
+      cat_accessible_toilet: "Aseo adaptado", cat_taxi_pickup: "Parada taxi", cat_first_aid: "Primeros auxilios", cat_security: "Seguridad",
+      arr_nearest_toilet: "Aseo cercano", arr_meet_here: "Quedar aquí", arr_rate_prompt: "¿Te guió bien la ruta?", arr_rated_thanks: "¡Gracias por valorar esta ruta!", arr_spot_issue: "¿Algún problema?", btn_yes: "Sí", btn_issue: "Problema", dp_boarding_time: "Hora de embarque / cita", arr_back_to_car: "Volver al coche", arr_parking: "Aparcamiento", arr_nearest_exit: "Salida cercana", arr_nearest_taxi: "Taxi cercano", arr_clear_car: "Borrar coche guardado", micro_moved: "Reubicado", micro_closed: "Cerrado", micro_lift_broken: "Ascensor averiado", micro_wrong_floor: "Planta errónea", lbl_zone: "Zona:", hrs_open: "Abierto", hrs_open_24h: "Abierto 24h", hrs_closed: "Cerrado", hrs_closes: "Cierra", hrs_opens: "Abre", ac_recent: "Recientes", arr_walk_back: "Volver a", dp_where_start: "¿Desde dónde sales?", dp_tap_where_standing: "Toca dónde estás en el mapa", dp_tap_where_sub: "O busca una tienda o referencia cercana arriba.", dp_pick_on_map: "Elegir en el mapa", wf_step_free_short: "Sin escaleras", wf_arrived_chk: "Llegaste ✓", wf_issue_ph: "¿Qué ocurrió? (ej. puerta cerrada, ascensor averiado…)", btn_send: "Enviar", wf_report_step: "Reportar paso", wf_pitstop_lbl: "Añadir parada rápida en la ruta", pc_report_issue: "Reportar problema", pc_live_meet: "Encuentro en vivo",
       dpq_open: "Abrir en móvil", dpq_scan_route: "Escanear ruta", dpq_scan_pin: "Escanear pin", dpq_foot: "Escanear · Sin app", dpq_pill: "QR móvil",
       dir_step_free: "Sin escaleras", dir_suggested: "Sugerida", dir_steps_btn: "Pasos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar guía 3D", dir_step_sg: "paso", dir_step_pl: "pasos",
       set_largetext: "Texto grande", set_feedback: "Enviar comentarios / Reportar",
@@ -1539,13 +1546,15 @@
       set_area_dir: "Directorio", set_terms: "Términos y seguridad", set_privacy: "Privacidad y licencias ↗", btn_close: "Cerrar"
     },
     fr: {
-      btn_locations: "Lieux", btn_saved: "Enregistrés", btn_directions: "Itinéraire",
+      btn_locations: "Sites", btn_saved: "Enregistrés", btn_directions: "Itinéraire",
       btn_park: "Garer", btn_car: "Voiture", btn_map_builder: "Créateur de plans", btn_map_builder_ai: "Créateur de plans (IA)",
-      btn_directory: "Annuaire", btn_fastest: "Plus rapide", btn_lifts_only: "Ascenseurs seuls", btn_search_tab: "Rechercher",
+      btn_directory: "Lieux", btn_fastest: "Plus rapide", btn_lifts_only: "Ascenseurs seuls", btn_search_tab: "Rechercher",
       btn_resume: "Reprendre", btn_snap_sign: "Photo panneau", btn_search_outside: "Chercher dehors", btn_scope_here: "Limiter ici",
       lbl_inside: "Dans", ph_search_inside: "Rechercher dedans…",
       cat_dining: "Restauration", cat_taxi: "Taxi", cat_pickup_exits: "Taxi / Sorties", cat_toilet: "Toilettes", cat_pharmacy: "Pharmacie",
       cat_parking: "Parking", cat_lift: "Ascenseurs", cat_cafe: "Cafés", cat_prayer: "Prière", cat_entrance: "Sorties", cat_aed: "DAE", cat_only_suffix: "seul",
+      cat_accessible_toilet: "WC PMR", cat_taxi_pickup: "Station taxi", cat_first_aid: "Premiers secours", cat_security: "Sécurité",
+      arr_nearest_toilet: "Toilettes proches", arr_meet_here: "Retrouve-moi ici", arr_rate_prompt: "Cet itinéraire vous a-t-il guidé ?", arr_rated_thanks: "Merci pour votre avis !", arr_spot_issue: "Signaler un souci ?", btn_yes: "Oui", btn_issue: "Souci", dp_boarding_time: "Heure d'embarquement / RDV", arr_back_to_car: "Retour à la voiture", arr_parking: "Parking", arr_nearest_exit: "Sortie proche", arr_nearest_taxi: "Taxi proche", arr_clear_car: "Effacer la voiture", micro_moved: "Déplacé", micro_closed: "Fermé", micro_lift_broken: "Ascenseur en panne", micro_wrong_floor: "Mauvais étage", lbl_zone: "Zone :", hrs_open: "Ouvert", hrs_open_24h: "Ouvert 24h/24", hrs_closed: "Fermé", hrs_closes: "Ferme à", hrs_opens: "Ouvre à", ac_recent: "Récents", arr_walk_back: "Retour vers", dp_where_start: "D'où partez-vous ?", dp_tap_where_standing: "Touchez votre position sur la carte", dp_tap_where_sub: "Ou recherchez une boutique proche ci-dessus.", dp_pick_on_map: "Choisir sur la carte", wf_step_free_short: "Sans escalier", wf_arrived_chk: "Arrivé ✓", wf_issue_ph: "Quel problème ? (porte fermée, ascenseur en panne…)", btn_send: "Envoyer", wf_report_step: "Signaler l'étape", wf_pitstop_lbl: "Ajouter un arrêt rapide sur le trajet", pc_report_issue: "Signaler", pc_live_meet: "RDV en direct",
       dpq_open: "Ouvrir sur mobile", dpq_scan_route: "Scanner trajet", dpq_scan_pin: "Scanner point", dpq_foot: "Scanner · Sans app", dpq_pill: "QR mobile",
       dir_step_free: "Sans marches", dir_suggested: "Suggéré", dir_steps_btn: "Étapes", dir_map_btn: "Carte", dir_start_3d: "Démarrer guide 3D", dir_step_sg: "étape", dir_step_pl: "étapes",
       set_largetext: "Grand texte", set_feedback: "Envoyer un avis / Signaler",
@@ -1574,13 +1583,15 @@
       set_area_dir: "Annuaire", set_terms: "Conditions & sécurité", set_privacy: "Confidentialité ↗", btn_close: "Fermer"
     },
     de: {
-      btn_locations: "Orte", btn_saved: "Gespeichert", btn_directions: "Route",
+      btn_locations: "Gebäude", btn_saved: "Gespeichert", btn_directions: "Route",
       btn_park: "Parken", btn_car: "Auto", btn_map_builder: "Karten-Editor", btn_map_builder_ai: "Karten-Editor (KI)",
-      btn_directory: "Verzeichnis", btn_fastest: "Schnellste", btn_lifts_only: "Nur Aufzüge", btn_search_tab: "Suche",
+      btn_directory: "Orte", btn_fastest: "Schnellste", btn_lifts_only: "Nur Aufzüge", btn_search_tab: "Suche",
       btn_resume: "Fortsetzen", btn_snap_sign: "Schild scannen", btn_search_outside: "Außerhalb suchen", btn_scope_here: "Hier bleiben",
       lbl_inside: "In", ph_search_inside: "Drinnen suchen…",
       cat_dining: "Essen", cat_taxi: "Taxi", cat_pickup_exits: "Taxi / Ausgänge", cat_toilet: "WC", cat_pharmacy: "Apotheke",
       cat_parking: "Parken", cat_lift: "Aufzüge", cat_cafe: "Cafés", cat_prayer: "Gebet", cat_entrance: "Ausgänge", cat_aed: "AED", cat_only_suffix: "nur",
+      cat_accessible_toilet: "Barrierefreies WC", cat_taxi_pickup: "Taxistand", cat_first_aid: "Erste Hilfe", cat_security: "Sicherheit",
+      arr_nearest_toilet: "Nächstes WC", arr_meet_here: "Hier treffen", arr_rate_prompt: "Hat die Route gepasst?", arr_rated_thanks: "Danke für Ihr Feedback!", arr_spot_issue: "Problem melden?", btn_yes: "Ja", btn_issue: "Problem", dp_boarding_time: "Boarding- / Terminzeit", arr_back_to_car: "Zurück zum Auto", arr_parking: "Parkplatz", arr_nearest_exit: "Nächster Ausgang", arr_nearest_taxi: "Nächstes Taxi", arr_clear_car: "Auto löschen", micro_moved: "Umgezogen", micro_closed: "Geschlossen", micro_lift_broken: "Aufzug defekt", micro_wrong_floor: "Falsche Etage", lbl_zone: "Zone:", hrs_open: "Geöffnet", hrs_open_24h: "24 Std. geöffnet", hrs_closed: "Geschlossen", hrs_closes: "Schließt", hrs_opens: "Öffnet", ac_recent: "Zuletzt", arr_walk_back: "Zurück zu", dp_where_start: "Wo starten Sie?", dp_tap_where_standing: "Tippen Sie Ihren Standort auf der Karte an", dp_tap_where_sub: "Oder suchen Sie oben nach einem nahen Geschäft.", dp_pick_on_map: "Auf Karte wählen", wf_step_free_short: "Stufenfrei", wf_arrived_chk: "Angekommen ✓", wf_issue_ph: "Was stimmte nicht? (Tür zu, Aufzug defekt…)", btn_send: "Senden", wf_report_step: "Schritt melden", wf_pitstop_lbl: "Kurzen Zwischenstopp hinzufügen", pc_report_issue: "Problem melden", pc_live_meet: "Live-Treffpunkt",
       dpq_open: "Auf Handy öffnen", dpq_scan_route: "Route scannen", dpq_scan_pin: "Pin scannen", dpq_foot: "Scannen · Ohne App", dpq_pill: "Handy-QR",
       dir_step_free: "Barrierefrei", dir_suggested: "Empfohlen", dir_steps_btn: "Schritte", dir_map_btn: "Karte", dir_start_3d: "3D-Navigation starten", dir_step_sg: "Schritt", dir_step_pl: "Schritte",
       set_largetext: "Großer Text", set_feedback: "Feedback senden / Melden",
@@ -1609,13 +1620,15 @@
       set_area_dir: "Verzeichnis", set_terms: "Nutzung & Sicherheit", set_privacy: "Datenschutz ↗", btn_close: "Schließen"
     },
     pt: {
-      btn_locations: "Locais", btn_saved: "Salvos", btn_directions: "Rotas",
+      btn_locations: "Espaços", btn_saved: "Salvos", btn_directions: "Rotas",
       btn_park: "Estacionar", btn_car: "Carro", btn_map_builder: "Editor de Mapas", btn_map_builder_ai: "Editor de Mapas (IA)",
-      btn_directory: "Diretório", btn_fastest: "Mais rápida", btn_lifts_only: "Só elevadores", btn_search_tab: "Buscar",
+      btn_directory: "Locais", btn_fastest: "Mais rápida", btn_lifts_only: "Só elevadores", btn_search_tab: "Buscar",
       btn_resume: "Retomar", btn_snap_sign: "Foto placa", btn_search_outside: "Buscar fora", btn_scope_here: "Focar aqui",
       lbl_inside: "Dentro de", ph_search_inside: "Buscar dentro…",
       cat_dining: "Comida", cat_taxi: "Táxi", cat_pickup_exits: "Táxi / Saídas", cat_toilet: "Banheiros", cat_pharmacy: "Farmácia",
       cat_parking: "Estacionamento", cat_lift: "Elevadores", cat_cafe: "Cafés", cat_prayer: "Oração", cat_entrance: "Saídas", cat_aed: "DEA", cat_only_suffix: "só",
+      cat_accessible_toilet: "WC acessível", cat_taxi_pickup: "Ponto de táxi", cat_first_aid: "Primeiros socorros", cat_security: "Segurança",
+      arr_nearest_toilet: "Banheiro próximo", arr_meet_here: "Me encontre aqui", arr_rate_prompt: "Esta rota levou você lá?", arr_rated_thanks: "Obrigado pela avaliação!", arr_spot_issue: "Algum problema?", btn_yes: "Sim", btn_issue: "Problema", dp_boarding_time: "Hora de embarque / consulta", arr_back_to_car: "Voltar ao carro", arr_parking: "Estacionamento", arr_nearest_exit: "Saída próxima", arr_nearest_taxi: "Táxi próximo", arr_clear_car: "Limpar carro salvo", micro_moved: "Mudou de local", micro_closed: "Fechado", micro_lift_broken: "Elevador quebrado", micro_wrong_floor: "Andar errado", lbl_zone: "Zona:", hrs_open: "Aberto", hrs_open_24h: "Aberto 24h", hrs_closed: "Fechado", hrs_closes: "Fecha", hrs_opens: "Abre", ac_recent: "Recentes", arr_walk_back: "Voltar para", dp_where_start: "De onde você está saindo?", dp_tap_where_standing: "Toque onde você está no mapa", dp_tap_where_sub: "Ou busque uma loja próxima no campo acima.", dp_pick_on_map: "Escolher no mapa", wf_step_free_short: "Sem escadas", wf_arrived_chk: "Chegou ✓", wf_issue_ph: "O que houve? (porta trancada, elevador parado…)", btn_send: "Enviar", wf_report_step: "Reportar etapa", wf_pitstop_lbl: "Adicionar parada rápida na rota", pc_report_issue: "Reportar problema", pc_live_meet: "Encontro ao vivo",
       dpq_open: "Abrir no celular", dpq_scan_route: "Escanear rota", dpq_scan_pin: "Escanear pin", dpq_foot: "Escanear · Sem app", dpq_pill: "QR celular",
       dir_step_free: "Sem escadas", dir_suggested: "Sugerida", dir_steps_btn: "Passos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar guia 3D", dir_step_sg: "passo", dir_step_pl: "passos",
       set_largetext: "Texto grande", set_feedback: "Enviar feedback / Relatar",
@@ -1644,13 +1657,15 @@
       set_area_dir: "Diretório", set_terms: "Termos e segurança", set_privacy: "Privacidade ↗", btn_close: "Fechar"
     },
     it: {
-      btn_locations: "Luoghi", btn_saved: "Salvati", btn_directions: "Indicazioni",
+      btn_locations: "Strutture", btn_saved: "Salvati", btn_directions: "Indicazioni",
       btn_park: "Parcheggia", btn_car: "Auto", btn_map_builder: "Editor Mappe", btn_map_builder_ai: "Editor Mappe (IA)",
-      btn_directory: "Elenco", btn_fastest: "Più veloce", btn_lifts_only: "Solo ascensori", btn_search_tab: "Cerca",
+      btn_directory: "Luoghi", btn_fastest: "Più veloce", btn_lifts_only: "Solo ascensori", btn_search_tab: "Cerca",
       btn_resume: "Riprendi", btn_snap_sign: "Foto cartello", btn_search_outside: "Cerca fuori", btn_scope_here: "Limita qui",
       lbl_inside: "Dentro", ph_search_inside: "Cerca dentro…",
       cat_dining: "Ristoranti", cat_taxi: "Taxi", cat_pickup_exits: "Taxi / Uscite", cat_toilet: "Bagni", cat_pharmacy: "Farmacia",
       cat_parking: "Parcheggio", cat_lift: "Ascensori", cat_cafe: "Bar", cat_prayer: "Preghiera", cat_entrance: "Uscite", cat_aed: "DAE", cat_only_suffix: "solo",
+      cat_accessible_toilet: "Bagno accessibile", cat_taxi_pickup: "Area taxi", cat_first_aid: "Primo soccorso", cat_security: "Sicurezza",
+      arr_nearest_toilet: "Bagno vicino", arr_meet_here: "Incontriamoci qui", arr_rate_prompt: "Il percorso ti ha guidato bene?", arr_rated_thanks: "Grazie per la valutazione!", arr_spot_issue: "Segnala problema?", btn_yes: "Sì", btn_issue: "Problema", dp_boarding_time: "Orario imbarco / visita", arr_back_to_car: "Torna all'auto", arr_parking: "Parcheggio", arr_nearest_exit: "Uscita vicina", arr_nearest_taxi: "Taxi vicino", arr_clear_car: "Rimuovi auto salvata", micro_moved: "Spostato", micro_closed: "Chiuso", micro_lift_broken: "Ascensore guasto", micro_wrong_floor: "Piano errato", lbl_zone: "Zona:", hrs_open: "Aperto", hrs_open_24h: "Aperto 24h", hrs_closed: "Chiuso", hrs_closes: "Chiude", hrs_opens: "Apre", ac_recent: "Recenti", arr_walk_back: "Torna a", dp_where_start: "Da dove parti?", dp_tap_where_standing: "Tocca dove ti trovi sulla mappa", dp_tap_where_sub: "Oppure cerca un negozio vicino qui sopra.", dp_pick_on_map: "Scegli sulla mappa", wf_step_free_short: "Senza scale", wf_arrived_chk: "Arrivato ✓", wf_issue_ph: "Cosa non andava? (porta chiusa, ascensore guasto…)", btn_send: "Invia", wf_report_step: "Segnala tappa", wf_pitstop_lbl: "Aggiungi sosta rapida lungo il percorso", pc_report_issue: "Segnala problema", pc_live_meet: "Incontro live",
       dpq_open: "Apri su telefono", dpq_scan_route: "Scansiona rotta", dpq_scan_pin: "Scansiona pin", dpq_foot: "Scansiona · Senza app", dpq_pill: "QR telefono",
       dir_step_free: "Senza scale", dir_suggested: "Consigliato", dir_steps_btn: "Passi", dir_map_btn: "Mappa", dir_start_3d: "Avvia guida 3D", dir_step_sg: "passo", dir_step_pl: "passi",
       set_largetext: "Testo grande", set_feedback: "Invia feedback / Segnala",
@@ -1679,13 +1694,15 @@
       set_area_dir: "Elenco luoghi", set_terms: "Termini e sicurezza", set_privacy: "Privacy ↗", btn_close: "Chiudi"
     },
     ja: {
-      btn_locations: "施設一覧", btn_saved: "保存済み", btn_directions: "ルート案内",
+      btn_locations: "施設", btn_saved: "保存済み", btn_directions: "ルート案内",
       btn_park: "駐車", btn_car: "マイカー", btn_map_builder: "マップ作成", btn_map_builder_ai: "マップ作成 (AI)",
-      btn_directory: "施設内一覧", btn_fastest: "最短", btn_lifts_only: "エレベーターのみ", btn_search_tab: "検索",
+      btn_directory: "館内一覧", btn_fastest: "最短", btn_lifts_only: "エレベーターのみ", btn_search_tab: "検索",
       btn_resume: "再開", btn_snap_sign: "看板を撮影", btn_search_outside: "施設外を検索", btn_scope_here: "この施設内",
       lbl_inside: "館内", ph_search_inside: "館内を検索…",
       cat_dining: "飲食", cat_taxi: "タクシー", cat_pickup_exits: "乗り場・出口", cat_toilet: "トイレ", cat_pharmacy: "薬局",
       cat_parking: "駐車場", cat_lift: "エレベーター", cat_cafe: "カフェ", cat_prayer: "礼拝室", cat_entrance: "出口", cat_aed: "AED", cat_only_suffix: "のみ",
+      cat_accessible_toilet: "多目的トイレ", cat_taxi_pickup: "タクシー乗り場", cat_first_aid: "救護室", cat_security: "警備",
+      arr_nearest_toilet: "最寄りトイレ", arr_meet_here: "ここで待ち合わせ", arr_rate_prompt: "このルートで到着できましたか？", arr_rated_thanks: "評価ありがとうございます！", arr_spot_issue: "問題がありますか？", btn_yes: "はい", btn_issue: "問題あり", dp_boarding_time: "搭乗・予約時刻", arr_back_to_car: "車に戻る", arr_parking: "駐車場", arr_nearest_exit: "最寄り出口", arr_nearest_taxi: "最寄りタクシー", arr_clear_car: "駐車位置を削除", micro_moved: "移転", micro_closed: "閉店・閉鎖", micro_lift_broken: "EV故障", micro_wrong_floor: "階が違う", lbl_zone: "ゾーン:", hrs_open: "営業中", hrs_open_24h: "24時間営業", hrs_closed: "営業時間外", hrs_closes: "終了", hrs_opens: "開始", ac_recent: "最近", arr_walk_back: "戻る:", dp_where_start: "出発地はどちらですか？", dp_tap_where_standing: "マップ上で現在地をタップ", dp_tap_where_sub: "または上の出発地欄で近くの店舗を検索。", dp_pick_on_map: "マップで選択", wf_step_free_short: "バリアフリー", wf_arrived_chk: "到着 ✓", wf_issue_ph: "問題内容（例：施錠・EV停止・移転…）", btn_send: "送信", wf_report_step: "この区間を報告", wf_pitstop_lbl: "途中に立ち寄り先を追加", pc_report_issue: "問題を報告", pc_live_meet: "ライブ集合",
       dpq_open: "スマホで開く", dpq_scan_route: "ルートをスキャン", dpq_scan_pin: "場所をスキャン", dpq_foot: "スキャン・アプリ不要", dpq_pill: "スマホQR",
       dir_step_free: "バリアフリー", dir_suggested: "おすすめ", dir_steps_btn: "手順", dir_map_btn: "地図", dir_start_3d: "3Dナビを開始", dir_step_sg: "ステップ", dir_step_pl: "ステップ",
       set_largetext: "大きな文字", set_feedback: "フィードバック / 問題を報告",
@@ -1714,13 +1731,15 @@
       set_area_dir: "施設ディレクトリ", set_terms: "利用規約と安全上の注意", set_privacy: "プライバシー ↗", btn_close: "閉じる"
     },
     ko: {
-      btn_locations: "장소", btn_saved: "저장됨", btn_directions: "길찾기",
+      btn_locations: "시설", btn_saved: "저장됨", btn_directions: "길찾기",
       btn_park: "주차", btn_car: "내 차", btn_map_builder: "지도 제작", btn_map_builder_ai: "지도 제작 (AI)",
-      btn_directory: "디렉토리", btn_fastest: "최단 경로", btn_lifts_only: "엘리베이터만", btn_search_tab: "검색",
+      btn_directory: "장소", btn_fastest: "최단 경로", btn_lifts_only: "엘리베이터만", btn_search_tab: "검색",
       btn_resume: "재개", btn_snap_sign: "표지판 촬영", btn_search_outside: "외부 검색", btn_scope_here: "여기 한정",
       lbl_inside: "내부", ph_search_inside: "내부 검색…",
       cat_dining: "식당", cat_taxi: "택시", cat_pickup_exits: "승차장 / 출구", cat_toilet: "화장실", cat_pharmacy: "약국",
       cat_parking: "주차장", cat_lift: "엘리베이터", cat_cafe: "카페", cat_prayer: "기도실", cat_entrance: "출구", cat_aed: "AED", cat_only_suffix: "만",
+      cat_accessible_toilet: "장애인 화장실", cat_taxi_pickup: "택시 승차장", cat_first_aid: "응급실", cat_security: "보안",
+      arr_nearest_toilet: "가까운 화장실", arr_meet_here: "여기서 만나요", arr_rate_prompt: "이 경로가 도움이 되었나요?", arr_rated_thanks: "평가해 주셔서 감사합니다!", arr_spot_issue: "문제가 있나요?", btn_yes: "예", btn_issue: "문제", dp_boarding_time: "탑승 / 예약 시간", arr_back_to_car: "차량으로 돌아가기", arr_parking: "주차장", arr_nearest_exit: "가까운 출구", arr_nearest_taxi: "가까운 택시", arr_clear_car: "주차 위치 삭제", micro_moved: "이전됨", micro_closed: "휴무/폐점", micro_lift_broken: "엘리베이터 고장", micro_wrong_floor: "층수 오류", lbl_zone: "구역:", hrs_open: "영업 중", hrs_open_24h: "24시간 영업", hrs_closed: "영업 종료", hrs_closes: "마감", hrs_opens: "오픈", ac_recent: "최근", arr_walk_back: "돌아가기:", dp_where_start: "어디서 출발하시나요?", dp_tap_where_standing: "지도에서 현재 위치를 탭하세요", dp_tap_where_sub: "또는 위 출발지 칸에서 가까운 매장을 검색하세요.", dp_pick_on_map: "지도에서 선택", wf_step_free_short: "계단 없음", wf_arrived_chk: "도착 ✓", wf_issue_ph: "무슨 문제가 있나요? (잠김, 엘리베이터 고장…)", btn_send: "보내기", wf_report_step: "구간 신고", wf_pitstop_lbl: "경로 중 경유지 추가", pc_report_issue: "문제 신고", pc_live_meet: "실시간 만나기",
       dpq_open: "폰에서 열기", dpq_scan_route: "경로 스캔", dpq_scan_pin: "위치 스캔", dpq_foot: "스캔 · 앱 불필요", dpq_pill: "폰 QR",
       dir_step_free: "계단 없음", dir_suggested: "추천", dir_steps_btn: "단계", dir_map_btn: "지도", dir_start_3d: "3D 안내 시작", dir_step_sg: "단계", dir_step_pl: "단계",
       set_largetext: "큰 글씨", set_feedback: "의견 보내기 / 문제 신고",
@@ -1749,13 +1768,15 @@
       set_area_dir: "시설 디렉토리", set_terms: "약관 및 안전 안내", set_privacy: "개인정보 및 라이선스 ↗", btn_close: "닫기"
     },
     zh: {
-      btn_locations: "场所", btn_saved: "已保存", btn_directions: "路线导航",
+      btn_locations: "场馆", btn_saved: "已保存", btn_directions: "路线导航",
       btn_park: "停车", btn_car: "我的车", btn_map_builder: "地图编辑器", btn_map_builder_ai: "地图编辑器 (AI)",
-      btn_directory: "导览", btn_fastest: "最快", btn_lifts_only: "仅直梯", btn_search_tab: "搜索",
+      btn_directory: "地点", btn_fastest: "最快", btn_lifts_only: "仅直梯", btn_search_tab: "搜索",
       btn_resume: "继续", btn_snap_sign: "拍路牌", btn_search_outside: "搜室外", btn_scope_here: "限定本处",
       lbl_inside: "场内", ph_search_inside: "搜索场内…",
       cat_dining: "餐饮", cat_taxi: "打车", cat_pickup_exits: "上车点 / 出口", cat_toilet: "洗手间", cat_pharmacy: "药房",
       cat_parking: "停车场", cat_lift: "直梯", cat_cafe: "咖啡", cat_prayer: "祈祷室", cat_entrance: "出口", cat_aed: "AED", cat_only_suffix: "仅看",
+      cat_accessible_toilet: "无障碍洗手间", cat_taxi_pickup: "打车点", cat_first_aid: "急救站", cat_security: "安保",
+      arr_nearest_toilet: "最近洗手间", arr_meet_here: "在此会合", arr_rate_prompt: "此路线是否顺利到达？", arr_rated_thanks: "感谢您的反馈！", arr_spot_issue: "发现问题？", btn_yes: "是", btn_issue: "有问题", dp_boarding_time: "登机 / 预约时间", arr_back_to_car: "返回停车处", arr_parking: "停车场", arr_nearest_exit: "最近出口", arr_nearest_taxi: "最近出租车", arr_clear_car: "清除停车位置", micro_moved: "已搬迁", micro_closed: "已关闭", micro_lift_broken: "电梯故障", micro_wrong_floor: "楼层有误", lbl_zone: "区域:", hrs_open: "营业中", hrs_open_24h: "24小时开放", hrs_closed: "已关闭", hrs_closes: "闭店", hrs_opens: "开放", ac_recent: "最近", arr_walk_back: "返回", dp_where_start: "您从哪里出发？", dp_tap_where_standing: "在地图上点选您当前位置", dp_tap_where_sub: "或在上方起点栏搜索附近的店铺。", dp_pick_on_map: "地图点选", wf_step_free_short: "无障碍", wf_arrived_chk: "已到达 ✓", wf_issue_ph: "遇到什么问题？（门锁、电梯停运、已搬迁…）", btn_send: "发送", wf_report_step: "反馈此步", wf_pitstop_lbl: "沿途添加快捷经停", pc_report_issue: "反馈问题", pc_live_meet: "实时会合",
       dpq_open: "手机打开", dpq_scan_route: "扫码带走路线", dpq_scan_pin: "扫码定位", dpq_foot: "扫码 · 无需装App", dpq_pill: "手机二维码",
       dir_step_free: "无障碍", dir_suggested: "推荐", dir_steps_btn: "步骤", dir_map_btn: "地图", dir_start_3d: "开始 3D 导航", dir_step_sg: "步", dir_step_pl: "步",
       set_largetext: "大字体", set_feedback: "提交反馈 / 报告问题",
@@ -1784,13 +1805,15 @@
       set_area_dir: "场馆目录", set_terms: "条款与安全提示", set_privacy: "隐私与许可 ↗", btn_close: "关闭"
     },
     "zh-TW": {
-      btn_locations: "場所", btn_saved: "已儲存", btn_directions: "路線導航",
+      btn_locations: "場館", btn_saved: "已儲存", btn_directions: "路線導航",
       btn_park: "停車", btn_car: "我的車", btn_map_builder: "地圖編輯器", btn_map_builder_ai: "地圖編輯器 (AI)",
-      btn_directory: "導覽", btn_fastest: "最快", btn_lifts_only: "僅電梯", btn_search_tab: "搜尋",
+      btn_directory: "地點", btn_fastest: "最快", btn_lifts_only: "僅電梯", btn_search_tab: "搜尋",
       btn_resume: "繼續", btn_snap_sign: "拍指標", btn_search_outside: "搜室外", btn_scope_here: "限定此處",
       lbl_inside: "場內", ph_search_inside: "搜尋場內…",
       cat_dining: "餐飲", cat_taxi: "計程車", cat_pickup_exits: "乘車處 / 出口", cat_toilet: "洗手間", cat_pharmacy: "藥局",
       cat_parking: "停車場", cat_lift: "電梯", cat_cafe: "咖啡", cat_prayer: "祈禱室", cat_entrance: "出口", cat_aed: "AED", cat_only_suffix: "僅看",
+      cat_accessible_toilet: "無障礙洗手間", cat_taxi_pickup: "乘車處", cat_first_aid: "急救站", cat_security: "保全",
+      arr_nearest_toilet: "最近洗手間", arr_meet_here: "在此會合", arr_rate_prompt: "此路線是否順利抵達？", arr_rated_thanks: "感謝您的回饋！", arr_spot_issue: "發現問題？", btn_yes: "是", btn_issue: "有問題", dp_boarding_time: "登機 / 預約時間", arr_back_to_car: "返回停車處", arr_parking: "停車場", arr_nearest_exit: "最近出口", arr_nearest_taxi: "最近計程車", arr_clear_car: "清除停車位置", micro_moved: "已搬遷", micro_closed: "已關閉", micro_lift_broken: "電梯故障", micro_wrong_floor: "樓層有誤", lbl_zone: "區域:", hrs_open: "營業中", hrs_open_24h: "24小時開放", hrs_closed: "已關閉", hrs_closes: "結束", hrs_opens: "開放", ac_recent: "最近", arr_walk_back: "返回", dp_where_start: "您從哪裡出發？", dp_tap_where_standing: "在地圖上點選您目前位置", dp_tap_where_sub: "或在上方起點欄搜尋附近的店家。", dp_pick_on_map: "地圖點選", wf_step_free_short: "無障礙", wf_arrived_chk: "已抵達 ✓", wf_issue_ph: "遇到什麼問題？（上鎖、電梯故障、已搬遷…）", btn_send: "傳送", wf_report_step: "回報此步", wf_pitstop_lbl: "沿途新增快捷經停", pc_report_issue: "回報問題", pc_live_meet: "即時會合",
       dpq_open: "手機開啟", dpq_scan_route: "掃碼帶走路線", dpq_scan_pin: "掃碼定位", dpq_foot: "掃碼 · 免裝App", dpq_pill: "手機QR",
       dir_step_free: "無障礙", dir_suggested: "推薦", dir_steps_btn: "步驟", dir_map_btn: "地圖", dir_start_3d: "開始 3D 導航", dir_step_sg: "步", dir_step_pl: "步",
       set_largetext: "大字體", set_feedback: "傳送回饋 / 回報問題",
@@ -1819,13 +1842,15 @@
       set_area_dir: "場館目錄", set_terms: "條款與安全提示", set_privacy: "隱私與授權 ↗", btn_close: "關閉"
     },
     tr: {
-      btn_locations: "Konumlar", btn_saved: "Kayıtlı", btn_directions: "Yol Tarifi",
+      btn_locations: "Mekanlar", btn_saved: "Kayıtlı", btn_directions: "Yol Tarifi",
       btn_park: "Park", btn_car: "Aracım", btn_map_builder: "Harita Oluşturucu", btn_map_builder_ai: "Harita Oluşturucu (AI)",
-      btn_directory: "Rehber", btn_fastest: "En Hızlı", btn_lifts_only: "Sadece Asansör", btn_search_tab: "Ara",
+      btn_directory: "Yerler", btn_fastest: "En Hızlı", btn_lifts_only: "Sadece Asansör", btn_search_tab: "Ara",
       btn_resume: "Devam Et", btn_snap_sign: "Tabela Çek", btn_search_outside: "Dışarıda Ara", btn_scope_here: "Burayla Sınırla",
       lbl_inside: "İçeride", ph_search_inside: "İçeride ara…",
       cat_dining: "Yeme İçme", cat_taxi: "Taksi", cat_pickup_exits: "Taksi / Çıkışlar", cat_toilet: "Tuvaletler", cat_pharmacy: "Eczane",
       cat_parking: "Otopark", cat_lift: "Asansörler", cat_cafe: "Kafeler", cat_prayer: "Mescit", cat_entrance: "Çıkışlar", cat_aed: "AED", cat_only_suffix: "sadece",
+      cat_accessible_toilet: "Engelli WC", cat_taxi_pickup: "Taksi Durağı", cat_first_aid: "İlk Yardım", cat_security: "Güvenlik",
+      arr_nearest_toilet: "En Yakın WC", arr_meet_here: "Burada Buluşalım", arr_rate_prompt: "Bu rota sizi ulaştırdı mı?", arr_rated_thanks: "Değerlendirmeniz için teşekkürler!", arr_spot_issue: "Sorun mu var?", btn_yes: "Evet", btn_issue: "Sorun", dp_boarding_time: "Uçuş / randevu saati", arr_back_to_car: "Araca Dön", arr_parking: "Otopark", arr_nearest_exit: "En Yakın Çıkış", arr_nearest_taxi: "En Yakın Taksi", arr_clear_car: "Kayıtlı Aracı Sil", micro_moved: "Taşındı", micro_closed: "Kapalı", micro_lift_broken: "Asansör arızalı", micro_wrong_floor: "Yanlış kat", lbl_zone: "Bölge:", hrs_open: "Açık", hrs_open_24h: "24 saat açık", hrs_closed: "Kapalı", hrs_closes: "Kapanış", hrs_opens: "Açılış", ac_recent: "Son", arr_walk_back: "Geri dön:", dp_where_start: "Nereden başlıyorsunuz?", dp_tap_where_standing: "Haritada bulunduğunuz yere dokunun", dp_tap_where_sub: "Veya yukarıda yakın bir mağaza arayın.", dp_pick_on_map: "Haritada seç", wf_step_free_short: "Merdivensiz", wf_arrived_chk: "Varıldı ✓", wf_issue_ph: "Sorun nedir? (kapı kilitli, asansör arızalı…)", btn_send: "Gönder", wf_report_step: "Adımı bildir", wf_pitstop_lbl: "Rota üzerinde hızlı durak ekle", pc_report_issue: "Sorun bildir", pc_live_meet: "Canlı Buluşma",
       dpq_open: "Telefonda aç", dpq_scan_route: "Rotayı tara", dpq_scan_pin: "Konumu tara", dpq_foot: "Tara · Uygulamasız", dpq_pill: "Telefon QR",
       dir_step_free: "Engelsiz", dir_suggested: "Önerilen", dir_steps_btn: "Adımlar", dir_map_btn: "Harita", dir_start_3d: "3D Navigasyonu Başlat", dir_step_sg: "adım", dir_step_pl: "adım",
       set_largetext: "Büyük yazı", set_feedback: "Geri Bildirim / Sorun Bildir",
@@ -1854,13 +1879,15 @@
       set_area_dir: "Bina Rehberi", set_terms: "Koşullar ve Güvenlik", set_privacy: "Gizlilik ↗", btn_close: "Kapat"
     },
     id: {
-      btn_locations: "Lokasi", btn_saved: "Tersimpan", btn_directions: "Rute",
+      btn_locations: "Gedung", btn_saved: "Tersimpan", btn_directions: "Rute",
       btn_park: "Parkir", btn_car: "Mobil", btn_map_builder: "Buat Peta", btn_map_builder_ai: "Buat Peta (AI)",
-      btn_directory: "Direktori", btn_fastest: "Tercepat", btn_lifts_only: "Lift saja", btn_search_tab: "Cari",
+      btn_directory: "Tempat", btn_fastest: "Tercepat", btn_lifts_only: "Lift saja", btn_search_tab: "Cari",
       btn_resume: "Lanjutkan", btn_snap_sign: "Foto Papan", btn_search_outside: "Cari di luar", btn_scope_here: "Fokus sini",
       lbl_inside: "Di dalam", ph_search_inside: "Cari di dalam…",
       cat_dining: "Kuliner", cat_taxi: "Jemputan", cat_pickup_exits: "Jemputan / Pintu", cat_toilet: "Toilet", cat_pharmacy: "Apotek",
       cat_parking: "Parkir", cat_lift: "Lift", cat_cafe: "Kafe", cat_prayer: "Mushola", cat_entrance: "Pintu Keluar", cat_aed: "AED", cat_only_suffix: "Saja",
+      cat_accessible_toilet: "Toilet Disabilitas", cat_taxi_pickup: "Titik Jemput", cat_first_aid: "P3K", cat_security: "Keamanan",
+      arr_nearest_toilet: "Toilet Terdekat", arr_meet_here: "Ketemuan di Sini", arr_rate_prompt: "Apakah rute ini membantu?", arr_rated_thanks: "Terima kasih atas penilaiannya!", arr_spot_issue: "Ada kendala?", btn_yes: "Ya", btn_issue: "Kendala", dp_boarding_time: "Waktu boarding / janji", arr_back_to_car: "Kembali ke Mobil", arr_parking: "Parkir", arr_nearest_exit: "Pintu Keluar Terdekat", arr_nearest_taxi: "Taksi Terdekat", arr_clear_car: "Hapus Lokasi Mobil", micro_moved: "Pindah", micro_closed: "Tutup", micro_lift_broken: "Lift rusak", micro_wrong_floor: "Lantai salah", lbl_zone: "Zona:", hrs_open: "Buka", hrs_open_24h: "Buka 24 jam", hrs_closed: "Tutup", hrs_closes: "Tutup", hrs_opens: "Buka", ac_recent: "Terakhir", arr_walk_back: "Kembali ke", dp_where_start: "Dari mana Anda mulai?", dp_tap_where_standing: "Ketuk posisi Anda di peta", dp_tap_where_sub: "Atau cari toko terdekat pada kolom Dari di atas.", dp_pick_on_map: "Pilih di Peta", wf_step_free_short: "Tanpa tangga", wf_arrived_chk: "Tiba ✓", wf_issue_ph: "Apa kendalanya? (pintu terkunci, lift rusak…)", btn_send: "Kirim", wf_report_step: "Laporkan langkah", wf_pitstop_lbl: "Tambah singgahan cepat di rute", pc_report_issue: "Laporkan masalah", pc_live_meet: "Ketemuan Live",
       dpq_open: "Buka di ponsel", dpq_scan_route: "Pindai rute", dpq_scan_pin: "Pindai pin", dpq_foot: "Pindai · Tanpa instal app", dpq_pill: "QR Ponsel",
       dir_step_free: "Bebas tangga", dir_suggested: "Disarankan", dir_steps_btn: "Langkah", dir_map_btn: "Peta", dir_start_3d: "Mulai Navigasi 3D", dir_step_sg: "langkah", dir_step_pl: "langkah",
       set_largetext: "Teks besar", set_feedback: "Kirim Masukan / Laporkan Masalah",
@@ -1901,7 +1928,9 @@
       car_title: "Remember My Car", car_bay_lbl: "Bay, Deck or Pillar Note (optional)", car_photo_btn: "Add Pillar Photo", car_photo_hint: "Stored only on your phone · auto-clears in 24h",
       car_save_btn: "Save Car Spot", car_walk_now: "Walk Back", car_walk_pay: "Via Pay Station", car_clear_btn: "Clear",
       wf_lost_btn: "Lost?", wf_snap_sign: "Snap Sign", wf_prev_step: "Prev", wf_next_step: "Next Step →", wf_mark_arrived: "Mark Arrived", wf_done: "Done",
-      wf_all_steps: "All {n} steps & options", wf_route_opts: "Route options", wf_step_lbl: "STEP", wf_of_lbl: "OF", wf_recenter: "Recenter", wf_lifts_only: "♿ Avoid stairs",
+      wf_ra_title: "Lost? Tap a nearby spot", wf_ra_near_lbl: "Tap a nearby landmark you can see (no camera needed):", wf_ra_cam_lbl: "Or orient with camera (instant · never saved):", wf_report_btn: "Report",
+      dir_edit_btn: "Edit", dir_map_btn: "Map", dir_steps_btn: "Steps",
+      wf_all_steps: "All {n} steps & options", wf_route_opts: "Route options", wf_show: "Show", wf_hide: "Hide", wf_step_lbl: "STEP", wf_of_lbl: "OF", wf_recenter: "Recenter", wf_lifts_only: "♿ Avoid stairs",
       wf_orbit_zoom_hint: "↔ Drag to orbit · Pinch/scroll to zoom", wf_fps_hint: "↔ Drag to look · Pinch/scroll to zoom",
       set_autoclean: "Auto-clean >30d", set_tile_cap: "Tile cap", set_factory_reset: "Factory Reset All Data",
       set_factory_reset_sub: "Deletes Saved Favourites, preferences, IndexedDB & reloads", set_reset_btn: "Reset All Data"
@@ -1912,7 +1941,9 @@
       car_title: "تذكّر موقع سيارتي", car_bay_lbl: "ملاحظة الموقف أو الطابق أو العمود (اختياري)", car_photo_btn: "إضافة صورة للعمود", car_photo_hint: "تُحفظ على هاتفك فقط · تُمسح تلقائياً خلال 24 ساعة",
       car_save_btn: "حفظ موقع السيارة", car_walk_now: "العودة مشياً", car_walk_pay: "عبر جهاز الدفع", car_clear_btn: "مسح",
       wf_lost_btn: "ضائع؟", wf_snap_sign: "صوّر اللوحة", wf_prev_step: "السابق", wf_next_step: "الخطوة التالية ←", wf_mark_arrived: "تأكيد الوصول", wf_done: "تم",
-      wf_all_steps: "كل {n} خطوات والخيارات", wf_route_opts: "خيارات المسار", wf_step_lbl: "الخطوة", wf_of_lbl: "من", wf_recenter: "توسيط", wf_lifts_only: "♿ بلا سلالم",
+      wf_ra_title: "ضائع؟ اختر مكاناً قريباً", wf_ra_near_lbl: "اضغط على معلم قريب تراه أمامك (بدون كاميرا):", wf_ra_cam_lbl: "أو حدّد موقعك بالكاميرا (فوري · لا يُحفظ):", wf_report_btn: "إبلاغ",
+      dir_edit_btn: "تعديل", dir_map_btn: "الخريطة", dir_steps_btn: "الخطوات",
+      wf_all_steps: "كل {n} خطوات والخيارات", wf_route_opts: "خيارات المسار", wf_show: "عرض", wf_hide: "إخفاء", wf_step_lbl: "الخطوة", wf_of_lbl: "من", wf_recenter: "توسيط", wf_lifts_only: "♿ بلا سلالم",
       wf_orbit_zoom_hint: "↔ اسحب لتدوير \u20663D\u2069 · قرّب أو مرّر للتكبير", wf_fps_hint: "↔ اسحب للنظر حولك · قرّب أو مرّر للتكبير",
       set_autoclean: "تنظيف تلقائي >30 يوماً", set_tile_cap: "حد الخرائط", set_factory_reset: "إعادة ضبط المصنع",
       set_factory_reset_sub: "يمسح الأماكن المحفوظة والتفضيلات وبيانات التخزين ويعيد التحميل", set_reset_btn: "مسح جميع البيانات"
@@ -1923,7 +1954,7 @@
       car_title: "Recordar mi coche", car_bay_lbl: "Plaza, planta o columna (opcional)", car_photo_btn: "Añadir foto", car_photo_hint: "Solo en tu móvil · se borra en 24h",
       car_save_btn: "Guardar ubicación", car_walk_now: "Volver caminando", car_walk_pay: "Pasar por cajero", car_clear_btn: "Borrar",
       wf_lost_btn: "¿Perdido?", wf_snap_sign: "Foto cartel", wf_prev_step: "Anterior", wf_next_step: "Siguiente →", wf_mark_arrived: "Llegué", wf_done: "Listo",
-      wf_all_steps: "Ver {n} pasos y opciones", wf_route_opts: "Opciones de ruta", wf_step_lbl: "PASO", wf_of_lbl: "DE", wf_recenter: "Centrar", wf_lifts_only: "♿ Sin escaleras",
+      wf_all_steps: "Ver {n} pasos y opciones", wf_route_opts: "Opciones de ruta", wf_show: "Ver", wf_hide: "Ocultar", wf_step_lbl: "PASO", wf_of_lbl: "DE", wf_recenter: "Centrar", wf_lifts_only: "♿ Sin escaleras",
       wf_orbit_zoom_hint: "↔ Arrastra para girar · Pellizca para zoom", wf_fps_hint: "↔ Arrastra para mirar · Pellizca para zoom",
       set_autoclean: "Autolimpiar >30d", set_tile_cap: "Límite mapas", set_factory_reset: "Restablecer todos los datos",
       set_factory_reset_sub: "Elimina favoritos, ajustes y caché local", set_reset_btn: "Restablecer datos"
@@ -1934,7 +1965,7 @@
       car_title: "Mémoriser ma voiture", car_bay_lbl: "Place, niveau ou pilier (optionnel)", car_photo_btn: "Ajouter photo", car_photo_hint: "Stockée sur votre mobile · effacée sous 24h",
       car_save_btn: "Enregistrer la place", car_walk_now: "Revenir à pied", car_walk_pay: "Via caisse", car_clear_btn: "Effacer",
       wf_lost_btn: "Perdu ?", wf_snap_sign: "Photo panneau", wf_prev_step: "Préc.", wf_next_step: "Suivant →", wf_mark_arrived: "Arrivé", wf_done: "Terminé",
-      wf_all_steps: "Toutes les {n} étapes", wf_route_opts: "Options", wf_step_lbl: "ÉTAPE", wf_of_lbl: "SUR", wf_recenter: "Recentrer", wf_lifts_only: "♿ Sans marches",
+      wf_all_steps: "Toutes les {n} étapes", wf_route_opts: "Options", wf_show: "Afficher", wf_hide: "Masquer", wf_step_lbl: "ÉTAPE", wf_of_lbl: "SUR", wf_recenter: "Recentrer", wf_lifts_only: "♿ Sans marches",
       wf_orbit_zoom_hint: "↔ Glisser pour pivoter · Pincer pour zoomer", wf_fps_hint: "↔ Glisser pour regarder · Pincer pour zoomer",
       set_autoclean: "Nettoyage >30j", set_tile_cap: "Limite tuiles", set_factory_reset: "Réinitialiser toutes les données",
       set_factory_reset_sub: "Efface favoris, préférences et cache local", set_reset_btn: "Tout réinitialiser"
@@ -1945,7 +1976,7 @@
       car_title: "Auto merken", car_bay_lbl: "Parkplatz, Deck oder Pfeiler (optional)", car_photo_btn: "Pfeiler-Foto", car_photo_hint: "Nur auf deinem Handy · löscht nach 24h",
       car_save_btn: "Parkplatz speichern", car_walk_now: "Zurückgehen", car_walk_pay: "Über Kassenautomat", car_clear_btn: "Löschen",
       wf_lost_btn: "Verlaufen?", wf_snap_sign: "Schild foto", wf_prev_step: "Zurück", wf_next_step: "Weiter →", wf_mark_arrived: "Angekommen", wf_done: "Fertig",
-      wf_all_steps: "Alle {n} Schritte & Optionen", wf_route_opts: "Routenoptionen", wf_step_lbl: "SCHRITT", wf_of_lbl: "VON", wf_recenter: "Zentrieren", wf_lifts_only: "♿ Barrierefrei",
+      wf_all_steps: "Alle {n} Schritte & Optionen", wf_route_opts: "Routenoptionen", wf_show: "Zeigen", wf_hide: "Ausblenden", wf_step_lbl: "SCHRITT", wf_of_lbl: "VON", wf_recenter: "Zentrieren", wf_lifts_only: "♿ Barrierefrei",
       wf_orbit_zoom_hint: "↔ Ziehen zum Drehen · Zoomen mit Geste", wf_fps_hint: "↔ Ziehen zum Umsehen · Zoomen mit Geste",
       set_autoclean: "Auto-Löschen >30T", set_tile_cap: "Karten-Limit", set_factory_reset: "Alle Daten zurücksetzen",
       set_factory_reset_sub: "Löscht Favoriten, Einstellungen & lokalen Cache", set_reset_btn: "Alle Daten löschen"
@@ -1956,7 +1987,7 @@
       car_title: "Lembrar meu carro", car_bay_lbl: "Vaga, andar ou pilar (opcional)", car_photo_btn: "Foto do pilar", car_photo_hint: "Salva só no celular · apaga em 24h",
       car_save_btn: "Salvar vaga", car_walk_now: "Voltar a pé", car_walk_pay: "Passar no caixa", car_clear_btn: "Limpar",
       wf_lost_btn: "Perdido?", wf_snap_sign: "Foto placa", wf_prev_step: "Anterior", wf_next_step: "Próximo →", wf_mark_arrived: "Cheguei", wf_done: "Concluir",
-      wf_all_steps: "Ver {n} passos e opções", wf_route_opts: "Opções", wf_step_lbl: "PASSO", wf_of_lbl: "DE", wf_recenter: "Centralizar", wf_lifts_only: "♿ Sem escadas",
+      wf_all_steps: "Ver {n} passos e opções", wf_route_opts: "Opções", wf_show: "Ver", wf_hide: "Ocultar", wf_step_lbl: "PASSO", wf_of_lbl: "DE", wf_recenter: "Centralizar", wf_lifts_only: "♿ Sem escadas",
       wf_orbit_zoom_hint: "↔ Arraste para girar · Pinça para zoom", wf_fps_hint: "↔ Arraste para olhar · Pinça para zoom",
       set_autoclean: "Limpeza >30d", set_tile_cap: "Limite mapas", set_factory_reset: "Redefinir todos os dados",
       set_factory_reset_sub: "Apaga favoritos, preferências e cache local", set_reset_btn: "Redefinir dados"
@@ -1967,7 +1998,7 @@
       car_title: "Ricorda la mia auto", car_bay_lbl: "Posto, piano o pilastro (opzionale)", car_photo_btn: "Foto pilastro", car_photo_hint: "Salvata solo sul telefono · scade in 24h",
       car_save_btn: "Salva parcheggio", car_walk_now: "Torna a piedi", car_walk_pay: "Via cassa", car_clear_btn: "Cancella",
       wf_lost_btn: "Perso?", wf_snap_sign: "Foto cartello", wf_prev_step: "Prec.", wf_next_step: "Avanti →", wf_mark_arrived: "Arrivato", wf_done: "Fatto",
-      wf_all_steps: "Tutti i {n} passi e opzioni", wf_route_opts: "Opzioni", wf_step_lbl: "PASSO", wf_of_lbl: "DI", wf_recenter: "Ricentra", wf_lifts_only: "♿ Senza scale",
+      wf_all_steps: "Tutti i {n} passi e opzioni", wf_route_opts: "Opzioni", wf_show: "Mostra", wf_hide: "Nascondi", wf_step_lbl: "PASSO", wf_of_lbl: "DI", wf_recenter: "Ricentra", wf_lifts_only: "♿ Senza scale",
       wf_orbit_zoom_hint: "↔ Trascina per ruotare · Pizzica per zoom", wf_fps_hint: "↔ Trascina per guardare · Pizzica per zoom",
       set_autoclean: "Pulizia >30g", set_tile_cap: "Limite mappe", set_factory_reset: "Ripristina tutti i dati",
       set_factory_reset_sub: "Elimina preferiti, impostazioni e cache locale", set_reset_btn: "Ripristina dati"
@@ -2115,6 +2146,209 @@
     if (STRINGS[lang]) Object.assign(STRINGS[lang], ROUND6_HUD_I18N[lang]);
   });
 
+  // Round 7 Locations Pack Switcher Localization (all 14 locales; en-US inherits en)
+  const VENUES_I18N = {
+    en: {
+      loc_browse_places: "Browse Places", loc_unselect: "Unselect", loc_outdoor_map: "Outdoor Map",
+      loc_tap_below: "Tap a venue below", loc_ai_info: "AI info",
+      loc_filter_ph: "Filter malls, hospitals, airports…", loc_all: "All",
+      loc_sec_mall: "Malls", loc_sec_hospital: "Hospitals", loc_sec_campus: "Campuses",
+      loc_sec_transit: "Transit", loc_sec_other: "Other",
+      loc_hdr_nearby: "Nearby Venues", loc_hdr_switch: "Switch to Another Venue", loc_hdr_all: "All Mapped Venues",
+      loc_in_view: "In View", loc_active: "Active",
+      loc_place: "place", loc_places: "places", loc_floor: "floor", loc_floors: "floors",
+      loc_no_match: "No mapped venue matches", loc_show_all: "Show all venues",
+      loc_all_locations: "All Venues", loc_by_wing: "By Wing", loc_route_btn: "Route",
+      loc_search_inside: "Search inside {name}…",
+      loc_unselected_toast: "Unselected {name} · Outdoor Map", loc_viewing_outdoor: "Viewing Outdoor Map",
+      loc_terms_aria: "Terms & layout sources"
+    },
+    ar: {
+      loc_browse_places: "تصفح الأماكن", loc_unselect: "إلغاء التحديد", loc_outdoor_map: "الخريطة الخارجية",
+      loc_tap_below: "اختر موقعاً أدناه", loc_ai_info: "معلومات AI",
+      loc_filter_ph: "تصفية المولات والمستشفيات والمطارات…", loc_all: "الكل",
+      loc_sec_mall: "مولات", loc_sec_hospital: "مستشفيات", loc_sec_campus: "جامعات",
+      loc_sec_transit: "مواصلات", loc_sec_other: "أخرى",
+      loc_hdr_nearby: "مواقع قريبة", loc_hdr_switch: "التبديل إلى موقع آخر", loc_hdr_all: "جميع المواقع المرسومة",
+      loc_in_view: "في العرض", loc_active: "نشط",
+      loc_place: "مكان", loc_places: "مكان", loc_floor: "طابق", loc_floors: "طوابق",
+      loc_no_match: "لا يوجد موقع مطابق", loc_show_all: "عرض جميع المواقع",
+      loc_all_locations: "جميع المواقع", loc_by_wing: "حسب الجناح", loc_route_btn: "مسار",
+      loc_search_inside: "ابحث داخل {name}…",
+      loc_unselected_toast: "تم إلغاء تحديد {name} · الخريطة الخارجية", loc_viewing_outdoor: "عرض الخريطة الخارجية",
+      loc_terms_aria: "الشروط ومصادر المخطط"
+    },
+    es: {
+      loc_browse_places: "Explorar lugares", loc_unselect: "Quitar", loc_outdoor_map: "Mapa exterior",
+      loc_tap_below: "Elige una ubicación abajo", loc_ai_info: "Info IA",
+      loc_filter_ph: "Filtrar centros, hospitales, aeropuertos…", loc_all: "Todos",
+      loc_sec_mall: "Centros", loc_sec_hospital: "Hospitales", loc_sec_campus: "Campus",
+      loc_sec_transit: "Transporte", loc_sec_other: "Otros",
+      loc_hdr_nearby: "Lugares cercanos", loc_hdr_switch: "Cambiar a otro lugar", loc_hdr_all: "Todos los lugares",
+      loc_in_view: "En vista", loc_active: "Activo",
+      loc_place: "lugar", loc_places: "lugares", loc_floor: "planta", loc_floors: "plantas",
+      loc_no_match: "Ningún lugar coincide con", loc_show_all: "Mostrar todos los lugares",
+      loc_all_locations: "Todos los lugares", loc_by_wing: "Por ala", loc_route_btn: "Ruta",
+      loc_search_inside: "Buscar en {name}…",
+      loc_unselected_toast: "{name} quitado · Mapa exterior", loc_viewing_outdoor: "Viendo mapa exterior",
+      loc_terms_aria: "Términos y fuentes del plano"
+    },
+    fr: {
+      loc_browse_places: "Parcourir les lieux", loc_unselect: "Quitter", loc_outdoor_map: "Carte extérieure",
+      loc_tap_below: "Choisissez un lieu ci-dessous", loc_ai_info: "Info IA",
+      loc_filter_ph: "Filtrer centres, hôpitaux, aéroports…", loc_all: "Tous",
+      loc_sec_mall: "Centres", loc_sec_hospital: "Hôpitaux", loc_sec_campus: "Campus",
+      loc_sec_transit: "Transports", loc_sec_other: "Autres",
+      loc_hdr_nearby: "Lieux proches", loc_hdr_switch: "Changer de lieu", loc_hdr_all: "Tous les lieux",
+      loc_in_view: "À l'écran", loc_active: "Actif",
+      loc_place: "lieu", loc_places: "lieux", loc_floor: "étage", loc_floors: "étages",
+      loc_no_match: "Aucun lieu ne correspond à", loc_show_all: "Afficher tous les lieux",
+      loc_all_locations: "Tous les lieux", loc_by_wing: "Par aile", loc_route_btn: "Trajet",
+      loc_search_inside: "Rechercher dans {name}…",
+      loc_unselected_toast: "{name} désélectionné · Carte extérieure", loc_viewing_outdoor: "Carte extérieure",
+      loc_terms_aria: "Conditions et sources du plan"
+    },
+    de: {
+      loc_browse_places: "Orte durchsuchen", loc_unselect: "Abwählen", loc_outdoor_map: "Außenkarte",
+      loc_tap_below: "Unten einen Ort wählen", loc_ai_info: "KI-Info",
+      loc_filter_ph: "Center, Kliniken, Flughäfen filtern…", loc_all: "Alle",
+      loc_sec_mall: "Center", loc_sec_hospital: "Kliniken", loc_sec_campus: "Campus",
+      loc_sec_transit: "Verkehr", loc_sec_other: "Sonstige",
+      loc_hdr_nearby: "Orte in der Nähe", loc_hdr_switch: "Anderen Ort wählen", loc_hdr_all: "Alle kartierten Orte",
+      loc_in_view: "Im Blick", loc_active: "Aktiv",
+      loc_place: "Ort", loc_places: "Orte", loc_floor: "Etage", loc_floors: "Etagen",
+      loc_no_match: "Kein Ort passt zu", loc_show_all: "Alle Orte anzeigen",
+      loc_all_locations: "Alle Orte", loc_by_wing: "Nach Flügel", loc_route_btn: "Route",
+      loc_search_inside: "In {name} suchen…",
+      loc_unselected_toast: "{name} abgewählt · Außenkarte", loc_viewing_outdoor: "Außenkarte aktiv",
+      loc_terms_aria: "Hinweise & Planquellen"
+    },
+    pt: {
+      loc_browse_places: "Ver locais", loc_unselect: "Remover", loc_outdoor_map: "Mapa externo",
+      loc_tap_below: "Toque em um local abaixo", loc_ai_info: "Info IA",
+      loc_filter_ph: "Filtrar shoppings, hospitais, aeroportos…", loc_all: "Todos",
+      loc_sec_mall: "Shoppings", loc_sec_hospital: "Hospitais", loc_sec_campus: "Campus",
+      loc_sec_transit: "Transporte", loc_sec_other: "Outros",
+      loc_hdr_nearby: "Locais próximos", loc_hdr_switch: "Trocar de local", loc_hdr_all: "Todos os locais",
+      loc_in_view: "Na tela", loc_active: "Ativo",
+      loc_place: "local", loc_places: "locais", loc_floor: "andar", loc_floors: "andares",
+      loc_no_match: "Nenhum local corresponde a", loc_show_all: "Mostrar todos os locais",
+      loc_all_locations: "Todos os locais", loc_by_wing: "Por ala", loc_route_btn: "Rota",
+      loc_search_inside: "Buscar em {name}…",
+      loc_unselected_toast: "{name} removido · Mapa externo", loc_viewing_outdoor: "Vendo mapa externo",
+      loc_terms_aria: "Termos e fontes do mapa"
+    },
+    it: {
+      loc_browse_places: "Esplora luoghi", loc_unselect: "Deseleziona", loc_outdoor_map: "Mappa esterna",
+      loc_tap_below: "Tocca un luogo qui sotto", loc_ai_info: "Info IA",
+      loc_filter_ph: "Filtra centri, ospedali, aeroporti…", loc_all: "Tutti",
+      loc_sec_mall: "Centri", loc_sec_hospital: "Ospedali", loc_sec_campus: "Campus",
+      loc_sec_transit: "Trasporti", loc_sec_other: "Altri",
+      loc_hdr_nearby: "Luoghi vicini", loc_hdr_switch: "Passa a un altro luogo", loc_hdr_all: "Tutti i luoghi",
+      loc_in_view: "In vista", loc_active: "Attivo",
+      loc_place: "luogo", loc_places: "luoghi", loc_floor: "piano", loc_floors: "piani",
+      loc_no_match: "Nessun luogo corrisponde a", loc_show_all: "Mostra tutti i luoghi",
+      loc_all_locations: "Tutti i luoghi", loc_by_wing: "Per ala", loc_route_btn: "Percorso",
+      loc_search_inside: "Cerca in {name}…",
+      loc_unselected_toast: "{name} deselezionato · Mappa esterna", loc_viewing_outdoor: "Mappa esterna",
+      loc_terms_aria: "Termini e fonti della mappa"
+    },
+    ja: {
+      loc_browse_places: "施設内を見る", loc_unselect: "解除", loc_outdoor_map: "屋外マップ",
+      loc_tap_below: "下から施設を選択", loc_ai_info: "AI情報",
+      loc_filter_ph: "モール・病院・空港を絞り込み…", loc_all: "すべて",
+      loc_sec_mall: "モール", loc_sec_hospital: "病院", loc_sec_campus: "大学",
+      loc_sec_transit: "交通", loc_sec_other: "その他",
+      loc_hdr_nearby: "近くの施設", loc_hdr_switch: "別の施設に切替", loc_hdr_all: "登録済みの施設",
+      loc_in_view: "表示中", loc_active: "選択中",
+      loc_place: "件", loc_places: "件", loc_floor: "階", loc_floors: "フロア",
+      loc_no_match: "一致する施設がありません", loc_show_all: "すべての施設を表示",
+      loc_all_locations: "すべての施設", loc_by_wing: "エリア別", loc_route_btn: "ルート",
+      loc_search_inside: "{name}内を検索…",
+      loc_unselected_toast: "{name}を解除 · 屋外マップ", loc_viewing_outdoor: "屋外マップを表示中",
+      loc_terms_aria: "規約とマップ出典"
+    },
+    ko: {
+      loc_browse_places: "장소 둘러보기", loc_unselect: "선택 해제", loc_outdoor_map: "야외 지도",
+      loc_tap_below: "아래에서 장소를 선택하세요", loc_ai_info: "AI 정보",
+      loc_filter_ph: "쇼핑몰, 병원, 공항 필터링…", loc_all: "전체",
+      loc_sec_mall: "쇼핑몰", loc_sec_hospital: "병원", loc_sec_campus: "캠퍼스",
+      loc_sec_transit: "교통", loc_sec_other: "기타",
+      loc_hdr_nearby: "주변 장소", loc_hdr_switch: "다른 장소로 전환", loc_hdr_all: "모든 지도 장소",
+      loc_in_view: "화면 내", loc_active: "활성",
+      loc_place: "곳", loc_places: "곳", loc_floor: "층", loc_floors: "개 층",
+      loc_no_match: "일치하는 장소가 없습니다", loc_show_all: "모든 장소 보기",
+      loc_all_locations: "모든 장소", loc_by_wing: "구역별", loc_route_btn: "경로",
+      loc_search_inside: "{name} 내부 검색…",
+      loc_unselected_toast: "{name} 해제됨 · 야외 지도", loc_viewing_outdoor: "야외 지도 보기",
+      loc_terms_aria: "약관 및 도면 출처"
+    },
+    zh: {
+      loc_browse_places: "浏览场所", loc_unselect: "取消选择", loc_outdoor_map: "室外地图",
+      loc_tap_below: "点击下方场所进入", loc_ai_info: "AI 信息",
+      loc_filter_ph: "筛选商场、医院、机场…", loc_all: "全部",
+      loc_sec_mall: "商场", loc_sec_hospital: "医院", loc_sec_campus: "校园",
+      loc_sec_transit: "交通", loc_sec_other: "其他",
+      loc_hdr_nearby: "附近场所", loc_hdr_switch: "切换其他场所", loc_hdr_all: "所有已绘场所",
+      loc_in_view: "视野内", loc_active: "当前",
+      loc_place: "个地点", loc_places: "个地点", loc_floor: "层", loc_floors: "层",
+      loc_no_match: "没有匹配的场所", loc_show_all: "显示全部场所",
+      loc_all_locations: "全部场所", loc_by_wing: "按区域", loc_route_btn: "路线",
+      loc_search_inside: "在 {name} 内搜索…",
+      loc_unselected_toast: "已退出 {name} · 室外地图", loc_viewing_outdoor: "正在查看室外地图",
+      loc_terms_aria: "条款与布局来源"
+    },
+    "zh-TW": {
+      loc_browse_places: "瀏覽場所", loc_unselect: "取消選取", loc_outdoor_map: "室外地圖",
+      loc_tap_below: "點擊下方場所進入", loc_ai_info: "AI 資訊",
+      loc_filter_ph: "篩選商場、醫院、機場…", loc_all: "全部",
+      loc_sec_mall: "商場", loc_sec_hospital: "醫院", loc_sec_campus: "校園",
+      loc_sec_transit: "交通", loc_sec_other: "其他",
+      loc_hdr_nearby: "附近場所", loc_hdr_switch: "切換其他場所", loc_hdr_all: "所有已繪場所",
+      loc_in_view: "視野內", loc_active: "目前",
+      loc_place: "個地點", loc_places: "個地點", loc_floor: "層", loc_floors: "層",
+      loc_no_match: "沒有符合的場所", loc_show_all: "顯示全部場所",
+      loc_all_locations: "全部場所", loc_by_wing: "依區域", loc_route_btn: "路線",
+      loc_search_inside: "在 {name} 內搜尋…",
+      loc_unselected_toast: "已退出 {name} · 室外地圖", loc_viewing_outdoor: "正在檢視室外地圖",
+      loc_terms_aria: "條款與圖資來源"
+    },
+    tr: {
+      loc_browse_places: "Yerlere Göz At", loc_unselect: "Seçimi Kaldır", loc_outdoor_map: "Dış Harita",
+      loc_tap_below: "Aşağıdan bir konum seçin", loc_ai_info: "AI bilgisi",
+      loc_filter_ph: "AVM, hastane, havalimanı filtrele…", loc_all: "Tümü",
+      loc_sec_mall: "AVM", loc_sec_hospital: "Hastane", loc_sec_campus: "Kampüs",
+      loc_sec_transit: "Ulaşım", loc_sec_other: "Diğer",
+      loc_hdr_nearby: "Yakın Konumlar", loc_hdr_switch: "Başka Konuma Geç", loc_hdr_all: "Tüm Haritalı Konumlar",
+      loc_in_view: "Görünümde", loc_active: "Aktif",
+      loc_place: "yer", loc_places: "yer", loc_floor: "kat", loc_floors: "kat",
+      loc_no_match: "Eşleşen konum bulunamadı", loc_show_all: "Tüm konumları göster",
+      loc_all_locations: "Tüm Konumlar", loc_by_wing: "Kanada Göre", loc_route_btn: "Rota",
+      loc_search_inside: "{name} içinde ara…",
+      loc_unselected_toast: "{name} seçimi kaldırıldı · Dış Harita", loc_viewing_outdoor: "Dış Harita görüntüleniyor",
+      loc_terms_aria: "Koşullar ve plan kaynakları"
+    },
+    id: {
+      loc_browse_places: "Jelajahi Tempat", loc_unselect: "Batal Pilih", loc_outdoor_map: "Peta Luar",
+      loc_tap_below: "Ketuk lokasi di bawah", loc_ai_info: "Info AI",
+      loc_filter_ph: "Saring mal, rumah sakit, bandara…", loc_all: "Semua",
+      loc_sec_mall: "Mal", loc_sec_hospital: "Rumah Sakit", loc_sec_campus: "Kampus",
+      loc_sec_transit: "Transportasi", loc_sec_other: "Lainnya",
+      loc_hdr_nearby: "Lokasi Terdekat", loc_hdr_switch: "Pindah ke Lokasi Lain", loc_hdr_all: "Semua Lokasi Terpetakan",
+      loc_in_view: "Di Layar", loc_active: "Aktif",
+      loc_place: "tempat", loc_places: "tempat", loc_floor: "lantai", loc_floors: "lantai",
+      loc_no_match: "Tidak ada lokasi yang cocok", loc_show_all: "Tampilkan semua lokasi",
+      loc_all_locations: "Semua Lokasi", loc_by_wing: "Per Area", loc_route_btn: "Rute",
+      loc_search_inside: "Cari di dalam {name}…",
+      loc_unselected_toast: "{name} dibatalkan · Peta Luar", loc_viewing_outdoor: "Menampilkan Peta Luar",
+      loc_terms_aria: "Ketentuan & sumber denah"
+    }
+  };
+  Object.keys(VENUES_I18N).forEach(function (lang) {
+    if (STRINGS[lang]) Object.assign(STRINGS[lang], VENUES_I18N[lang]);
+  });
+  // === INDOORSTEP_I18N_STRINGS_END ===
+
   function normalize(raw) {
     if (!raw) return null;
     const s = String(raw).trim().replace(/_/g, "-");
@@ -2218,9 +2452,63 @@
       const k = el.getAttribute("data-i18n-aria");
       if (k) el.setAttribute("aria-label", t(k));
     });
-    rootEl.querySelectorAll("select[data-lang-picker]").forEach(function (sel) {
-      if (sel.value !== currentLang) sel.value = currentLang;
+    rootEl.querySelectorAll("select[data-lang-picker], select[data-site-lang-picker]").forEach(function (sel) {
+      sel.value = currentLang;
+      sel.setAttribute("data-selected-lang", currentLang);
+      sel.title = meta.name ? ("Language: " + meta.name) : "Language";
+      Array.prototype.forEach.call(sel.options || [], function (o) {
+        const isSel = (o.value === currentLang);
+        o.selected = isSel;
+        o.defaultSelected = isSel;
+      });
     });
+  }
+
+  function syncUrlLangParam(norm) {
+    try {
+      if (typeof window === "undefined" || !window.location || !window.history || typeof window.history.replaceState !== "function") return;
+      const u = new URL(window.location.href);
+      if (u.searchParams.has("lang") && u.searchParams.get("lang") !== norm) {
+        u.searchParams.set("lang", norm);
+        window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  }
+
+  const _localeLoadPromises = {};
+  function registerLocalePack(code, payload) {
+    const norm = normalize(code);
+    if (!norm || !payload || typeof payload !== "object") return false;
+    if (payload.strings && typeof payload.strings === "object") {
+      STRINGS[norm] = Object.assign({}, STRINGS[norm] || {}, payload.strings);
+    }
+    if (payload.route && typeof payload.route === "object") {
+      ROUTE_DICT[norm] = Object.assign({}, ROUTE_DICT[norm] || {}, payload.route);
+    }
+    if (norm === currentLang && typeof document !== "undefined") {
+      applyDom(document);
+      listeners.forEach(function (fn) { try { fn(norm, getMeta(norm)); } catch (e) {} });
+    }
+    return true;
+  }
+  function ensureLocaleLoaded(code) {
+    const norm = normalize(code) || currentLang;
+    if (!norm || norm === "en" || norm === "en-US") return Promise.resolve(true);
+    if (STRINGS[norm] && ROUTE_DICT[norm]) return Promise.resolve(true);
+    if (typeof document === "undefined" || typeof window === "undefined") return Promise.resolve(false);
+    const iMap = window.__ISTEP_CHUNKS__ && window.__ISTEP_CHUNKS__.i18n;
+    const rel = iMap && iMap[norm];
+    if (!rel) return Promise.resolve(Boolean(STRINGS[norm]));
+    if (_localeLoadPromises[norm]) return _localeLoadPromises[norm];
+    _localeLoadPromises[norm] = new Promise(function (resolve) {
+      const s = document.createElement("script");
+      s.src = "./" + rel;
+      s.async = true;
+      s.onload = function () { resolve(Boolean(STRINGS[norm])); };
+      s.onerror = function () { delete _localeLoadPromises[norm]; resolve(false); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return _localeLoadPromises[norm];
   }
 
   function setLang(code, persist) {
@@ -2228,9 +2516,18 @@
     currentLang = norm;
     if (persist !== false) {
       try { localStorage.setItem(STORAGE_KEY, norm); } catch (e) {}
+      syncUrlLangParam(norm);
+    }
+    if (norm !== "en" && norm !== "en-US" && (!STRINGS[norm] || !ROUTE_DICT[norm])) {
+      ensureLocaleLoaded(norm);
     }
     applyDom(document);
     listeners.forEach(function (fn) { try { fn(norm, getMeta(norm)); } catch (e) {} });
+    try {
+      if (typeof window !== "undefined" && typeof CustomEvent === "function") {
+        window.dispatchEvent(new CustomEvent("indoorstep-lang-change", { detail: { lang: norm, apiLang: norm.split("-")[0] } }));
+      }
+    } catch (e) {}
     return norm;
   }
 
@@ -2249,12 +2546,39 @@
       opt.textContent = compact
         ? l.short
         : (l.short === l.name ? l.name : (l.short + " · " + l.name));
-      if (l.code === currentLang) opt.selected = true;
+      const isCur = (l.code === currentLang);
+      opt.selected = isCur;
+      opt.defaultSelected = isCur;
       sel.appendChild(opt);
     });
-    sel.addEventListener("change", function () {
-      setLang(sel.value, true);
+    sel.value = currentLang;
+    sel.setAttribute("data-selected-lang", currentLang);
+    const meta = getMeta(currentLang);
+    if (meta && meta.name) sel.title = "Language: " + meta.name;
+    if (!sel._istepLangBound) {
+      sel._istepLangBound = true;
+      sel.addEventListener("change", function () {
+        setLang(sel.value, true);
+      });
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    const resyncLangFromStorage = function () {
+      const next = detectLang();
+      if (next && next !== currentLang) {
+        setLang(next, false);
+      } else {
+        applyDom(document);
+      }
+    };
+    window.addEventListener("storage", function (ev) {
+      if (ev && ev.key === STORAGE_KEY) {
+        const next = normalize(ev.newValue) || detectLang();
+        if (next && next !== currentLang) setLang(next, false);
+        else applyDom(document);
+      }
     });
+    window.addEventListener("pageshow", resyncLangFromStorage);
   }
 
   function speak(text, langOverride, opts) {
@@ -2315,6 +2639,7 @@
 
   // Localize dynamically constructed turn-by-turn route strings into any of the 12 non-English languages
   // while keeping venue/shop/lift proper names untouched.
+  // === INDOORSTEP_I18N_ROUTE_START ===
   const ROUTE_DICT = {
     es: {
       walkOutTo: "Camina {d} al exterior hasta {t}", walkTo: "Camina {d} hasta {t}",
@@ -2653,6 +2978,8 @@
       viaStairs: "عبر الدرج", viaEsc: "عبر السلم الكهربائي", viaLift: "عبر المصعد", via: "عبر ",
       outOfOrder: "معطل؟ إعادة التوجيه", noSfRoute: "لا يوجد مسار بالمصعد",
       preview: "معاينة", live: "مباشر", done: "تم", def: "الافتراضي",
+      fastest: "الأسرع", shortest: "الأقصر", best: "الأفضل", stepFree: "بدون درج",
+      liftStairs: "مصعد + درج", liftEsc: "مصعد + سلم كهربائي",
       enter: "دخول ", exit: "خروج ", outdoors: "خارجي",
       dirs: { north: "الشمال", south: "الجنوب", east: "الشرق", west: "الغرب", northeast: "الشمال الشرقي", northwest: "الشمال الغربي", southeast: "الجنوب الشرقي", southwest: "الجنوب الغربي" }
     },
@@ -2725,6 +3052,7 @@
       dirs: { north: "utara", south: "selatan", east: "timur", west: "barat", northeast: "timur laut", northwest: "barat laut", southeast: "tenggara", southwest: "barat daya" }
     }
   };
+  // === INDOORSTEP_I18N_ROUTE_END ===
 
   function localizeRouteText(str, langOverride) {
     if (str == null) return "";
@@ -2821,6 +3149,12 @@
       "Final approach": d.finalApproach,
       "Step-Free Lift": d.sfLift,
       "Step-Free Ramp": d.sfRamp,
+      "Step-Free": d.stepFree || (d.sfCheck ? d.sfCheck.replace(/\s*✓$/, "") : "Step-Free"),
+      "Fastest": d.fastest || (STRINGS[lang] && STRINGS[lang].btn_fastest) || "Fastest",
+      "Shortest": d.shortest || "Shortest",
+      "Best": d.best || "Best",
+      "Lift + Stairs": d.liftStairs || (d.lift + " + " + d.stairs),
+      "Lift + Escalator": d.liftEsc || (d.lift + " + " + d.escalator),
       "Escalator": d.escalator,
       "Stairs": d.stairs,
       "Outdoors": d.outdoors,
@@ -2848,7 +3182,8 @@
     });
     s = locFloor(s);
     s = s.replace(/~(\d+)\s+steps?\b/gi, function (_, nStr) {
-      return "~" + nStr + " " + (Number(nStr) === 1 ? d.stepSg : d.stepPl);
+      var num = (lang === "ar") ? ("\u2066~" + nStr + "\u2069") : ("~" + nStr);
+      return num + " " + (Number(nStr) === 1 ? d.stepSg : d.stepPl);
     });
     s = s
       .replace(/Step-Free Ramp[\u00A0 ]✓/g, d.sfRampCheck)
@@ -2878,10 +3213,13 @@
   root.IndoorStepI18n = {
     LANGUAGES: LANGUAGES,
     STRINGS: STRINGS,
+    ROUTE_DICT: ROUTE_DICT,
     normalize: normalize,
     detectLang: detectLang,
     getLang: getLang,
     setLang: setLang,
+    registerLocalePack: registerLocalePack,
+    ensureLocaleLoaded: ensureLocaleLoaded,
     getMeta: getMeta,
     isRtl: isRtl,
     getUnits: getUnits,
@@ -2895,4 +3233,7 @@
     buildGuestMessage: buildGuestMessage,
     localizeRouteText: localizeRouteText
   };
+  if (currentLang && currentLang !== "en" && currentLang !== "en-US" && (!STRINGS[currentLang] || !ROUTE_DICT[currentLang])) {
+    ensureLocaleLoaded(currentLang);
+  }
 })(typeof window !== "undefined" ? window : globalThis);
