@@ -7128,10 +7128,7 @@
     const out = [];
     if (!Array.isArray(pts) || !pts.length) return out;
     const pack = getActiveIndoorPack();
-    const segOutdoor = [];
-    for (let i = 0; i < pts.length - 1; i++){
-      segOutdoor.push(isOutdoorSegment(pts[i], pts[i + 1], pack));
-    }
+    const segOutdoor = findOutdoorSegments(pts, pack);
     const pushDedupBadge = b => {
       if (out.some(x => x.role && x.role.startsWith("badge-") && x.floor === b.floor && CP.haversineMeters(x.lat, x.lon, b.lat, b.lon) < 5)) return;
       out.push(b);
@@ -7227,24 +7224,32 @@
         });
       }
       // Outdoor <-> Indoor Door badges (Exit building / Enter building)
+      // Emit ONLY at actual indoor <-> outdoor transitions (start/end of a continuous outdoor run),
+      // never on intermediate vertices along an outdoor footpath!
       if (segOutdoor[i]){
-        const wA = pack ? resolveEffectiveWingForPoint(a, pack) : "";
-        const wB = pack ? resolveEffectiveWingForPoint(b, pack) : "";
-        if (wA && i > 0){
-          pushDedupBadge({
-            role: "badge-door", lat: a.lat, lon: a.lon, floor: fa,
-            onActiveFl: !activeIndFl || fa === activeIndFl,
-            tip: "Exit", label: "Exit building (" + (a.note || a.spot || wA) + ")", code: a.code,
-            neighborPts: collectLegNeighbors(i, i, fa, fa)
-          });
+        const isRunStart = i > 0 && !segOutdoor[i - 1];
+        const isRunEnd = i + 1 < pts.length - 1 && !segOutdoor[i + 1];
+        if (isRunStart){
+          const wExit = pack ? (resolveEffectiveWingForPoint(a, pack) || resolveEffectiveWingForPoint(pts[i - 1], pack)) : "";
+          if (wExit){
+            pushDedupBadge({
+              role: "badge-door", lat: a.lat, lon: a.lon, floor: fa,
+              onActiveFl: !activeIndFl || fa === activeIndFl,
+              tip: "Exit", label: "Exit building (" + (a.note || a.spot || wExit) + ")", code: a.code,
+              neighborPts: collectLegNeighbors(i, i, fa, fa)
+            });
+          }
         }
-        if (wB && i + 1 < pts.length - 1){
-          pushDedupBadge({
-            role: "badge-door", lat: b.lat, lon: b.lon, floor: fb,
-            onActiveFl: !activeIndFl || fb === activeIndFl,
-            tip: "Enter", label: "Enter building (" + (b.note || b.spot || wB) + ")", code: b.code,
-            neighborPts: collectLegNeighbors(i + 1, i + 1, fb, fb)
-          });
+        if (isRunEnd){
+          const wEnter = pack ? (resolveEffectiveWingForPoint(b, pack) || resolveEffectiveWingForPoint(pts[i + 2], pack)) : "";
+          if (wEnter){
+            pushDedupBadge({
+              role: "badge-door", lat: b.lat, lon: b.lon, floor: fb,
+              onActiveFl: !activeIndFl || fb === activeIndFl,
+              tip: "Enter", label: "Enter building (" + (b.note || b.spot || wEnter) + ")", code: b.code,
+              neighborPts: collectLegNeighbors(i + 1, i + 1, fb, fb)
+            });
+          }
         }
       }
     }
@@ -9038,13 +9043,14 @@
               const optPts = (opt && Array.isArray(opt.routeStops)) ? opt.routeStops : [];
               if (optPts.length < 2) continue;
               const altStitched = [];
+              const altOutSegs = findOutdoorSegments(optPts, activePack);
               for (let ai = 0; ai < optPts.length - 1; ai++){
                 const aa = optPts[ai], ab = optPts[ai + 1];
                 if (!aa || !ab || !isFinite(aa.lat) || !isFinite(aa.lon) || !isFinite(ab.lat) || !isFinite(ab.lon)) continue;
                 if (CP.haversineMeters(aa.lat, aa.lon, ab.lat, ab.lon) < 0.4) continue;
                 const afa = String(aa.floor || "U0").toUpperCase();
                 const afb = String(ab.floor || "U0").toUpperCase();
-                const aOut = isOutdoorSegment(aa, ab, activePack);
+                const aOut = altOutSegs[ai];
                 const aFoot = aOut ? state.outdoorFootSegs[footSegKey(aa, ab)] : null;
                 const aCoords = (aFoot && aFoot.ok && Array.isArray(aFoot.coords) && aFoot.coords.length >= 2)
                   ? aFoot.coords
@@ -9075,13 +9081,14 @@
             }
           }
           const markerPts = buildTransitionMarkers(pts, hasIndoorFloor ? activeFl : "");
+          const primOutSegs = findOutdoorSegments(pts, activePack);
           const stitchedLines = [];
           for (let i = 0; i < pts.length - 1; i++){
             const a = pts[i], b = pts[i + 1];
             if (CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) < 0.4) continue;
             const fa = String(a.floor || "U0").toUpperCase();
             const fb = String(b.floor || "U0").toUpperCase();
-            const outdoor = isOutdoorSegment(a, b, activePack);
+            const outdoor = primOutSegs[i];
             const foot = outdoor ? state.outdoorFootSegs[footSegKey(a, b)] : null;
             const coords = (foot && foot.ok && Array.isArray(foot.coords) && foot.coords.length >= 2)
               ? foot.coords
@@ -19066,6 +19073,7 @@
     drawRadar: (...a) => drawRadar(...a),
     ensurePackGraphLoaded: (...a) => ensurePackGraphLoaded(...a),
     findIndoorRoomById: (...a) => findIndoorRoomById(...a),
+    findOutdoorSegments: (...a) => findOutdoorSegments(...a),
     findPackMemberMeta: (...a) => findPackMemberMeta(...a),
     findPackSpotMetaForRoom: (...a) => findPackSpotMetaForRoom(...a),
     findWingForPoint: (...a) => findWingForPoint(...a),

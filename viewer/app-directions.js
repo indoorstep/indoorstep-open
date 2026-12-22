@@ -16,7 +16,7 @@
       buildGoogleMapsNavSteps, getRouteOptionMetrics, buildRoutePointList, calcSearchDistMeters, cleanLandmarkName,
       clearSavedTarget, closeHistoryDrawer, closePinCard, commitRouteStops,
       detectEmergencyQueryClient, disambiguateVenueRoomHint, drawRadar, ensurePackGraphLoaded,
-      findIndoorRoomById, findPackMemberMeta, findPackSpotMetaForRoom, findWingForPoint,
+      findIndoorRoomById, findOutdoorSegments, findPackMemberMeta, findPackSpotMetaForRoom, findWingForPoint,
       fitRouteBounds, footSegKey, formatDisplayWing, formatSearchDist,
       getActiveFeaturedSpot, getActiveIndoorPack, getActiveRouteChain, getActiveScopedPack,
       getAllActiveAreaGraphs, getAllActiveAreaSpots, getEffectiveAvoidConnectors,
@@ -1182,6 +1182,10 @@
       floor: pts[0].floor || "U0", lat: pts[0].lat, lon: pts[0].lon
     });
 
+    const segOutdoor = typeof findOutdoorSegments === "function"
+      ? findOutdoorSegments(pts, pack)
+      : pts.slice(0, -1).map((x, idx) => isOutdoorSegment(x, pts[idx + 1], pack));
+
     for (let i = 0; i < pts.length - 1; i++){
       const a = pts[i], b = pts[i + 1];
       const fa = String(a.floor || "U0").toUpperCase();
@@ -1227,7 +1231,7 @@
         continue;
       }
 
-      const outdoor = isOutdoorSegment(a, b, pack);
+      const outdoor = Boolean(segOutdoor[i]);
       const foot = outdoor ? state.outdoorFootSegs[footSegKey(a, b)] : null;
       const segM = (foot && foot.ok && isFinite(foot.meters)) ? foot.meters : Math.round(d);
       const segSec = (foot && foot.ok && isFinite(foot.seconds)) ? foot.seconds : Math.max(8, Math.round(segM / 1.25));
@@ -1237,11 +1241,13 @@
       if (outdoor){
         hasOutdoor = true;
         if (foot && foot.ok) hasOutdoorSnapped = true;
-        const wA = pack ? resolveEffectiveWingForPoint(a, pack) : "";
-        const wB = pack ? resolveEffectiveWingForPoint(b, pack) : "";
-        if (wA && i > 0){
-          legs.push({ kind: "door", doorType: "exit", floor: fa, lat: a.lat, lon: a.lon, title: "Exit building", sub: a.note || a.spot || wA });
-          details.push({ text: "Exit building via " + (a.note || a.spot || wA), floor: fa, lat: a.lat, lon: a.lon });
+        const isRunStart = i > 0 && !segOutdoor[i - 1];
+        const isRunEnd = i + 1 < pts.length - 1 && !segOutdoor[i + 1];
+        const wExit = (isRunStart && pack) ? (resolveEffectiveWingForPoint(a, pack) || resolveEffectiveWingForPoint(pts[i - 1], pack)) : "";
+        const wEnter = (isRunEnd && pack) ? (resolveEffectiveWingForPoint(b, pack) || resolveEffectiveWingForPoint(pts[i + 2], pack)) : "";
+        if (wExit){
+          legs.push({ kind: "door", doorType: "exit", floor: fa, lat: a.lat, lon: a.lon, title: "Exit building", sub: a.note || a.spot || wExit });
+          details.push({ text: "Exit building via " + (a.note || a.spot || wExit), floor: fa, lat: a.lat, lon: a.lon });
         }
         pushWalkLeg(segM, segSec, true, "U0", b.lat, b.lon, (foot && foot.ok) ? "Via OpenStreetMap footpaths" : "Outdoor walk", Boolean(foot && foot.ok));
         if (foot && foot.ok && Array.isArray(foot.steps) && foot.steps.length){
@@ -1252,9 +1258,9 @@
         } else {
           details.push({ text: "Walk " + fmtDist(segM) + " outdoors toward " + (b.note || b.spot || "Entrance"), floor: "U0", lat: b.lat, lon: b.lon });
         }
-        if (wB && i + 1 < pts.length - 1){
-          legs.push({ kind: "door", doorType: "enter", floor: fb, lat: b.lat, lon: b.lon, title: "Enter building", sub: b.note || b.spot || wB });
-          details.push({ text: "Enter building at " + (b.note || b.spot || wB), floor: fb, lat: b.lat, lon: b.lon });
+        if (wEnter){
+          legs.push({ kind: "door", doorType: "enter", floor: fb, lat: b.lat, lon: b.lon, title: "Enter building", sub: b.note || b.spot || wEnter });
+          details.push({ text: "Enter building at " + (b.note || b.spot || wEnter), floor: fb, lat: b.lat, lon: b.lon });
         }
       } else if (isSkybridgeStop(b)){
         legs.push({ kind: "sky", floor: fb, lat: b.lat, lon: b.lon, title: "Cross " + (b.note || "Skybridge"), sub: "Floor " + shortFloorTag(fb) + " · " + fmtDist(segM), meters: segM, seconds: segSec });
