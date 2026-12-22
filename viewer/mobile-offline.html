@@ -74310,23 +74310,33 @@ return maplibregl$1;
     let wfVisibleWarn = "";
     if (accBar){
       let wfOutdoorSfWarn = "";
-      if (state.stepFree && Array.isArray(stops) && stops.length >= 2){
+      let wfOutdoorApprox = false;
+      if (Array.isArray(stops) && stops.length >= 2){
         const actPkWf = getActiveIndoorPack();
         for (let wi = 0; wi < stops.length - 1; wi++){
           if (!isOutdoorSegment(stops[wi], stops[wi + 1], actPkWf)) continue;
           const ftWf = state.outdoorFootSegs && state.outdoorFootSegs[footSegKey(stops[wi], stops[wi + 1])];
-          if (ftWf && ftWf.stepFreeFallback){
+          if (state.stepFree && ftWf && ftWf.stepFreeFallback && !wfOutdoorSfWarn){
             wfOutdoorSfWarn = ftWf.stepFreeWarning || "Outdoor wheelchair routing unavailable; showing standard walking path — check for steps or curbs.";
-            break;
+          }
+          if (ftWf && ftWf.offlineFallback && CP.haversineMeters(stops[wi].lat, stops[wi].lon, stops[wi + 1].lat, stops[wi + 1].lon) >= 25){
+            wfOutdoorApprox = true;
           }
         }
       }
+      const wfStatus = (srObj && srObj.accessibilityStatus) || "";
+      const wfHasNonSfStep = (state.wfSteps || []).some(st => st && (st.kind === "stairs" || st.kind === "escalator" || st.unverifiedConnector));
+      const wfSfUnavail = Boolean(state.stepFree && (wfHasNonSfStep || wfStatus === "unavailable"));
+      const wfSfUnconf = Boolean(state.stepFree && !wfSfUnavail && wfStatus !== "verified_step_free" && wfStatus !== "step_free");
       const wfWarns = [];
       if (srObj && srObj.warning) wfWarns.push(String(srObj.warning).replace(/^⚠\s*/, ""));
+      else if (wfSfUnavail) wfWarns.push("No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.");
+      else if (wfSfUnconf && !wfOutdoorSfWarn) wfWarns.push((typeof tr === "function" && tr("dir_sf_unconf_msg") !== "dir_sf_unconf_msg") ? tr("dir_sf_unconf_msg") : "Step-free access is not confirmed for all of this route. Check signs or ask staff.");
       if (wfOutdoorSfWarn && !wfWarns.some(w => w.includes(wfOutdoorSfWarn))) wfWarns.push(wfOutdoorSfWarn);
+      if (wfOutdoorApprox) wfWarns.push("Part of the outdoor path is approximate. Follow signs and pavements.");
       if (wfWarns.length){
-        const st = (srObj && srObj.accessibilityStatus) || "partial_unconfirmed";
-        const cls = (st === "unavailable" || (srObj && (srObj.targetClosed || srObj.originClosed))) ? "err" : "warn";
+        const st = wfStatus || "partial_unconfirmed";
+        const cls = (wfSfUnavail || st === "unavailable" || (srObj && (srObj.targetClosed || srObj.originClosed))) ? "err" : "warn";
         accBar.className = "wf-acc-bar show " + cls;
         wfVisibleWarn = "⚠ " + wfWarns.map(w => trRoute(w)).join(" · ⚠ ");
         accBar.textContent = wfVisibleWarn;
