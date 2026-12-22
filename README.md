@@ -5,7 +5,7 @@
 [![Viewer & Server](https://img.shields.io/badge/viewer%20%26%20server-AGPL--3.0-7C3AED)](LICENSE-VIEWER-AGPL3)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-F5C518)](#sdks--packages)
 
-**IndoorStep Open** (`github.com/ka61/indoorstep-open`) is the public **Open Core** repository for **[IndoorStep™](https://indoorstep.org)** — providing:
+**IndoorStep Open** (`github.com/indoorstep/indoorstep-open`) is the public **Open Core** repository for **[IndoorStep™](https://indoorstep.org)** — providing:
 1. The **frozen, patent-free IndoorStep Code v1.0 location standard** (`spec/`), conformance vectors, and zero-dependency **JavaScript, Python & Go SDKs** (`packages/`).
 2. The complete **self-hostable offline 2D/3D indoor wayfinding viewer & continuity server** (`viewer/`, `server/open-server.js`, `Dockerfile`) so any mall, hospital, university, airport, or city can run its `.isdir.json` building maps forever with **zero vendor lock-in** and **zero dependency on `indoorstep.org`**.
 
@@ -30,7 +30,7 @@
 
 ### Option 1: Docker Compose (Recommended · ~40 MB RAM)
 ```bash
-git clone https://github.com/ka61/indoorstep-open.git
+git clone https://github.com/indoorstep/indoorstep-open.git
 cd indoorstep-open
 
 # Drop your exported venue pack into ./packs/ (Bluewater Mall sample included!)
@@ -42,7 +42,7 @@ docker compose up -d
 
 ### Option 2: Bare Node.js (`>= 18`, Zero `npm install`)
 ```bash
-git clone https://github.com/ka61/indoorstep-open.git
+git clone https://github.com/indoorstep/indoorstep-open.git
 cd indoorstep-open
 PORT=8787 node server/open-server.js
 ```

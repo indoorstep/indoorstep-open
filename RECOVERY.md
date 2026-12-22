@@ -27,7 +27,7 @@ Unlike closed-source indoor mapping vendors (where your floorplan geometry, rout
 ### Steps
 ```bash
 # 1. Clone the public Open Core repository
-git clone https://github.com/ka61/indoorstep-open.git
+git clone https://github.com/indoorstep/indoorstep-open.git
 cd indoorstep-open
 
 # 2. Drop your exported venue pack into ./packs/
@@ -48,7 +48,7 @@ Open:
 ## Recovery Option B — Bare Node.js (Zero Docker, Zero `npm install`)
 
 ```bash
-git clone https://github.com/ka61/indoorstep-open.git
+git clone https://github.com/indoorstep/indoorstep-open.git
 cd indoorstep-open
 cp /path/to/my-venue.isdir.json ./packs/
 PORT=8787 node server/open-server.js
