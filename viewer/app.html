@@ -199,6 +199,7 @@
               <span class="dp-sum-l" id="dp-sum-title">Suggested route</span>
               <span class="dp-sum-r" id="dp-eta">&#x1F6B6; 0 m &middot; &#x23F1; 1 min</span>
             </div>
+            <div class="dp-sum-warn" id="dp-sum-warn" role="status" hidden></div>
             <div class="dp-deadline-row" id="dp-deadline-row" hidden>
               <button type="button" class="dp-dl-trig" id="dp-dl-trig" title="Add flight boarding or appointment time for live leave-by countdown">&#x23F0; <span data-i18n="dp_boarding_time">Boarding / appt time</span></button>
               <div class="dp-dl-edit" id="dp-dl-edit" hidden>
@@ -320,7 +321,7 @@
       </div>
     </div>
 
-    <!-- UNIFIED RIGHT-EDGE MAP CONTROL RAIL (FULLSCREEN, GPS, 3D/2D, ZOOM, LAYERS, GOOGLE-MAPS VERTICAL FLOOR STACK) -->
+    <!-- MAP CONTROL RAIL AND FLOOR STACK -->
     <div class="map-rail" aria-label="Map controls">
       <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false">
         <svg class="fs-ic-expand" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -754,7 +755,7 @@
       <a class="set-tool-btn owner-only-row" data-site-href="arrival.html" href="arrival.html" data-i18n="nav_arrival">Arrival Kit</a>
     </div>
 
-    <!-- GRANULAR USER-MANAGED STORAGE, RAM & CACHE MANAGER (collapsed by default to keep Settings calm) -->
+    <!-- STORAGE MANAGER (collapsed by default) -->
     <details class="set-storage-det" id="set-storage-det">
       <summary class="set-storage-sum">
         <span class="set-cache-title">&#x1F4BE; <span data-i18n="set_storage_title">Storage &amp; Cache Manager</span></span>
@@ -993,7 +994,7 @@
 
 <!-- LIVE 3D WAYFINDING HUD (GOOGLE MAPS–STYLE FULL-BLEED 3D POV + FLOATING HUD) -->
 <div class="modal" id="wayfind-modal">
-  <div class="modal-card wf-card" id="wf-card">
+  <div class="modal-card wf-card" id="wf-card" tabindex="-1">
     <div class="wf-min-strip" id="wf-min-strip" title="Tap to expand 3D Guide">
       <div class="wf-min-info">
         <div class="wf-min-title" id="wf-min-title">&#x25B2; 3D Guidance Active</div>
@@ -1056,10 +1057,11 @@
             <span class="wf-then-txt" id="wf-then-txt"></span>
           </div>
         </div>
+        <div class="wf-route-warn" id="wf-route-warn" role="status" hidden></div>
         <div class="wf-nogps-coach" id="wf-nogps-coach" role="status" aria-live="polite" hidden>
           <span class="wf-nc-ic" aria-hidden="true">&#x1F9ED;</span>
-          <span class="wf-nc-txt"><strong>No-GPS Indoor Mode:</strong> GPS pauses inside buildings &mdash; follow nearby landmarks, point phone ahead &amp; tap <strong>Next</strong> as you walk.</span>
-          <button type="button" class="wf-nc-ok" id="wf-nogps-coach-ok">Got it</button>
+          <span class="wf-nc-txt"><strong data-i18n="wf_nogps_ttl">No-GPS Indoor Mode:</strong> <span data-i18n="wf_nogps_msg">GPS pauses inside buildings, so follow nearby landmarks, point your phone ahead and tap Next as you walk.</span></span>
+          <button type="button" class="wf-nc-ok" id="wf-nogps-coach-ok" data-i18n="wf_got_it">Got it</button>
         </div>
         <div class="wf-sign-box" id="wf-sign-box">
           <span class="wf-sign-lbl" data-i18n="wf_look_sign">Look for sign</span>
@@ -1615,7 +1617,7 @@
   </div>
 </div>
 
-<!-- ENHANCED REMEMBER MY CAR MODAL (SAVED-CAR VIEW + CAR PARK/FLOOR PICKER + BAY NOTE + 24H LOCAL PHOTO + PAY STATION) -->
+<!-- REMEMBER MY CAR MODAL -->
 <div class="modal" id="car-saver-modal" role="dialog" aria-modal="true" aria-label="Remember My Parked Car">
   <div class="modal-card car-card">
     <div class="set-head" style="margin-bottom:8px">

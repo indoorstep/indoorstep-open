@@ -110,7 +110,7 @@ html,body{background:#E8EEF5}
 .dt-ic{display:grid;place-items:center}
 .dt-ic svg{width:14px;height:14px}
 .dt-num.walk,.dt-num.arrive,.dt-num.lift,.dt-num.escalator,.dt-num.stairs{background:#1D63ED!important;color:#fff!important}
-.dt-num.arrive{background:#0F9D58!important}
+.dt-num.arrive{background:#0B7A43!important}
 .dt-item.is-sel{background:#EFF6FF!important;border-color:#93C5FD!important}
 :root[data-theme="dark"] .dt-item.is-sel{background:rgba(37,99,235,.22)!important;border-color:#3B82F6!important}
 
@@ -1126,3 +1126,44 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
     -webkit-backdrop-filter:none!important;
   }
 }
+
+/* A route warning that stays visible while the step list is closed */
+.dp-sum-warn{margin:0;padding:6px 10px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans)}
+.dp-sum-warn[hidden],.wf-route-warn[hidden]{display:none!important}
+body.has-dir-steps .dp-sum-warn{display:none}
+.wf-route-warn{pointer-events:auto;width:100%;max-width:780px;box-sizing:border-box;padding:6px 11px;border-radius:12px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans);box-shadow:0 4px 14px rgba(15,23,42,.18)}
+:root[data-theme="dark"] .dp-sum-warn,:root[data-theme="dark"] .wf-route-warn{background:#3A2A10;border-color:#D97706;color:#FDE68A}
+#wf-card:focus{outline:none}
+
+/* Text contrast */
+.dp-leg-sep{color:#5B6B80}
+:root[data-theme="dark"] .dp-leg-sep{color:#A8B4C4}
+
+/* Touch targets: the drawn size stays small, the area that reacts is larger */
+@media (max-width:919px){
+  .dp-top-card .dp-mini-btn{position:relative;width:34px;height:34px}
+  .dp-top-card .dp-mini-btn::after{content:"";position:absolute;inset:-3px -5px}
+  body.has-dir-mode .dp-sf-chk{min-height:34px;padding:4px 12px 4px 10px;font-size:12.4px}
+  .dp-sf-chk input[type="checkbox"]{width:18px;height:18px}
+  body.has-dir-mode .dp-sheet-handle,body.has-route-docked .dp-sheet-handle{position:relative;padding:10px 0 7px}
+}
+.wf-step-seg{position:relative}
+.wf-step-seg::after{content:"";position:absolute;left:-2px;right:-2px;top:-12px;bottom:-12px}
+
+/* Large text also covers the summary, the step numbers and the small labels of the route */
+:root[data-textsize="large"] #dp-route-sheet .dp-sum-l,
+:root[data-textsize="large"] #dp-route-sheet .dp-sum-r{font-size:16px!important}
+:root[data-textsize="large"] .dt-num{width:28px;height:28px;font-size:15px}
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-dist,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-sub,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-fl,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-sep,
+:root[data-textsize="large"] #dp-timeline small,
+:root[data-textsize="large"] #dp-timeline span:not(.ui-ic):not(.dt-txt),
+:root[data-textsize="large"] #dp-timeline b,
+:root[data-textsize="large"] #dp-timeline .dt-lm-cue,
+:root[data-textsize="large"] #dp-timeline button{font-size:14px!important}
+:root[data-textsize="large"] #dp-timeline .dp-warn-banner,
+:root[data-textsize="large"] .dp-sum-warn,
+:root[data-textsize="large"] .wf-route-warn,
+:root[data-textsize="large"] .wf-nogps-coach{font-size:15px!important}

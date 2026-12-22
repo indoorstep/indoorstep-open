@@ -2146,6 +2146,26 @@
     if (STRINGS[lang]) Object.assign(STRINGS[lang], ROUND6_HUD_I18N[lang]);
   });
 
+  // Step-free status and the No-GPS notice
+  const SAFETY_I18N = {
+    "en": { dir_sf_unconf: "Step-free unconfirmed", dir_sf_unconf_msg: "Step-free access is not confirmed for all of this route. Check signs or ask staff.", wf_nogps_ttl: "No-GPS Indoor Mode:", wf_nogps_msg: "GPS pauses inside buildings, so follow nearby landmarks, point your phone ahead and tap Next as you walk.", wf_got_it: "Got it" },
+    "es": { dir_sf_unconf: "Acceso sin escaleras sin confirmar", dir_sf_unconf_msg: "El acceso sin escaleras no está confirmado en toda la ruta. Consulta las señales o pregunta al personal.", wf_nogps_ttl: "Modo interior sin GPS:", wf_nogps_msg: "El GPS se detiene dentro de los edificios. Sigue los puntos de referencia, apunta el móvil hacia delante y toca Siguiente mientras caminas.", wf_got_it: "Entendido" },
+    "fr": { dir_sf_unconf: "Accès sans marches non confirmé", dir_sf_unconf_msg: "L’accès sans marches n’est pas confirmé sur tout le trajet. Suivez les panneaux ou demandez au personnel.", wf_nogps_ttl: "Mode intérieur sans GPS :", wf_nogps_msg: "Le GPS s’interrompt dans les bâtiments. Suivez les repères proches, pointez le téléphone devant vous et touchez Suivant en marchant.", wf_got_it: "Compris" },
+    "de": { dir_sf_unconf: "Stufenfrei nicht bestätigt", dir_sf_unconf_msg: "Der stufenfreie Zugang ist nicht für die ganze Route bestätigt. Achten Sie auf Schilder oder fragen Sie das Personal.", wf_nogps_ttl: "Innenmodus ohne GPS:", wf_nogps_msg: "GPS pausiert in Gebäuden. Folgen Sie Orientierungspunkten, halten Sie das Telefon nach vorn und tippen Sie beim Gehen auf Weiter.", wf_got_it: "Verstanden" },
+    "pt": { dir_sf_unconf: "Acesso sem escadas não confirmado", dir_sf_unconf_msg: "O acesso sem escadas não está confirmado em todo o trajeto. Siga as placas ou pergunte à equipe.", wf_nogps_ttl: "Modo interno sem GPS:", wf_nogps_msg: "O GPS para dentro dos edifícios. Siga os pontos de referência, aponte o celular para a frente e toque em Próximo enquanto caminha.", wf_got_it: "Entendi" },
+    "it": { dir_sf_unconf: "Accesso senza gradini non confermato", dir_sf_unconf_msg: "L’accesso senza gradini non è confermato su tutto il percorso. Segui i cartelli o chiedi al personale.", wf_nogps_ttl: "Modalità interna senza GPS:", wf_nogps_msg: "Il GPS si interrompe negli edifici. Segui i punti di riferimento, punta il telefono in avanti e tocca Avanti mentre cammini.", wf_got_it: "Ho capito" },
+    "ja": { dir_sf_unconf: "段差なし未確認", dir_sf_unconf_msg: "このルートの一部は段差がないことを確認できていません。案内表示を見るか、スタッフにお尋ねください。", wf_nogps_ttl: "GPSなし屋内モード：", wf_nogps_msg: "建物内ではGPSが止まります。近くの目印をたどり、スマートフォンを前に向け、歩きながら「次へ」を押してください。", wf_got_it: "了解" },
+    "ko": { dir_sf_unconf: "계단 없는 경로 미확인", dir_sf_unconf_msg: "이 경로 일부는 계단이 없는지 확인되지 않았습니다. 안내 표지를 보거나 직원에게 문의하세요.", wf_nogps_ttl: "GPS 없는 실내 모드:", wf_nogps_msg: "건물 안에서는 GPS가 멈춥니다. 가까운 지형지물을 따라가며 휴대폰을 앞으로 향하고 걸으면서 다음을 누르세요.", wf_got_it: "확인" },
+    "zh": { dir_sf_unconf: "无障碍未确认", dir_sf_unconf_msg: "此路线并非全程确认无障碍。请留意标识或询问工作人员。", wf_nogps_ttl: "室内无GPS模式：", wf_nogps_msg: "GPS在建筑物内会暂停。请跟随附近地标，将手机朝向前方，边走边点击“下一步”。", wf_got_it: "知道了" },
+    "zh-TW": { dir_sf_unconf: "無障礙未確認", dir_sf_unconf_msg: "此路線並非全程確認無障礙。請留意標示或詢問工作人員。", wf_nogps_ttl: "室內無GPS模式：", wf_nogps_msg: "GPS在建築物內會暫停。請跟隨附近地標，將手機朝向前方，邊走邊點選「下一步」。", wf_got_it: "知道了" },
+    "ar": { dir_sf_unconf: "المسار بلا سلالم غير مؤكد", dir_sf_unconf_msg: "لم يتم التأكد من خلو المسار كله من السلالم. اتبع اللافتات أو اسأل الموظفين.", wf_nogps_ttl: "وضع داخلي بدون GPS:", wf_nogps_msg: "يتوقف نظام GPS داخل المباني. اتبع المعالم القريبة ووجّه هاتفك إلى الأمام واضغط التالي أثناء السير.", wf_got_it: "حسنًا" },
+    "tr": { dir_sf_unconf: "Basamaksız erişim doğrulanmadı", dir_sf_unconf_msg: "Bu rotanın tamamı için basamaksız erişim doğrulanmadı. Tabelalara bakın veya personele sorun.", wf_nogps_ttl: "GPS’siz iç mekân modu:", wf_nogps_msg: "GPS binaların içinde durur. Yakındaki işaretleri izleyin, telefonu ileri tutun ve yürürken İleri’ye dokunun.", wf_got_it: "Anladım" },
+    "id": { dir_sf_unconf: "Bebas tangga belum dipastikan", dir_sf_unconf_msg: "Akses bebas tangga belum dipastikan untuk seluruh rute. Periksa rambu atau tanya petugas.", wf_nogps_ttl: "Mode dalam ruangan tanpa GPS:", wf_nogps_msg: "GPS berhenti di dalam gedung. Ikuti penanda terdekat, arahkan ponsel ke depan, dan ketuk Berikutnya sambil berjalan.", wf_got_it: "Mengerti" }
+  };
+  Object.keys(SAFETY_I18N).forEach(function (lang) {
+    if (STRINGS[lang]) Object.assign(STRINGS[lang], SAFETY_I18N[lang]);
+  });
+
   // Round 7 Locations Pack Switcher Localization (all 14 locales; en-US inherits en)
   const VENUES_I18N = {
     en: {
@@ -3052,7 +3072,44 @@
       dirs: { north: "utara", south: "selatan", east: "timur", west: "barat", northeast: "timur laut", northwest: "barat laut", southeast: "tenggara", southwest: "barat daya" }
     }
   };
+  // Safety messages of a route. `say` holds the translations in the order of SAFETY_PHRASES.
+  const SAFETY_SAY = {
+    "es": ["La ruta incluye un paso sin verificar. Sigue las señales del lugar.", "Ruta interior aproximada. Sigue las señales de los pasillos.", "Comprueba al llegar que no hay escalones", "Comprobar al llegar", "Camina por el sendero", "No hay ruta exterior para silla de ruedas. Se muestra la ruta a pie normal: atención a escalones y bordillos.", "No hay un ascensor sin escalones registrado para este cambio de planta. Compruébalo al llegar.", "Mostrar la ruta más rápida (escaleras)", "Sin escaleras no confirmado", "tiene escalones", "No se pudo comprobar si parte de la ruta es accesible. Atención a escalones y bordillos.", "Ruta bloqueada por un cierre. Sigue las señales o pregunta al personal.", "Ascensor sin escalones", "Parte del camino exterior es aproximada. Sigue las señales y las aceras.", "Entrar", "Salir"],
+    "fr": ["Le trajet comprend un passage non vérifié. Suivez les panneaux sur place.", "Trajet intérieur approximatif. Suivez les panneaux des couloirs.", "Vérifiez l’accès sans marches à l’arrivée", "À vérifier sur place", "Suivez le chemin piéton", "Aucun itinéraire extérieur en fauteuil roulant. Trajet piéton normal affiché : attention aux marches et aux bordures.", "Aucun ascenseur sans marches répertorié pour ce changement d’étage. À vérifier sur place.", "Afficher le trajet le plus rapide (escaliers)", "Sans marches non confirmé", "comporte des marches", "Une partie du trajet n’a pas pu être vérifiée. Attention aux marches et aux bordures.", "Trajet bloqué par une fermeture. Suivez les panneaux ou demandez au personnel.", "Ascenseur sans marches", "Une partie du chemin extérieur est approximative. Suivez les panneaux et les trottoirs.", "Entrée", "Sortie"],
+    "de": ["Die Route enthält einen ungeprüften Weg. Folgen Sie den Schildern vor Ort.", "Ungefährer Weg im Gebäude. Folgen Sie den Schildern in den Gängen.", "Stufenfreiheit vor Ort prüfen", "Vor Ort prüfen", "Dem Fußweg folgen", "Keine Rollstuhlroute im Freien verfügbar. Normaler Fußweg wird angezeigt: auf Stufen und Bordsteine achten.", "Für diesen Etagenwechsel ist kein stufenfreier Aufzug erfasst. Bitte vor Ort prüfen.", "Schnellste Route zeigen (Treppen / Rolltreppen)", "Stufenfrei nicht bestätigt", "ist nicht stufenfrei", "Ein Teil der Route konnte nicht auf Stufenfreiheit geprüft werden. Auf Stufen und Bordsteine achten.", "Route durch eine Sperrung blockiert. Folgen Sie den Schildern oder fragen Sie das Personal.", "Stufenfreier Aufzug", "Ein Teil des Weges im Freien ist ungefähr. Folgen Sie Schildern und Gehwegen.", "Eingang", "Ausgang"],
+    "pt": ["A rota inclui uma passagem não verificada. Siga as placas do local.", "Caminho interno aproximado. Siga as placas dos corredores.", "Confirme na chegada se não há degraus", "Verificar na chegada", "Siga pelo caminho de pedestres", "Sem rota externa para cadeira de rodas. Mostrando o caminho a pé normal: atenção a degraus e meios-fios.", "Nenhum elevador sem degraus mapeado para esta mudança de andar. Confirme na chegada.", "Mostrar a rota mais rápida (escadas)", "Sem escadas não confirmado", "tem degraus", "Parte da rota não pôde ser verificada. Atenção a degraus e meios-fios.", "Rota bloqueada por um fechamento. Siga as placas ou pergunte à equipe.", "Elevador sem degraus", "Parte do caminho externo é aproximada. Siga as placas e as calçadas.", "Entrada", "Saída"],
+    "it": ["Il percorso include un passaggio non verificato. Segui i cartelli sul posto.", "Percorso interno approssimativo. Segui i cartelli dei corridoi.", "Verifica all’arrivo l’assenza di gradini", "Verifica all’arrivo", "Segui il sentiero pedonale", "Nessun percorso esterno per sedie a rotelle. Mostrato il percorso a piedi normale: attenzione a gradini e cordoli.", "Nessun ascensore senza gradini mappato per questo cambio di piano. Verifica all’arrivo.", "Mostra il percorso più veloce (scale)", "Senza gradini non confermato", "ha gradini", "Parte del percorso non è stata verificata. Attenzione a gradini e cordoli.", "Percorso bloccato da una chiusura. Segui i cartelli o chiedi al personale.", "Ascensore senza gradini", "Parte del percorso esterno è approssimativa. Segui i cartelli e i marciapiedi.", "Entrata", "Uscita"],
+    "ja": ["未確認の通路を含みます。現地の案内表示に従ってください。", "屋内経路はおおよそです。通路の案内表示に従ってください。", "段差の有無は現地で確認", "現地で確認", "歩道を進む", "車いす用の屋外ルートがありません。通常の徒歩ルートを表示しています。段差や縁石にご注意ください。", "この階の移動に段差のないエレベーターが登録されていません。現地でご確認ください。", "最短ルートを表示（階段・エスカレーター）", "段差なし未確認", "は段差があります", "ルートの一部は段差の有無を確認できませんでした。段差や縁石にご注意ください。", "閉鎖のためルートが通れません。案内表示に従うか、スタッフにお尋ねください。", "段差のないエレベーター", "屋外経路の一部はおおよそです。案内表示と歩道に従ってください。", "入る", "出る"],
+    "ko": ["확인되지 않은 통로가 포함됩니다. 현장 표지를 따르세요.", "실내 경로는 대략적입니다. 복도 표지를 따르세요.", "계단 여부는 현장에서 확인", "현장에서 확인", "보행로를 따라 걷기", "휠체어용 실외 경로가 없습니다. 일반 도보 경로를 표시합니다. 계단과 턱에 주의하세요.", "이 층 이동에 계단 없는 엘리베이터가 등록되어 있지 않습니다. 현장에서 확인하세요.", "가장 빠른 경로 보기 (계단 / 에스컬레이터)", "계단 없음 미확인", "에는 계단이 있습니다", "경로 일부의 계단 여부를 확인하지 못했습니다. 계단과 턱에 주의하세요.", "폐쇄로 경로가 막혔습니다. 표지를 따르거나 직원에게 문의하세요.", "계단 없는 엘리베이터", "실외 경로 일부는 대략적입니다. 표지와 보도를 따르세요.", "들어가기", "나가기"],
+    "zh": ["路线包含未经核实的通道，请按现场标识行走。", "室内路线为大致路线，请按走廊标识行走。", "到达后请确认有无台阶", "到达后确认", "沿步行道行走", "没有室外轮椅路线，显示普通步行路线，请留意台阶和路缘。", "此楼层转换没有已标注的无障碍电梯，请到达后确认。", "显示最快路线（楼梯/扶梯）", "无障碍未确认", "有台阶", "部分路线无法确认是否无障碍，请留意台阶和路缘。", "路线因关闭而受阻，请按标识行走或询问工作人员。", "无障碍电梯", "部分室外路线为大致路线，请按标识和人行道行走。", "进入", "离开"],
+    "zh-TW": ["路線包含未經核實的通道，請依現場標示行走。", "室內路線為大致路線，請依走廊標示行走。", "到達後請確認有無台階", "到達後確認", "沿步行道行走", "沒有室外輪椅路線，顯示一般步行路線，請留意台階和路緣。", "此樓層轉換沒有已標註的無障礙電梯，請到達後確認。", "顯示最快路線（樓梯/手扶梯）", "無障礙未確認", "有台階", "部分路線無法確認是否無障礙，請留意台階和路緣。", "路線因關閉而受阻，請依標示行走或詢問工作人員。", "無障礙電梯", "部分室外路線為大致路線，請依標示和人行道行走。", "進入", "離開"],
+    "ar": ["يتضمن المسار ممرًا غير مؤكد. اتبع اللافتات في الموقع.", "مسار داخلي تقريبي. اتبع لافتات الممرات.", "تأكد من عدم وجود درج عند الوصول", "تأكد عند الوصول", "سر على ممر المشاة", "لا يتوفر مسار خارجي للكراسي المتحركة. يظهر مسار المشي العادي، فانتبه للدرج وحواف الأرصفة.", "لا يوجد مصعد بلا درج مسجل لهذا الانتقال بين الطوابق. تأكد عند الوصول.", "عرض أسرع مسار (الدرج / السلالم المتحركة)", "المسار بلا سلالم غير مؤكد", "به درج", "تعذر التأكد من خلو جزء من المسار من الدرج. انتبه للدرج وحواف الأرصفة.", "المسار مغلق حاليًا. اتبع اللافتات أو اسأل الموظفين.", "مصعد بلا درج", "جزء من المسار الخارجي تقريبي. اتبع اللافتات والأرصفة.", "دخول", "خروج"],
+    "tr": ["Rota doğrulanmamış bir geçit içeriyor. Yerindeki tabelaları izleyin.", "Yaklaşık iç mekân yolu. Koridor tabelalarını izleyin.", "Basamak olup olmadığını varışta kontrol edin", "Varışta kontrol edin", "Yaya yolunu izleyin", "Dışarıda tekerlekli sandalye rotası yok. Normal yürüyüş yolu gösteriliyor: basamak ve kaldırımlara dikkat edin.", "Bu kat değişimi için basamaksız asansör kayıtlı değil. Varışta kontrol edin.", "En hızlı rotayı göster (merdiven)", "Basamaksız erişim doğrulanmadı", "basamaklı", "Rotanın bir kısmı basamak açısından kontrol edilemedi. Basamak ve kaldırımlara dikkat edin.", "Rota bir kapanma nedeniyle engelli. Tabelaları izleyin veya personele sorun.", "Basamaksız asansör", "Dış yolun bir kısmı yaklaşık. Tabelaları ve kaldırımları izleyin.", "Giriş", "Çıkış"],
+    "id": ["Rute mencakup jalan yang belum diverifikasi. Ikuti rambu di lokasi.", "Jalur dalam ruangan perkiraan. Ikuti rambu koridor.", "Pastikan tidak ada tangga saat tiba", "Periksa saat tiba", "Ikuti jalur pejalan kaki", "Tidak ada rute kursi roda di luar ruangan. Rute jalan kaki biasa ditampilkan: hati-hati tangga dan trotoar.", "Tidak ada lift bebas tangga untuk pindah lantai ini. Periksa saat tiba.", "Tampilkan rute tercepat (tangga / eskalator)", "Bebas tangga belum dipastikan", "memiliki anak tangga", "Sebagian rute tidak dapat diperiksa. Hati-hati tangga dan tepi trotoar.", "Rute terhalang penutupan. Ikuti rambu atau tanya petugas.", "Lift bebas tangga", "Sebagian jalur luar hanya perkiraan. Ikuti rambu dan trotoar.", "Masuk", "Keluar"]
+  };
+  Object.keys(SAFETY_SAY).forEach(function (lang) {
+    if (ROUTE_DICT[lang]) ROUTE_DICT[lang].say = SAFETY_SAY[lang];
+  });
   // === INDOORSTEP_I18N_ROUTE_END ===
+
+  const SAFETY_PHRASES = [
+    "Route includes an unverified walkway — follow on-site signs.",
+    "Approximate indoor path — follow on-site corridor signs.",
+    "Verify step-free on arrival",
+    "Verify on arrival",
+    "Walk along footpath",
+    "Outdoor wheelchair routing unavailable; showing standard walking path — check for steps or curbs.",
+    "No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.",
+    "Show Fastest Route (Stairs / Escalators)",
+    "Step-Free Unconfirmed",
+    "is marked not step-free",
+    "Part of this route could not be checked for step-free access. Look out for steps and kerbs.",
+    "Route blocked by active lift/corridor closure — follow on-site signage or ask venue staff.",
+    "Step-free lift access",
+    "Part of the outdoor path is approximate. Follow signs and pavements.",
+    "Enter",
+    "Exit"
+  ];
 
   function localizeRouteText(str, langOverride) {
     if (str == null) return "";
@@ -3080,6 +3137,18 @@
 
     var s = raw;
     var m;
+    if (d.say) {
+      var exactSay = SAFETY_PHRASES.indexOf(s.trim());
+      if (exactSay >= 0) return d.say[exactSay];
+      // "Enter" and "Exit" are translated only when they stand alone
+      for (var si = 0; si < SAFETY_PHRASES.length - 2; si++) {
+        if (s.indexOf(SAFETY_PHRASES[si]) >= 0) s = s.split(SAFETY_PHRASES[si]).join(d.say[si]);
+      }
+      if (s !== raw) {
+        s = s.replace(/ at (.+?) — verify on arrival/g, ": $1. " + d.say[3])
+          .replace(/(^|⚠ )(?:Destination|Starting point) \((.+?)\) /g, "$1$2: ");
+      }
+    }
 
     // 1. Primary step titles & maneuvers
     if ((m = s.match(/^Walk\s+(\S+\s*(?:m|km|ft|mi))\s+outdoors\s+to\s+(.+)$/i))) {

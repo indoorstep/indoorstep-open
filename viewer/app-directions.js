@@ -1281,8 +1281,8 @@
 
   function syncDirClearBtns(){
     const fi = $("dp-from-in"), ti = $("dp-to-in");
-    if ($("dp-from-clr")) $("dp-from-clr").classList.toggle("show", Boolean(fi && fi.value.trim()));
-    if ($("dp-to-clr")) $("dp-to-clr").classList.toggle("show", Boolean(ti && ti.value.trim()));
+    if ($("dp-from-clr")) $("dp-from-clr").classList.toggle("show", Boolean(fi && (fi.value.trim() || fi._heldName)));
+    if ($("dp-to-clr")) $("dp-to-clr").classList.toggle("show", Boolean(ti && (ti.value.trim() || ti._heldName)));
     if ($("dp-from-row")) $("dp-from-row").classList.toggle("is-active", Boolean(state.dirPickOpen && state.dirFocusField === "from"));
     if ($("dp-to-row")) $("dp-to-row").classList.toggle("is-active", Boolean(state.dirPickOpen && state.dirFocusField === "to"));
   }
@@ -1323,6 +1323,7 @@
     if ($("dp-body")) $("dp-body").classList.remove("is-picking");
     if ($("dp-from-in")) $("dp-from-in").setAttribute("aria-expanded", "false");
     if ($("dp-to-in")) $("dp-to-in").setAttribute("aria-expanded", "false");
+    [$("dp-from-in"), $("dp-to-in")].forEach(el => { if (el) el.removeAttribute("aria-activedescendant"); });
     if (opts && opts.blur){
       if (document.activeElement === $("dp-from-in") || document.activeElement === $("dp-to-in")){
         document.activeElement.blur();
@@ -1359,6 +1360,12 @@
     state.avoidConnectors = [];
     state.avoidConnectorLabels = [];
     state.dirSelStepIdx = -1;
+    const clrInp = field === "from" ? $("dp-from-in") : $("dp-to-in");
+    if (clrInp && clrInp._heldName){
+      clrInp._heldName = "";
+      const phKey = clrInp.getAttribute("data-i18n-ph");
+      clrInp.placeholder = (phKey && tr(phKey) !== phKey) ? tr(phKey) : (clrInp.dataset.phBase || "");
+    }
     if (field === "from"){
       state.lastScan = null;
       if (state.savedTarget){
@@ -1639,6 +1646,7 @@
         compactChain = (firstLbl !== lastLbl) ? [firstLbl, lastLbl] : [firstLbl];
       }
     }
+    compactChain = compactChain.map(x => (x === "Outdoors" && typeof tr === "function" && tr("leg_outdoors") !== "leg_outdoors") ? tr("leg_outdoors") : x);
     const flSpanBadge = compactChain.length > 1
       ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(compactChain.join(" → ")) + "</bdi></span>")
       : (compactChain[0] ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(compactChain[0]) + "</bdi></span>") : (endFlPill ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(endFlPill) + "</bdi></span>") : ""));
@@ -1650,12 +1658,22 @@
     const sfUnavailable = Boolean(state.stepFree && (
       hasNonSfRouteStep ||
       (srDir && (
-        srDir.accessibilityStatus === "unavailable" ||
-        (srDir.accessibilityStatus !== "verified_step_free" && srDir.accessibilityStatus !== "step_free" && !closedEndpointWarn && !isAdvisoryApproxWarn && Boolean(srDir.warning))
+        srDir.accessibilityStatus === "unavailable"
       ))
     ));
+    // Nobody has confirmed that the whole route is free of steps. That is different from a route with no step-free path.
+    const sfUnconfirmed = Boolean(state.stepFree && !sfUnavailable && !(srDir && (srDir.accessibilityStatus === "verified_step_free" || srDir.accessibilityStatus === "step_free")));
     // Check if any outdoor foot segment on this Step-Free route fell back to standard walking (OSRM without wheelchair profile)
     let outdoorSfFallbackWarn = "";
+    // The walking service could not be reached, so this part is drawn as a straight line
+    let outdoorApprox = false;
+    if (Array.isArray(pts) && pts.length >= 2 && state.outdoorFootSegs){
+      const approxPk = getActiveIndoorPack();
+      outdoorApprox = pts.slice(0, -1).some((a, i) => {
+        const ft = state.outdoorFootSegs[footSegKey(a, pts[i + 1])];
+        return Boolean(ft && ft.offlineFallback && CP.haversineMeters(a.lat, a.lon, pts[i + 1].lat, pts[i + 1].lon) >= 25 && isOutdoorSegment(a, pts[i + 1], approxPk));
+      });
+    }
     if (state.stepFree && pts.length >= 2){
       for (let i = 0; i < pts.length - 1; i++){
         if (!isOutdoorSegment(pts[i], pts[i + 1], activePack)) continue;
@@ -1667,6 +1685,8 @@
       }
     }
     if (sumEl) sumEl.classList.add("show");
+    // Only a confirmed option may carry a "Step-Free" label
+    const sfOptOk = (opt) => Boolean(opt && (opt.accessibilityStatus === "verified_step_free" || opt.accessibilityStatus === "step_free"));
     const sfBrokenDirect = Boolean(sfUnavailable && srDir && srDir.tier >= 3);
     // Google-Maps-style multi-route selector (max 3 practical options; hidden completely if <= 1 practical option)
     const dirRouteOpts = (!sfBrokenDirect && srDir && Array.isArray(srDir.routeOptions) && srDir.routeOptions.length >= 2)
@@ -1721,7 +1741,7 @@
             .trim() || cleanDispTitle;
           const dispSub = (opt.subtitle && opt.subtitle.toLowerCase() !== rawTitle.toLowerCase())
             ? trRoute(opt.subtitle)
-            : (mk === "lift" ? trRoute("Step-free lift access") : (mk === "ramp" ? trRoute("Step-free ramp") : ""));
+            : (mk === "lift" ? trRoute(state.stepFree && sfOptOk(opt) ? "Step-free lift access" : "Lift") : (mk === "ramp" ? trRoute(state.stepFree && sfOptOk(opt) ? "Step-Free Ramp" : "Ramp") : ""));
           const om = optMetricsList[oi].meters || 0;
           const oMin = optMetricsList[oi].mins || 1;
           const oDist = fmtDist(om);
@@ -1730,7 +1750,7 @@
             ? ('<span class="dp-ropt-delta' + (diffM < 0 ? " is-faster" : "") + '"><bdi dir="ltr">(' + (diffM > 0 ? "+" : "-") + escapeHtml(fmtDist(Math.abs(diffM))) + ')</bdi></span>')
             : "";
           let badgeHtml = "";
-          if (opt.isStepFree && (mk === "lift" || mk === "ramp")){
+          if (sfOptOk(opt) && (mk === "lift" || mk === "ramp")){
             badgeHtml = '<span class="dp-ropt-badge is-sf">' + escapeHtml(trRoute("Step-Free")) + '</span>';
           } else if (om > 0 && om <= minOptMeters + 2){
             badgeHtml = '<span class="dp-ropt-badge">' + escapeHtml(trRoute(oMin <= minOptMins ? "Fastest" : "Shortest")) + '</span>';
@@ -1786,17 +1806,17 @@
         dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-reset-alt="1" title="Restore default route">&#x21BA; ' + escapeHtml(trRoute("Default")) + '</button>';
       }
       const stepWord = steps.length === 1 ? tSafe("dir_step_sg", "step") : tSafe("dir_step_pl", "steps");
-      const modeWord = state.stepFree ? tSafe("dir_step_free", "Step-free") : tSafe("dir_suggested", "Suggested");
+      const modeWord = sfUnconfirmed ? tSafe("dir_sf_unconf", "Step-free unconfirmed") : state.stepFree ? tSafe("dir_step_free", "Step-free") : tSafe("dir_suggested", "Suggested");
       const routeLbl = sfBrokenDirect
         ? trRoute("No step-free lift route")
         : ((sfUnavailable ? trRoute("No step-free lift route") : modeWord) + " · " + steps.length + " " + stepWord);
-      $("dp-sum-title").innerHTML = (sfUnavailable ? uiIcon("alert", 12) + " " : "") + escapeHtml(routeLbl) + flSpanBadge + viaBadge + dirAltBtn;
+      $("dp-sum-title").innerHTML = (sfUnavailable || sfUnconfirmed ? uiIcon("alert", 12) + " " : "") + escapeHtml(routeLbl) + flSpanBadge + viaBadge + dirAltBtn;
     }
     if ($("dp-eta")){
       const distTxt = fmtDist(totalMeters);
       const arrClock = fmtArrivalClock(totalSeconds || mins * 60);
       $("dp-eta").innerHTML = sfBrokenDirect
-        ? '<span>No lift path</span>'
+        ? '<span>' + escapeHtml(trRoute("No step-free lift route")) + '</span>'
         : (uiIcon("walk", 13) + ' <bdi dir="ltr">' + escapeHtml(distTxt) + " &middot; " + mins + " min &middot; " + arrClock + "</bdi>");
     }
     if (typeof syncDirectionsDeadlineUI === "function"){
@@ -1914,21 +1934,34 @@
       }
     }
 
-    if (tlEl){
-      const startPt = pts[0];
-      const endPt = pts[pts.length - 1];
-      const activeWarnMsgs = [];
+    const activeWarnMsgs = [];
+    {
       if (srDir && srDir.warning && !(isAdvisoryApproxWarn && srDir.tier === 1 && !sfUnavailable && !closedEndpointWarn)){
         activeWarnMsgs.push(String(srDir.warning).replace(/^⚠\s*/, ""));
       } else if (sfUnavailable){
         activeWarnMsgs.push("No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.");
+      } else if (sfUnconfirmed && !outdoorSfFallbackWarn){
+        activeWarnMsgs.push((typeof tr === "function" && tr("dir_sf_unconf_msg") !== "dir_sf_unconf_msg") ? tr("dir_sf_unconf_msg") : "Step-free access is not confirmed for all of this route. Check signs or ask staff.");
       }
       if (outdoorSfFallbackWarn) activeWarnMsgs.push(outdoorSfFallbackWarn);
+      if (outdoorApprox) activeWarnMsgs.push("Part of the outdoor path is approximate. Follow signs and pavements.");
+      // On a phone the step list is closed at first, so the warnings are also shown under the summary
+      const sumWarnEl = $("dp-sum-warn");
+      if (sumWarnEl){
+        const warnTxt = activeWarnMsgs.map(m => "⚠ " + trRoute(m)).join(" ");
+        if (sumWarnEl.textContent !== warnTxt) sumWarnEl.textContent = warnTxt;
+        sumWarnEl.hidden = !warnTxt;
+      }
+    }
+
+    if (tlEl){
+      const startPt = pts[0];
+      const endPt = pts[pts.length - 1];
       const sfSwitchBtnHtml = sfUnavailable
-        ? '<div style="margin-top:7px"><button type="button" class="dp-warn-switch-btn" data-dp-switch-fast="1">Show Fastest Route (Stairs / Escalators)</button></div>'
+        ? '<div style="margin-top:7px"><button type="button" class="dp-warn-switch-btn" data-dp-switch-fast="1">' + escapeHtml(trRoute("Show Fastest Route (Stairs / Escalators)")) + '</button></div>'
         : "";
       const warnBannerHtml = activeWarnMsgs.length
-        ? ('<div class="dp-warn-banner">⚠ ' + activeWarnMsgs.map(m => escapeHtml(m)).join("<br>⚠ ") + sfSwitchBtnHtml + '</div>')
+        ? ('<div class="dp-warn-banner">⚠ ' + activeWarnMsgs.map(m => escapeHtml(trRoute(m))).join("<br>⚠ ") + sfSwitchBtnHtml + '</div>')
         : "";
       // Smart "When to Book Your Cab" Realistic Exit ETA + Driver Share Banner when heading to a pickup bay, drop-off, or exit gate!
       let curbBannerHtml = "";
@@ -2502,7 +2535,7 @@
       const hTag = it.hoursHtml ? (" " + it.hoursHtml) : "";
       const leadIc = it.kind === "geo" ? "&#x1F4CD; " : "";
       rows.push(
-        '<button type="button" class="dp-ac-row' + (idx === state.dirAcIdx ? ' is-hi' : '') + '" data-dp-idx="' + idx + '">' +
+        '<button type="button" class="dp-ac-row' + (idx === state.dirAcIdx ? ' is-hi' : '') + '" data-dp-idx="' + idx + '" id="dp-opt-' + idx + '" role="option" tabindex="-1" aria-selected="' + (idx === state.dirAcIdx ? 'true' : 'false') + '">' +
           '<span>' + leadIc + '<strong>' + highlightSearchText(it.name, qTrim) + '</strong>' + hTag + (it.sub ? ('<span class="dp-ac-sub">' + escapeHtml(it.sub) + '</span>') : '') + '</span>' +
           '<span class="dp-ac-tag">' + escapeHtml(it.tag || "") + '</span>' +
         '</button>'
@@ -2531,6 +2564,11 @@
     ac.innerHTML = rows.join("");
     ac.scrollTop = prevScrollTop;
     ac.classList.add("show");
+    [["from", $("dp-from-in")], ["to", $("dp-to-in")]].forEach(([f, el]) => {
+      if (!el) return;
+      if (f === field && state.dirAcIdx >= 0) el.setAttribute("aria-activedescendant", "dp-opt-" + state.dirAcIdx);
+      else el.removeAttribute("aria-activedescendant");
+    });
     syncDirAcMaxHeight();
     if (opts && opts.scrollActive){
       const hiRow = ac.querySelector(".dp-ac-row.is-hi");
@@ -2566,7 +2604,15 @@
       state.dirFromAssumed = false;
       state.lastScan = Object.assign({}, pt);
       persistLastScan();
-      if ($("dp-from-in")) $("dp-from-in").value = itemDisplayName(pt);
+      if ($("dp-from-in")){
+        const fiPick = $("dp-from-in");
+        if (fiPick._heldName){
+          fiPick._heldName = "";
+          const fk = fiPick.getAttribute("data-i18n-ph");
+          fiPick.placeholder = (fk && tr(fk) !== fk) ? tr(fk) : (fiPick.dataset.phBase || "");
+        }
+        fiPick.value = itemDisplayName(pt);
+      }
       syncDirectionsHeaderBackLabel();
       // If cached To endpoint was left over from a distant previous location (> 5 km away) and user did NOT opt in to outside places, wipe it instead of routing across cities!
       let wipedDistantCar = false;
@@ -2604,7 +2650,15 @@
       }
     } else {
       state.dirTargetRev = nextSearchDirRevSeq();
-      if ($("dp-to-in")) $("dp-to-in").value = itemDisplayName(pt);
+      if ($("dp-to-in")){
+        const tiPick = $("dp-to-in");
+        if (tiPick._heldName){
+          tiPick._heldName = "";
+          const tk = tiPick.getAttribute("data-i18n-ph");
+          tiPick.placeholder = (tk && tr(tk) !== tk) ? tr(tk) : (tiPick.dataset.phBase || "");
+        }
+        tiPick.value = itemDisplayName(pt);
+      }
       syncDirectionsHeaderBackLabel();
       // If cached From endpoint was left over from a distant previous location (> 5 km away) and user did NOT opt in to outside places, wipe it!
       if (!state.dirIncludeOutside && state.lastScan && isFinite(state.lastScan.lat) &&
@@ -2691,6 +2745,30 @@
   function bindDirInput(inp, field){
     if (!inp) return;
     let selectOnMouseUp = false;
+    const chosenPt = () => (field === "from" ? state.lastScan : state.savedTarget);
+    const basePlaceholder = () => {
+      const key = inp.getAttribute("data-i18n-ph");
+      return (key && tr(key) !== key) ? tr(key) : inp.dataset.phBase;
+    };
+    // On a phone the chosen name moves to the placeholder while the field is in use, so typing starts empty
+    // and does not mix with the old name. It comes back when nothing new was chosen.
+    const holdName = () => {
+      const pt = chosenPt();
+      if (!pt || !inp.value || inp.value !== itemDisplayName(pt)) return;
+      if (inp.dataset.phBase === undefined) inp.dataset.phBase = inp.placeholder;
+      inp._heldName = inp.value;
+      inp.placeholder = inp.value;
+      inp.value = "";
+    };
+    const releaseName = () => {
+      if (!inp._heldName) return;
+      inp._heldName = "";
+      inp.placeholder = basePlaceholder();
+      const pt = chosenPt();
+      inp.value = pt ? itemDisplayName(pt) : "";
+      syncDirClearBtns();
+    };
+    inp.addEventListener("blur", releaseName);
     inp.addEventListener("focus", () => {
       cancelPendingDirInputWork();
       if (state.activePanel !== "directions" && typeof setActiveMazePanel === "function"){
@@ -2702,6 +2780,8 @@
       if (inp.value && !isTouchCoarsePointer()){
         selectOnMouseUp = true;
         setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0);
+      } else if (isTouchCoarsePointer()){
+        holdName();
       }
       openDirPicker(field, "");
     });
@@ -2716,6 +2796,10 @@
       syncDirClearBtns();
       const v = e.target.value;
       if (dirInputDebounceTimer){ clearTimeout(dirInputDebounceTimer); dirInputDebounceTimer = null; }
+      if (!v.trim() && inp._heldName){
+        openDirPicker(field, "");
+        return;
+      }
       if (!v.trim()){
         clearDirectionsEndpoint(field, { openPicker: true, deferHeavy: true });
         return;
@@ -2752,6 +2836,11 @@
         e.preventDefault();
         if (state.dirPickOpen && state.dirAcIdx >= 0 && items[state.dirAcIdx] && items[state.dirAcIdx].item){
           applyDirFieldPick(field, items[state.dirAcIdx].item);
+          return;
+        }
+        if (!inp.value.trim() && inp._heldName){
+          closeDirPicker({ blur: true });
+          renderDirectionsPanel();
           return;
         }
         resolveDirTypedQuery(field, inp.value);

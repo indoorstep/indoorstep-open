@@ -163,6 +163,83 @@
     return stripped.length >= 2 ? stripped : s;
   }
 
+  // Common words visitors use for facilities, in every language of the app, mapped to the English word that the search knows.
+  // Whole words or phrases only, so a shop name that contains one of them is not changed.
+  const FACILITY_WORDS = {
+    "toilet": "wc loo toilets toilette toiletten|public toilet|public toilets|restroom restrooms bathroom washroom lavatory|baño baños aseo aseos servicios sanitario sanitarios lavabo lavabos|toilettes sanitaires|klo klos|banheiro banheiros sanitários lavatório|casa de banho|bagno bagni servizi|servizi igienici|tuvalet tuvaletler lavabo|toilet umum|kamar mandi|kamar kecil|トイレ お手洗い 化粧室 洗面所|화장실|厕所 洗手间 卫生间|廁所 洗手間 化妝室|مرحاض حمام حمامات مراحيض|دورة مياه|دورات المياه",
+    "lift": "lifts elevator elevators|ascensor ascensores elevador elevadores|ascenseur ascenseurs|aufzug aufzüge fahrstuhl fahrstühle lifte|ascensore ascensori|asansör asansörler|エレベーター エレベータ|엘리베이터 승강기|电梯 升降机 直梯|電梯 升降機|مصعد مصاعد المصعد",
+    "exit": "exits|way out|salida salidas|sortie sorties|ausgang ausgänge|saída saídas|uscita uscite|çıkış çıkışlar|keluar|pintu keluar|出口 でぐち|출구 나가는곳|مخرج مخارج خروج المخرج",
+    "entrance": "entrances|way in|main entrance|step free entrance|step-free entrance|accessible entrance|entrada entradas|entrée entrées|eingang eingänge|ingresso ingressi entrata|giriş girişler|masuk|pintu masuk|入口 入り口|입구|مدخل مداخل المدخل",
+    "stairs": "stair staircase|escaleras escalera|escalier escaliers|treppe treppen|escadas escada|scale scala|merdiven merdivenler|tangga|階段|계단|楼梯 樓梯|درج سلالم الدرج",
+    "escalator": "escalators|escalera mecánica|escaleras mecánicas|escaliers mécaniques|escalier mécanique|rolltreppe rolltreppen|escada rolante|escadas rolantes|scala mobile|scale mobili|yürüyen merdiven|eskalator|エスカレーター|에스컬레이터|自动扶梯 扶梯|手扶梯 電扶梯|سلم متحرك|سلالم متحركة",
+    "parking": "car park|car parks|carpark parkings|aparcamiento estacionamiento|parkhaus parkplatz parkplätze tiefgarage|estacionamento|parcheggio parcheggi|otopark|parkir|tempat parkir|駐車場|주차장|停车场 停車場|موقف مواقف|موقف سيارات|مواقف السيارات",
+    "information": "info|information desk|info desk|information point|info point|help point|información|punto de información|informations accueil|auskunft|informação informações|informazioni|danışma bilgi|informasi|pusat informasi|案内所 インフォメーション 総合案内|안내 안내소 안내데스크|问讯处 服务台 咨询台|詢問處 服務台 服務臺|استعلامات معلومات",
+    "pharmacy": "farmacia farmacias|pharmacie pharmacies|apotheke apotheken|farmácia farmácias|farmacie|eczane|apotek|薬局 ドラッグストア|약국|药店 药房|藥局 藥房|صيدلية",
+    "atm": "atms cashpoint|cash point|cash machine|cash machines|cash dispenser|cajero cajeros|cajero automático|distributeur|distributeur de billets|geldautomat geldautomaten bankomat bancomat|caixa eletrônico|caixa eletrónico|multibanco|bankamatik|anjungan tunai|キャッシュマシン 現金自動預払機|현금인출기|取款机 自动取款机|提款機 自動提款機|صراف|صراف آلي|الصراف الآلي",
+    "prayer room": "prayer|prayer rooms|multi faith room|multi-faith room|multifaith room|faith room|sala de oración|salle de prière|gebetsraum|sala de oração|sala di preghiera|mescit|musala mushola musholla|礼拝室 祈祷室|기도실|祈祷室 祈禱室|مصلى|غرفة الصلاة",
+    "baby change": "baby changing|baby room|changing table|cambiador|espace bébé|table à langer|wickelraum wickeltisch|fraldário|fasciatoio|bebek bakım odası|ruang bayi|ベビールーム おむつ替え|수유실|母婴室 育婴室|哺乳室 育嬰室|غرفة الأطفال",
+    "first aid": "primeros auxilios|premiers secours|erste hilfe|primeiros socorros|primo soccorso|pronto soccorso|ilk yardım|pertolongan pertama|救護室 医務室|의무실 응급처치|急救 急救站|إسعافات أولية|الإسعافات الأولية",
+    "taxi": "taxis|taxi rank|タクシー|택시|出租车 的士|計程車|تاكسي|taksi",
+    "restaurant": "restaurants restaurante restaurantes|restaurante|ristorante ristoranti|restoran restoranlar|レストラン|식당 레스토랑|餐厅 餐廳 饭店|مطعم مطاعم",
+    "cafe": "cafés cafetería cafeterías|kafe|カフェ|카페|咖啡厅 咖啡店 咖啡廳|مقهى مقاهي",
+    "pushchair": "pushchairs buggy buggies stroller strollers pram|cochecito poussette kinderwagen passeggino|carrinho de bebê|bebek arabası|kereta bayi|ベビーカー|유모차|婴儿车 嬰兒車|عربة أطفال"
+  };
+  // Lists of single words are separated by spaces; these entries are phrases that belong together
+  const PHRASES = new Set(["public toilet", "public toilets", "casa de banho", "servizi igienici", "toilet umum", "kamar mandi", "kamar kecil", "دورة مياه", "دورات المياه", "way out", "pintu keluar", "way in", "main entrance", "step free entrance", "step-free entrance", "accessible entrance", "pintu masuk", "escalera mecánica", "escaleras mecánicas", "escaliers mécaniques", "escalier mécanique", "escada rolante", "escadas rolantes", "scala mobile", "scale mobili", "yürüyen merdiven", "سلم متحرك", "سلالم متحركة", "car park", "car parks", "tempat parkir", "موقف سيارات", "مواقف السيارات", "information desk", "info desk", "information point", "info point", "help point", "punto de información", "pusat informasi", "cash point", "cash machine", "cash machines", "cash dispenser", "cajero automático", "distributeur de billets", "caixa eletrônico", "caixa eletrónico", "anjungan tunai", "صراف آلي", "الصراف الآلي", "prayer rooms", "multi faith room", "multi-faith room", "multifaith room", "faith room", "sala de oración", "salle de prière", "sala de oração", "sala di preghiera", "غرفة الصلاة", "baby changing", "baby room", "changing table", "espace bébé", "table à langer", "bebek bakım odası", "ruang bayi", "غرفة الأطفال", "primeros auxilios", "premiers secours", "erste hilfe", "primeiros socorros", "primo soccorso", "pronto soccorso", "ilk yardım", "pertolongan pertama", "إسعافات أولية", "الإسعافات الأولية", "taxi rank", "carrinho de bebê", "bebek arabası", "kereta bayi", "عربة أطفال"]);
+  // foldSearchText splits accents and Korean letters, so patterns have to be split the same way
+  function refold(re) { return new RegExp(re.source.normalize("NFD").replace(/[\u0300-\u036f]/g, "")); }
+  const FACILITY_LOOKUP = new Map();
+  Object.keys(FACILITY_WORDS).forEach(function (en) {
+    const parts = FACILITY_WORDS[en].split("|");
+    const add = function (w) { const k = foldSearchText(w); if (k && !FACILITY_LOOKUP.has(k)) FACILITY_LOOKUP.set(k, en); };
+    add(en);
+    parts.forEach(function (p) {
+      // A part without a Latin phrase is a list of single words
+      const whole = PHRASES.has(p) || p.indexOf(" ") < 0;
+      if (whole) add(p);
+      else p.split(" ").forEach(add);
+    });
+  });
+
+  const INTENT_LEAD_INS = [
+    /^(?:please\s+)?(?:(?:i|we)\s+(?:need|want|would\s+like)(?:\s+to\s+(?:find|go\s+to|get\s+to|use|visit))?|(?:i'm|i\s+am|we're|we\s+are)\s+looking\s+for|where\s+can\s+i\s+(?:find|get|buy)|where(?:'s|\s+is|\s+are)|is\s+there|are\s+there|which\s+way\s+to|get\s+me\s+to|take\s+me\s+to|show\s+me|find\s+me|find)\s+(?:(?:the|a|an|any|some|my)\s+)?/,
+    /^(?:donde\s+(?:esta|estan|hay)|ou\s+(?:est|sont)|wo\s+(?:ist|sind)|onde\s+(?:fica|ficam|esta|estao|e)|dove\s+(?:e|sono|si\s+trova)|dov'e|di\s*mana)\s+(?:(?:el|la|los|las|un|una|le|les|l'|die|der|das|ein|eine|o|a|os|as|il|lo|i|gli)\s+)?/
+  ];
+  const INTENT_NEAREST = [
+    /^(?:the\s+)?(?:nearest|closest)\s+/, /\s+(?:nearest|closest)$/, /\s+(?:near\s+me|nearby|near\s+here|close\s+by|around\s+here|closest\s+to\s+me|nearest\s+to\s+me)$/, /^nearby\s+/,
+    /\s+(?:mas\s+cercan[oa]s?|cerca(?:\s+de\s+mi)?|la\s+plus\s+proche|le\s+plus\s+proche|les\s+plus\s+proches|pres\s+de\s+moi|in\s+der\s+nahe|mais\s+proxim[oa]s?|perto\s+de\s+mim|piu\s+vicin[oaie]|vicino\s+a\s+me|terdekat)$/,
+    /^(?:nachste[rsn]?|en\s+yak[iı]n|terdekat)\s+/
+  ];
+  const INTENT_NEAREST_CJK = [/^(?:最寄りの|近くの|一番近い)/, /^(?:最近的|附近的|离我最近的|離我最近的)/, /^(?:가장\s*)?가까운\s*/, /^(?:اقرب|أقرب)\s+/].map(refold);
+  const INTENT_WHERE_CJK = [/(?:は|って)?どこ(?:です|にあります)?か?$/, /(?:在哪里|在哪裡|在哪儿|在哪|在哪兒)$/, /(?:은|는|이|가)?\s*어디(?:에\s*있(?:어요|나요|습니까)|예요|에요|인가요)?$/, /^(?:اين|أين)\s+/, /\s+nerede$/].map(refold);
+
+  // The place that a visitor means: "i need the nearest loo please" and "baños" both become "toilet".
+  // `facility` is true when it is a common facility, `nearest` when the visitor asked for the closest one.
+  let _lastIntentKey = null, _lastIntent = null;
+  function normalizeSearchIntent(raw) {
+    const key = String(raw || "");
+    if (key === _lastIntentKey) return _lastIntent;
+    const orig = foldSearchText(cleanVoiceTranscript(raw)).replace(/^[¿¡]+/, "").replace(/[؟？。！]+$/, "").trim();
+    let s = orig, nearest = false;
+    const tryStrip = function (re) {
+      const t = s.replace(re, "").trim();
+      if (t === s || t.length < 1) return false;
+      s = t;
+      return true;
+    };
+    const isRouteText = /\bfrom\b.+\bto\b/.test(orig);
+    if (!isRouteText && !FACILITY_LOOKUP.has(s)) {
+      tryStrip(/\s+(?:please|pls|thanks|thank\s+you)$/);
+      for (const re of INTENT_LEAD_INS.concat(INTENT_WHERE_CJK)) tryStrip(re);
+      for (const re of INTENT_NEAREST.concat(INTENT_NEAREST_CJK)) if (tryStrip(re)) nearest = true;
+    }
+    let facility = FACILITY_LOOKUP.get(s) || "";
+    if (!facility) facility = FACILITY_LOOKUP.get(s.replace(/^(?:the|a|an|el|la|los|las|le|les|der|die|das|den|il|lo|i|gli|o|os|as)\s+|^l'|^\u0627\u0644/, "")) || "";
+    _lastIntent = { query: facility || s || orig, stripped: s || orig, facility: facility, nearest: nearest, hadLeadIn: s !== orig };
+    _lastIntentKey = key;
+    return _lastIntent;
+  }
+
   function stemSearchWord(rawWord) {
     let w = foldSearchText(rawWord);
     w = w.replace(/'s$/i, "").replace(/'$/i, "").replace(/'/g, "");
@@ -258,6 +335,7 @@
     foldSearchText,
     cleanVoiceTranscript,
     stripVoiceSearchLeadIn,
+    normalizeSearchIntent,
     stemSearchWord,
     tokenizePlaceWords,
     compactPlaceKey,

@@ -4858,8 +4858,36 @@ html[dir="rtl"] #venues-fl-pills.venues-fl-pills{
   .venues-foot-btn{min-height:34px;padding:4px 7px;font-size:11.2px;gap:4px}
 }
 
+/* A phone held sideways: panels on one half of the screen, the map on the other */
+@media (min-width:560px) and (max-width:919px) and (max-height:500px){
+  html:root body.has-dir-mode .dp-top-card{left:6px!important;right:auto!important;width:calc(50% - 6px)!important;max-width:none!important;box-sizing:border-box}
+  html:root body.has-dir-mode .dp-route-sheet,
+  html:root body.has-route-docked .dp-route-sheet{left:0!important;right:auto!important;width:50%!important;border-radius:0 16px 0 0!important;max-height:calc(var(--vvh, 100dvh) - 60px)!important}
+  html:root body.has-dir-mode.has-dir-steps .dp-route-sheet{max-height:calc(var(--vvh, 100dvh) - 8px)!important}
+  html:root .dp-route-sheet .dp-foot-prim-row{gap:4px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-start-btn{flex:1 1 auto!important;min-width:max-content;padding:7px 8px!important;font-size:12.6px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row > :not(.dp-start-btn):not(.dp-steps-btn){width:32px!important;min-width:32px!important;padding:0!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-steps-btn{padding:0 7px!important;font-size:12px!important}
+  html:root body.has-dir-mode:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
+  html:root body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
+  html:root body.has-dir-mode.has-dir-steps .map-rail{top:calc(8px + env(safe-area-inset-top))!important;opacity:1!important}
+  html:root body.has-dir-mode .floor-dock{max-height:calc(100dvh - 130px)!important}
+  html:root body.has-dir-mode.has-dir-steps .map-rail > *{pointer-events:auto}
+  html:root[dir="rtl"] body.has-dir-mode .dp-top-card{left:auto!important;right:6px!important}
+  html:root[dir="rtl"] body.has-dir-mode .dp-route-sheet,
+  html:root[dir="rtl"] body.has-route-docked .dp-route-sheet{left:auto!important;right:0!important;border-radius:16px 0 0 0!important}
 
-
-
-
-
+  html:root .wf-top-overlay{right:auto!important;width:52%!important;box-sizing:border-box}
+  html:root #wayfind-modal .wf-foot{right:auto!important;width:52%!important;border-radius:0 14px 0 0!important}
+  html:root #wayfind-modal .wf-3d-canvas,html:root #wf-card.is-3d-expanded .wf-3d-canvas{left:52%!important;right:0!important;width:48%!important}
+  html:root .wf-right-rail{top:calc(8px + env(safe-area-inset-top))!important}
+  html:root .wf-nogps-coach{position:fixed;left:calc(52% + 8px);right:8px;bottom:8px;margin:0;font-size:11.4px}
+  html:root .wf-bottom-hud-bar{left:calc(52% + 8px)!important;right:8px!important;bottom:8px!important}
+  html:root #wayfind-modal .wf-foot-row{gap:4px!important}
+  html:root .wf-foot-row .wf-btn:not(.is-arrived) .wf-btn-lbl{display:none!important}
+  html:root #wayfind-modal .wf-foot-row .wf-btn{padding:0 9px!important;font-size:12px!important}
+  html:root[dir="rtl"] .wf-top-overlay{left:auto!important;right:0!important}
+  html:root[dir="rtl"] #wayfind-modal .wf-foot{left:auto!important;right:0!important;border-radius:14px 0 0 0!important}
+  html:root[dir="rtl"] #wayfind-modal .wf-3d-canvas{left:0!important;right:auto!important}
+  html:root[dir="rtl"] .wf-nogps-coach,html:root[dir="rtl"] .wf-bottom-hud-bar{left:8px!important;right:calc(52% + 8px)!important}
+}

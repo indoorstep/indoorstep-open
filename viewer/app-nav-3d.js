@@ -828,8 +828,9 @@
     // Measure live clear visual band from cached syncWfHudLayout() bounds (zero forced sync reflow during 60fps animation!)
     const measuredTop = (cachedRects && cachedRects.top) || 0;
     const measuredBot = (cachedRects && cachedRects.bot) || 0;
-    const topSafeY = (measuredTop > 80 && measuredTop < H * 0.45) ? (measuredTop + 10) : (H < 620 ? 168 : 210);
-    const botSafeY = (measuredBot > topSafeY + 100 && measuredBot < H) ? (measuredBot - 10) : Math.max(topSafeY + 80, H - (H < 620 ? 174 : 186));
+    const sideLayout = Boolean(cachedRects && cachedRects.side);
+    const topSafeY = sideLayout ? 54 : (measuredTop > 80 && measuredTop < H * 0.45) ? (measuredTop + 10) : (H < 620 ? 168 : 210);
+    const botSafeY = sideLayout ? (H - 24) : (measuredBot > topSafeY + 100 && measuredBot < H) ? (measuredBot - 10) : Math.max(topSafeY + 80, H - (H < 620 ? 174 : 186));
     const midSafeY = (topSafeY + botSafeY) * 0.5;
 
     // Camera parameters: Google Maps Chase POV (behind YOU looking straight down corridor) vs 3D Overview (full multi-floor isometric)
@@ -2557,6 +2558,10 @@
       }
     });
   }
+  // A phone held sideways has the guide panels on one half of the screen and the map on the other
+  function isWfSideLayout(){
+    return Boolean(window.matchMedia && window.matchMedia("(min-width:560px) and (max-width:919px) and (max-height:500px)").matches);
+  }
   function syncWfHudLayout(){
     const modalEl = $("wayfind-modal");
     if (!modalEl || !modalEl.classList.contains("show")) return;
@@ -2585,7 +2590,8 @@
       w: Math.max(260, Math.round((cvRect && cvRect.width) || window.innerWidth || 380)),
       h: Math.max(180, Math.round((cvRect && cvRect.height) || window.innerHeight || 224)),
       top: topBottom,
-      bot: botTop
+      bot: botTop,
+      side: isWfSideLayout()
     };
   }
   window.addEventListener("resize", () => {
@@ -2817,8 +2823,15 @@
       topPad = Math.max(48, Math.round(topPad * scaleP));
       botPad = Math.max(48, Math.round(botPad * scaleP));
     }
-    const leftPad = isMobNav ? 24 : 48;
-    const rightPad = isMobNav ? 64 : 86;
+    let leftPad = isMobNav ? 24 : 48;
+    let rightPad = isMobNav ? 64 : 86;
+    if (isWfSideLayout()){
+      const sideW = Math.round(mapW * 0.52) + 12;
+      const isRtl = document.documentElement.dir === "rtl";
+      topPad = 54; botPad = 24;
+      leftPad = isRtl ? 24 : sideW;
+      rightPad = isRtl ? sideW : 24;
+    }
     const padObj = { top: topPad, bottom: botPad, left: leftPad, right: rightPad };
     const availW = Math.max(160, mapW - leftPad - rightPad);
     const availH = Math.max(160, mapH - topPad - botPad);

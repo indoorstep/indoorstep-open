@@ -4888,11 +4888,39 @@ html[dir="rtl"] #venues-fl-pills.venues-fl-pills{
   .venues-foot-btn{min-height:34px;padding:4px 7px;font-size:11.2px;gap:4px}
 }
 
+/* A phone held sideways: panels on one half of the screen, the map on the other */
+@media (min-width:560px) and (max-width:919px) and (max-height:500px){
+  html:root body.has-dir-mode .dp-top-card{left:6px!important;right:auto!important;width:calc(50% - 6px)!important;max-width:none!important;box-sizing:border-box}
+  html:root body.has-dir-mode .dp-route-sheet,
+  html:root body.has-route-docked .dp-route-sheet{left:0!important;right:auto!important;width:50%!important;border-radius:0 16px 0 0!important;max-height:calc(var(--vvh, 100dvh) - 60px)!important}
+  html:root body.has-dir-mode.has-dir-steps .dp-route-sheet{max-height:calc(var(--vvh, 100dvh) - 8px)!important}
+  html:root .dp-route-sheet .dp-foot-prim-row{gap:4px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-start-btn{flex:1 1 auto!important;min-width:max-content;padding:7px 8px!important;font-size:12.6px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row > :not(.dp-start-btn):not(.dp-steps-btn){width:32px!important;min-width:32px!important;padding:0!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-steps-btn{padding:0 7px!important;font-size:12px!important}
+  html:root body.has-dir-mode:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
+  html:root body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
+  html:root body.has-dir-mode.has-dir-steps .map-rail{top:calc(8px + env(safe-area-inset-top))!important;opacity:1!important}
+  html:root body.has-dir-mode .floor-dock{max-height:calc(100dvh - 130px)!important}
+  html:root body.has-dir-mode.has-dir-steps .map-rail > *{pointer-events:auto}
+  html:root[dir="rtl"] body.has-dir-mode .dp-top-card{left:auto!important;right:6px!important}
+  html:root[dir="rtl"] body.has-dir-mode .dp-route-sheet,
+  html:root[dir="rtl"] body.has-route-docked .dp-route-sheet{left:auto!important;right:0!important;border-radius:16px 0 0 0!important}
 
-
-
-
-
+  html:root .wf-top-overlay{right:auto!important;width:52%!important;box-sizing:border-box}
+  html:root #wayfind-modal .wf-foot{right:auto!important;width:52%!important;border-radius:0 14px 0 0!important}
+  html:root #wayfind-modal .wf-3d-canvas,html:root #wf-card.is-3d-expanded .wf-3d-canvas{left:52%!important;right:0!important;width:48%!important}
+  html:root .wf-right-rail{top:calc(8px + env(safe-area-inset-top))!important}
+  html:root .wf-nogps-coach{position:fixed;left:calc(52% + 8px);right:8px;bottom:8px;margin:0;font-size:11.4px}
+  html:root .wf-bottom-hud-bar{left:calc(52% + 8px)!important;right:8px!important;bottom:8px!important}
+  html:root #wayfind-modal .wf-foot-row{gap:4px!important}
+  html:root .wf-foot-row .wf-btn:not(.is-arrived) .wf-btn-lbl{display:none!important}
+  html:root #wayfind-modal .wf-foot-row .wf-btn{padding:0 9px!important;font-size:12px!important}
+  html:root[dir="rtl"] .wf-top-overlay{left:auto!important;right:0!important}
+  html:root[dir="rtl"] #wayfind-modal .wf-foot{left:auto!important;right:0!important;border-radius:14px 0 0 0!important}
+  html:root[dir="rtl"] #wayfind-modal .wf-3d-canvas{left:0!important;right:auto!important}
+  html:root[dir="rtl"] .wf-nogps-coach,html:root[dir="rtl"] .wf-bottom-hud-bar{left:8px!important;right:calc(52% + 8px)!important}
+}
 
 </style>
 
@@ -7169,7 +7197,7 @@ html,body{background:#E8EEF5}
 .dt-ic{display:grid;place-items:center}
 .dt-ic svg{width:14px;height:14px}
 .dt-num.walk,.dt-num.arrive,.dt-num.lift,.dt-num.escalator,.dt-num.stairs{background:#1D63ED!important;color:#fff!important}
-.dt-num.arrive{background:#0F9D58!important}
+.dt-num.arrive{background:#0B7A43!important}
 .dt-item.is-sel{background:#EFF6FF!important;border-color:#93C5FD!important}
 :root[data-theme="dark"] .dt-item.is-sel{background:rgba(37,99,235,.22)!important;border-color:#3B82F6!important}
 
@@ -8186,6 +8214,47 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
   }
 }
 
+/* A route warning that stays visible while the step list is closed */
+.dp-sum-warn{margin:0;padding:6px 10px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans)}
+.dp-sum-warn[hidden],.wf-route-warn[hidden]{display:none!important}
+body.has-dir-steps .dp-sum-warn{display:none}
+.wf-route-warn{pointer-events:auto;width:100%;max-width:780px;box-sizing:border-box;padding:6px 11px;border-radius:12px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans);box-shadow:0 4px 14px rgba(15,23,42,.18)}
+:root[data-theme="dark"] .dp-sum-warn,:root[data-theme="dark"] .wf-route-warn{background:#3A2A10;border-color:#D97706;color:#FDE68A}
+#wf-card:focus{outline:none}
+
+/* Text contrast */
+.dp-leg-sep{color:#5B6B80}
+:root[data-theme="dark"] .dp-leg-sep{color:#A8B4C4}
+
+/* Touch targets: the drawn size stays small, the area that reacts is larger */
+@media (max-width:919px){
+  .dp-top-card .dp-mini-btn{position:relative;width:34px;height:34px}
+  .dp-top-card .dp-mini-btn::after{content:"";position:absolute;inset:-3px -5px}
+  body.has-dir-mode .dp-sf-chk{min-height:34px;padding:4px 12px 4px 10px;font-size:12.4px}
+  .dp-sf-chk input[type="checkbox"]{width:18px;height:18px}
+  body.has-dir-mode .dp-sheet-handle,body.has-route-docked .dp-sheet-handle{position:relative;padding:10px 0 7px}
+}
+.wf-step-seg{position:relative}
+.wf-step-seg::after{content:"";position:absolute;left:-2px;right:-2px;top:-12px;bottom:-12px}
+
+/* Large text also covers the summary, the step numbers and the small labels of the route */
+:root[data-textsize="large"] #dp-route-sheet .dp-sum-l,
+:root[data-textsize="large"] #dp-route-sheet .dp-sum-r{font-size:16px!important}
+:root[data-textsize="large"] .dt-num{width:28px;height:28px;font-size:15px}
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-dist,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-sub,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-fl,
+:root[data-textsize="large"] #dp-route-sheet .dp-leg-sep,
+:root[data-textsize="large"] #dp-timeline small,
+:root[data-textsize="large"] #dp-timeline span:not(.ui-ic):not(.dt-txt),
+:root[data-textsize="large"] #dp-timeline b,
+:root[data-textsize="large"] #dp-timeline .dt-lm-cue,
+:root[data-textsize="large"] #dp-timeline button{font-size:14px!important}
+:root[data-textsize="large"] #dp-timeline .dp-warn-banner,
+:root[data-textsize="large"] .dp-sum-warn,
+:root[data-textsize="large"] .wf-route-warn,
+:root[data-textsize="large"] .wf-nogps-coach{font-size:15px!important}
+
 </style>
 <script>
 // SPDX-License-Identifier: Apache-2.0
@@ -8660,6 +8729,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
               <span class="dp-sum-l" id="dp-sum-title">Suggested route</span>
               <span class="dp-sum-r" id="dp-eta">&#x1F6B6; 0 m &middot; &#x23F1; 1 min</span>
             </div>
+            <div class="dp-sum-warn" id="dp-sum-warn" role="status" hidden></div>
             <div class="dp-deadline-row" id="dp-deadline-row" hidden>
               <button type="button" class="dp-dl-trig" id="dp-dl-trig" title="Add flight boarding or appointment time for live leave-by countdown">&#x23F0; <span data-i18n="dp_boarding_time">Boarding / appt time</span></button>
               <div class="dp-dl-edit" id="dp-dl-edit" hidden>
@@ -8781,7 +8851,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
       </div>
     </div>
 
-    <!-- UNIFIED RIGHT-EDGE MAP CONTROL RAIL (FULLSCREEN, GPS, 3D/2D, ZOOM, LAYERS, GOOGLE-MAPS VERTICAL FLOOR STACK) -->
+    <!-- MAP CONTROL RAIL AND FLOOR STACK -->
     <div class="map-rail" aria-label="Map controls">
       <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false">
         <svg class="fs-ic-expand" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -9215,7 +9285,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
       <a class="set-tool-btn owner-only-row" data-site-href="arrival.html" href="arrival.html" data-i18n="nav_arrival">Arrival Kit</a>
     </div>
 
-    <!-- GRANULAR USER-MANAGED STORAGE, RAM & CACHE MANAGER (collapsed by default to keep Settings calm) -->
+    <!-- STORAGE MANAGER (collapsed by default) -->
     <details class="set-storage-det" id="set-storage-det">
       <summary class="set-storage-sum">
         <span class="set-cache-title">&#x1F4BE; <span data-i18n="set_storage_title">Storage &amp; Cache Manager</span></span>
@@ -9454,7 +9524,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
 
 <!-- LIVE 3D WAYFINDING HUD (GOOGLE MAPS–STYLE FULL-BLEED 3D POV + FLOATING HUD) -->
 <div class="modal" id="wayfind-modal">
-  <div class="modal-card wf-card" id="wf-card">
+  <div class="modal-card wf-card" id="wf-card" tabindex="-1">
     <div class="wf-min-strip" id="wf-min-strip" title="Tap to expand 3D Guide">
       <div class="wf-min-info">
         <div class="wf-min-title" id="wf-min-title">&#x25B2; 3D Guidance Active</div>
@@ -9517,10 +9587,11 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
             <span class="wf-then-txt" id="wf-then-txt"></span>
           </div>
         </div>
+        <div class="wf-route-warn" id="wf-route-warn" role="status" hidden></div>
         <div class="wf-nogps-coach" id="wf-nogps-coach" role="status" aria-live="polite" hidden>
           <span class="wf-nc-ic" aria-hidden="true">&#x1F9ED;</span>
-          <span class="wf-nc-txt"><strong>No-GPS Indoor Mode:</strong> GPS pauses inside buildings &mdash; follow nearby landmarks, point phone ahead &amp; tap <strong>Next</strong> as you walk.</span>
-          <button type="button" class="wf-nc-ok" id="wf-nogps-coach-ok">Got it</button>
+          <span class="wf-nc-txt"><strong data-i18n="wf_nogps_ttl">No-GPS Indoor Mode:</strong> <span data-i18n="wf_nogps_msg">GPS pauses inside buildings, so follow nearby landmarks, point your phone ahead and tap Next as you walk.</span></span>
+          <button type="button" class="wf-nc-ok" id="wf-nogps-coach-ok" data-i18n="wf_got_it">Got it</button>
         </div>
         <div class="wf-sign-box" id="wf-sign-box">
           <span class="wf-sign-lbl" data-i18n="wf_look_sign">Look for sign</span>
@@ -10076,7 +10147,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
   </div>
 </div>
 
-<!-- ENHANCED REMEMBER MY CAR MODAL (SAVED-CAR VIEW + CAR PARK/FLOOR PICKER + BAY NOTE + 24H LOCAL PHOTO + PAY STATION) -->
+<!-- REMEMBER MY CAR MODAL -->
 <div class="modal" id="car-saver-modal" role="dialog" aria-modal="true" aria-label="Remember My Parked Car">
   <div class="modal-card car-card">
     <div class="set-head" style="margin-bottom:8px">
@@ -39410,6 +39481,26 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     if (STRINGS[lang]) Object.assign(STRINGS[lang], ROUND6_HUD_I18N[lang]);
   });
 
+  // Step-free status and the No-GPS notice
+  const SAFETY_I18N = {
+    "en": { dir_sf_unconf: "Step-free unconfirmed", dir_sf_unconf_msg: "Step-free access is not confirmed for all of this route. Check signs or ask staff.", wf_nogps_ttl: "No-GPS Indoor Mode:", wf_nogps_msg: "GPS pauses inside buildings, so follow nearby landmarks, point your phone ahead and tap Next as you walk.", wf_got_it: "Got it" },
+    "es": { dir_sf_unconf: "Acceso sin escaleras sin confirmar", dir_sf_unconf_msg: "El acceso sin escaleras no está confirmado en toda la ruta. Consulta las señales o pregunta al personal.", wf_nogps_ttl: "Modo interior sin GPS:", wf_nogps_msg: "El GPS se detiene dentro de los edificios. Sigue los puntos de referencia, apunta el móvil hacia delante y toca Siguiente mientras caminas.", wf_got_it: "Entendido" },
+    "fr": { dir_sf_unconf: "Accès sans marches non confirmé", dir_sf_unconf_msg: "L’accès sans marches n’est pas confirmé sur tout le trajet. Suivez les panneaux ou demandez au personnel.", wf_nogps_ttl: "Mode intérieur sans GPS :", wf_nogps_msg: "Le GPS s’interrompt dans les bâtiments. Suivez les repères proches, pointez le téléphone devant vous et touchez Suivant en marchant.", wf_got_it: "Compris" },
+    "de": { dir_sf_unconf: "Stufenfrei nicht bestätigt", dir_sf_unconf_msg: "Der stufenfreie Zugang ist nicht für die ganze Route bestätigt. Achten Sie auf Schilder oder fragen Sie das Personal.", wf_nogps_ttl: "Innenmodus ohne GPS:", wf_nogps_msg: "GPS pausiert in Gebäuden. Folgen Sie Orientierungspunkten, halten Sie das Telefon nach vorn und tippen Sie beim Gehen auf Weiter.", wf_got_it: "Verstanden" },
+    "pt": { dir_sf_unconf: "Acesso sem escadas não confirmado", dir_sf_unconf_msg: "O acesso sem escadas não está confirmado em todo o trajeto. Siga as placas ou pergunte à equipe.", wf_nogps_ttl: "Modo interno sem GPS:", wf_nogps_msg: "O GPS para dentro dos edifícios. Siga os pontos de referência, aponte o celular para a frente e toque em Próximo enquanto caminha.", wf_got_it: "Entendi" },
+    "it": { dir_sf_unconf: "Accesso senza gradini non confermato", dir_sf_unconf_msg: "L’accesso senza gradini non è confermato su tutto il percorso. Segui i cartelli o chiedi al personale.", wf_nogps_ttl: "Modalità interna senza GPS:", wf_nogps_msg: "Il GPS si interrompe negli edifici. Segui i punti di riferimento, punta il telefono in avanti e tocca Avanti mentre cammini.", wf_got_it: "Ho capito" },
+    "ja": { dir_sf_unconf: "段差なし未確認", dir_sf_unconf_msg: "このルートの一部は段差がないことを確認できていません。案内表示を見るか、スタッフにお尋ねください。", wf_nogps_ttl: "GPSなし屋内モード：", wf_nogps_msg: "建物内ではGPSが止まります。近くの目印をたどり、スマートフォンを前に向け、歩きながら「次へ」を押してください。", wf_got_it: "了解" },
+    "ko": { dir_sf_unconf: "계단 없는 경로 미확인", dir_sf_unconf_msg: "이 경로 일부는 계단이 없는지 확인되지 않았습니다. 안내 표지를 보거나 직원에게 문의하세요.", wf_nogps_ttl: "GPS 없는 실내 모드:", wf_nogps_msg: "건물 안에서는 GPS가 멈춥니다. 가까운 지형지물을 따라가며 휴대폰을 앞으로 향하고 걸으면서 다음을 누르세요.", wf_got_it: "확인" },
+    "zh": { dir_sf_unconf: "无障碍未确认", dir_sf_unconf_msg: "此路线并非全程确认无障碍。请留意标识或询问工作人员。", wf_nogps_ttl: "室内无GPS模式：", wf_nogps_msg: "GPS在建筑物内会暂停。请跟随附近地标，将手机朝向前方，边走边点击“下一步”。", wf_got_it: "知道了" },
+    "zh-TW": { dir_sf_unconf: "無障礙未確認", dir_sf_unconf_msg: "此路線並非全程確認無障礙。請留意標示或詢問工作人員。", wf_nogps_ttl: "室內無GPS模式：", wf_nogps_msg: "GPS在建築物內會暫停。請跟隨附近地標，將手機朝向前方，邊走邊點選「下一步」。", wf_got_it: "知道了" },
+    "ar": { dir_sf_unconf: "المسار بلا سلالم غير مؤكد", dir_sf_unconf_msg: "لم يتم التأكد من خلو المسار كله من السلالم. اتبع اللافتات أو اسأل الموظفين.", wf_nogps_ttl: "وضع داخلي بدون GPS:", wf_nogps_msg: "يتوقف نظام GPS داخل المباني. اتبع المعالم القريبة ووجّه هاتفك إلى الأمام واضغط التالي أثناء السير.", wf_got_it: "حسنًا" },
+    "tr": { dir_sf_unconf: "Basamaksız erişim doğrulanmadı", dir_sf_unconf_msg: "Bu rotanın tamamı için basamaksız erişim doğrulanmadı. Tabelalara bakın veya personele sorun.", wf_nogps_ttl: "GPS’siz iç mekân modu:", wf_nogps_msg: "GPS binaların içinde durur. Yakındaki işaretleri izleyin, telefonu ileri tutun ve yürürken İleri’ye dokunun.", wf_got_it: "Anladım" },
+    "id": { dir_sf_unconf: "Bebas tangga belum dipastikan", dir_sf_unconf_msg: "Akses bebas tangga belum dipastikan untuk seluruh rute. Periksa rambu atau tanya petugas.", wf_nogps_ttl: "Mode dalam ruangan tanpa GPS:", wf_nogps_msg: "GPS berhenti di dalam gedung. Ikuti penanda terdekat, arahkan ponsel ke depan, dan ketuk Berikutnya sambil berjalan.", wf_got_it: "Mengerti" }
+  };
+  Object.keys(SAFETY_I18N).forEach(function (lang) {
+    if (STRINGS[lang]) Object.assign(STRINGS[lang], SAFETY_I18N[lang]);
+  });
+
   // Round 7 Locations Pack Switcher Localization (all 14 locales; en-US inherits en)
   const VENUES_I18N = {
     en: {
@@ -40316,7 +40407,44 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       dirs: { north: "utara", south: "selatan", east: "timur", west: "barat", northeast: "timur laut", northwest: "barat laut", southeast: "tenggara", southwest: "barat daya" }
     }
   };
+  // Safety messages of a route. `say` holds the translations in the order of SAFETY_PHRASES.
+  const SAFETY_SAY = {
+    "es": ["La ruta incluye un paso sin verificar. Sigue las señales del lugar.", "Ruta interior aproximada. Sigue las señales de los pasillos.", "Comprueba al llegar que no hay escalones", "Comprobar al llegar", "Camina por el sendero", "No hay ruta exterior para silla de ruedas. Se muestra la ruta a pie normal: atención a escalones y bordillos.", "No hay un ascensor sin escalones registrado para este cambio de planta. Compruébalo al llegar.", "Mostrar la ruta más rápida (escaleras)", "Sin escaleras no confirmado", "tiene escalones", "No se pudo comprobar si parte de la ruta es accesible. Atención a escalones y bordillos.", "Ruta bloqueada por un cierre. Sigue las señales o pregunta al personal.", "Ascensor sin escalones", "Parte del camino exterior es aproximada. Sigue las señales y las aceras.", "Entrar", "Salir"],
+    "fr": ["Le trajet comprend un passage non vérifié. Suivez les panneaux sur place.", "Trajet intérieur approximatif. Suivez les panneaux des couloirs.", "Vérifiez l’accès sans marches à l’arrivée", "À vérifier sur place", "Suivez le chemin piéton", "Aucun itinéraire extérieur en fauteuil roulant. Trajet piéton normal affiché : attention aux marches et aux bordures.", "Aucun ascenseur sans marches répertorié pour ce changement d’étage. À vérifier sur place.", "Afficher le trajet le plus rapide (escaliers)", "Sans marches non confirmé", "comporte des marches", "Une partie du trajet n’a pas pu être vérifiée. Attention aux marches et aux bordures.", "Trajet bloqué par une fermeture. Suivez les panneaux ou demandez au personnel.", "Ascenseur sans marches", "Une partie du chemin extérieur est approximative. Suivez les panneaux et les trottoirs.", "Entrée", "Sortie"],
+    "de": ["Die Route enthält einen ungeprüften Weg. Folgen Sie den Schildern vor Ort.", "Ungefährer Weg im Gebäude. Folgen Sie den Schildern in den Gängen.", "Stufenfreiheit vor Ort prüfen", "Vor Ort prüfen", "Dem Fußweg folgen", "Keine Rollstuhlroute im Freien verfügbar. Normaler Fußweg wird angezeigt: auf Stufen und Bordsteine achten.", "Für diesen Etagenwechsel ist kein stufenfreier Aufzug erfasst. Bitte vor Ort prüfen.", "Schnellste Route zeigen (Treppen / Rolltreppen)", "Stufenfrei nicht bestätigt", "ist nicht stufenfrei", "Ein Teil der Route konnte nicht auf Stufenfreiheit geprüft werden. Auf Stufen und Bordsteine achten.", "Route durch eine Sperrung blockiert. Folgen Sie den Schildern oder fragen Sie das Personal.", "Stufenfreier Aufzug", "Ein Teil des Weges im Freien ist ungefähr. Folgen Sie Schildern und Gehwegen.", "Eingang", "Ausgang"],
+    "pt": ["A rota inclui uma passagem não verificada. Siga as placas do local.", "Caminho interno aproximado. Siga as placas dos corredores.", "Confirme na chegada se não há degraus", "Verificar na chegada", "Siga pelo caminho de pedestres", "Sem rota externa para cadeira de rodas. Mostrando o caminho a pé normal: atenção a degraus e meios-fios.", "Nenhum elevador sem degraus mapeado para esta mudança de andar. Confirme na chegada.", "Mostrar a rota mais rápida (escadas)", "Sem escadas não confirmado", "tem degraus", "Parte da rota não pôde ser verificada. Atenção a degraus e meios-fios.", "Rota bloqueada por um fechamento. Siga as placas ou pergunte à equipe.", "Elevador sem degraus", "Parte do caminho externo é aproximada. Siga as placas e as calçadas.", "Entrada", "Saída"],
+    "it": ["Il percorso include un passaggio non verificato. Segui i cartelli sul posto.", "Percorso interno approssimativo. Segui i cartelli dei corridoi.", "Verifica all’arrivo l’assenza di gradini", "Verifica all’arrivo", "Segui il sentiero pedonale", "Nessun percorso esterno per sedie a rotelle. Mostrato il percorso a piedi normale: attenzione a gradini e cordoli.", "Nessun ascensore senza gradini mappato per questo cambio di piano. Verifica all’arrivo.", "Mostra il percorso più veloce (scale)", "Senza gradini non confermato", "ha gradini", "Parte del percorso non è stata verificata. Attenzione a gradini e cordoli.", "Percorso bloccato da una chiusura. Segui i cartelli o chiedi al personale.", "Ascensore senza gradini", "Parte del percorso esterno è approssimativa. Segui i cartelli e i marciapiedi.", "Entrata", "Uscita"],
+    "ja": ["未確認の通路を含みます。現地の案内表示に従ってください。", "屋内経路はおおよそです。通路の案内表示に従ってください。", "段差の有無は現地で確認", "現地で確認", "歩道を進む", "車いす用の屋外ルートがありません。通常の徒歩ルートを表示しています。段差や縁石にご注意ください。", "この階の移動に段差のないエレベーターが登録されていません。現地でご確認ください。", "最短ルートを表示（階段・エスカレーター）", "段差なし未確認", "は段差があります", "ルートの一部は段差の有無を確認できませんでした。段差や縁石にご注意ください。", "閉鎖のためルートが通れません。案内表示に従うか、スタッフにお尋ねください。", "段差のないエレベーター", "屋外経路の一部はおおよそです。案内表示と歩道に従ってください。", "入る", "出る"],
+    "ko": ["확인되지 않은 통로가 포함됩니다. 현장 표지를 따르세요.", "실내 경로는 대략적입니다. 복도 표지를 따르세요.", "계단 여부는 현장에서 확인", "현장에서 확인", "보행로를 따라 걷기", "휠체어용 실외 경로가 없습니다. 일반 도보 경로를 표시합니다. 계단과 턱에 주의하세요.", "이 층 이동에 계단 없는 엘리베이터가 등록되어 있지 않습니다. 현장에서 확인하세요.", "가장 빠른 경로 보기 (계단 / 에스컬레이터)", "계단 없음 미확인", "에는 계단이 있습니다", "경로 일부의 계단 여부를 확인하지 못했습니다. 계단과 턱에 주의하세요.", "폐쇄로 경로가 막혔습니다. 표지를 따르거나 직원에게 문의하세요.", "계단 없는 엘리베이터", "실외 경로 일부는 대략적입니다. 표지와 보도를 따르세요.", "들어가기", "나가기"],
+    "zh": ["路线包含未经核实的通道，请按现场标识行走。", "室内路线为大致路线，请按走廊标识行走。", "到达后请确认有无台阶", "到达后确认", "沿步行道行走", "没有室外轮椅路线，显示普通步行路线，请留意台阶和路缘。", "此楼层转换没有已标注的无障碍电梯，请到达后确认。", "显示最快路线（楼梯/扶梯）", "无障碍未确认", "有台阶", "部分路线无法确认是否无障碍，请留意台阶和路缘。", "路线因关闭而受阻，请按标识行走或询问工作人员。", "无障碍电梯", "部分室外路线为大致路线，请按标识和人行道行走。", "进入", "离开"],
+    "zh-TW": ["路線包含未經核實的通道，請依現場標示行走。", "室內路線為大致路線，請依走廊標示行走。", "到達後請確認有無台階", "到達後確認", "沿步行道行走", "沒有室外輪椅路線，顯示一般步行路線，請留意台階和路緣。", "此樓層轉換沒有已標註的無障礙電梯，請到達後確認。", "顯示最快路線（樓梯/手扶梯）", "無障礙未確認", "有台階", "部分路線無法確認是否無障礙，請留意台階和路緣。", "路線因關閉而受阻，請依標示行走或詢問工作人員。", "無障礙電梯", "部分室外路線為大致路線，請依標示和人行道行走。", "進入", "離開"],
+    "ar": ["يتضمن المسار ممرًا غير مؤكد. اتبع اللافتات في الموقع.", "مسار داخلي تقريبي. اتبع لافتات الممرات.", "تأكد من عدم وجود درج عند الوصول", "تأكد عند الوصول", "سر على ممر المشاة", "لا يتوفر مسار خارجي للكراسي المتحركة. يظهر مسار المشي العادي، فانتبه للدرج وحواف الأرصفة.", "لا يوجد مصعد بلا درج مسجل لهذا الانتقال بين الطوابق. تأكد عند الوصول.", "عرض أسرع مسار (الدرج / السلالم المتحركة)", "المسار بلا سلالم غير مؤكد", "به درج", "تعذر التأكد من خلو جزء من المسار من الدرج. انتبه للدرج وحواف الأرصفة.", "المسار مغلق حاليًا. اتبع اللافتات أو اسأل الموظفين.", "مصعد بلا درج", "جزء من المسار الخارجي تقريبي. اتبع اللافتات والأرصفة.", "دخول", "خروج"],
+    "tr": ["Rota doğrulanmamış bir geçit içeriyor. Yerindeki tabelaları izleyin.", "Yaklaşık iç mekân yolu. Koridor tabelalarını izleyin.", "Basamak olup olmadığını varışta kontrol edin", "Varışta kontrol edin", "Yaya yolunu izleyin", "Dışarıda tekerlekli sandalye rotası yok. Normal yürüyüş yolu gösteriliyor: basamak ve kaldırımlara dikkat edin.", "Bu kat değişimi için basamaksız asansör kayıtlı değil. Varışta kontrol edin.", "En hızlı rotayı göster (merdiven)", "Basamaksız erişim doğrulanmadı", "basamaklı", "Rotanın bir kısmı basamak açısından kontrol edilemedi. Basamak ve kaldırımlara dikkat edin.", "Rota bir kapanma nedeniyle engelli. Tabelaları izleyin veya personele sorun.", "Basamaksız asansör", "Dış yolun bir kısmı yaklaşık. Tabelaları ve kaldırımları izleyin.", "Giriş", "Çıkış"],
+    "id": ["Rute mencakup jalan yang belum diverifikasi. Ikuti rambu di lokasi.", "Jalur dalam ruangan perkiraan. Ikuti rambu koridor.", "Pastikan tidak ada tangga saat tiba", "Periksa saat tiba", "Ikuti jalur pejalan kaki", "Tidak ada rute kursi roda di luar ruangan. Rute jalan kaki biasa ditampilkan: hati-hati tangga dan trotoar.", "Tidak ada lift bebas tangga untuk pindah lantai ini. Periksa saat tiba.", "Tampilkan rute tercepat (tangga / eskalator)", "Bebas tangga belum dipastikan", "memiliki anak tangga", "Sebagian rute tidak dapat diperiksa. Hati-hati tangga dan tepi trotoar.", "Rute terhalang penutupan. Ikuti rambu atau tanya petugas.", "Lift bebas tangga", "Sebagian jalur luar hanya perkiraan. Ikuti rambu dan trotoar.", "Masuk", "Keluar"]
+  };
+  Object.keys(SAFETY_SAY).forEach(function (lang) {
+    if (ROUTE_DICT[lang]) ROUTE_DICT[lang].say = SAFETY_SAY[lang];
+  });
   // === INDOORSTEP_I18N_ROUTE_END ===
+
+  const SAFETY_PHRASES = [
+    "Route includes an unverified walkway — follow on-site signs.",
+    "Approximate indoor path — follow on-site corridor signs.",
+    "Verify step-free on arrival",
+    "Verify on arrival",
+    "Walk along footpath",
+    "Outdoor wheelchair routing unavailable; showing standard walking path — check for steps or curbs.",
+    "No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.",
+    "Show Fastest Route (Stairs / Escalators)",
+    "Step-Free Unconfirmed",
+    "is marked not step-free",
+    "Part of this route could not be checked for step-free access. Look out for steps and kerbs.",
+    "Route blocked by active lift/corridor closure — follow on-site signage or ask venue staff.",
+    "Step-free lift access",
+    "Part of the outdoor path is approximate. Follow signs and pavements.",
+    "Enter",
+    "Exit"
+  ];
 
   function localizeRouteText(str, langOverride) {
     if (str == null) return "";
@@ -40344,6 +40472,18 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
     var s = raw;
     var m;
+    if (d.say) {
+      var exactSay = SAFETY_PHRASES.indexOf(s.trim());
+      if (exactSay >= 0) return d.say[exactSay];
+      // "Enter" and "Exit" are translated only when they stand alone
+      for (var si = 0; si < SAFETY_PHRASES.length - 2; si++) {
+        if (s.indexOf(SAFETY_PHRASES[si]) >= 0) s = s.split(SAFETY_PHRASES[si]).join(d.say[si]);
+      }
+      if (s !== raw) {
+        s = s.replace(/ at (.+?) — verify on arrival/g, ": $1. " + d.say[3])
+          .replace(/(^|⚠ )(?:Destination|Starting point) \((.+?)\) /g, "$1$2: ");
+      }
+    }
 
     // 1. Primary step titles & maneuvers
     if ((m = s.match(/^Walk\s+(\S+\s*(?:m|km|ft|mi))\s+outdoors\s+to\s+(.+)$/i))) {
@@ -41489,6 +41629,83 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     return stripped.length >= 2 ? stripped : s;
   }
 
+  // Common words visitors use for facilities, in every language of the app, mapped to the English word that the search knows.
+  // Whole words or phrases only, so a shop name that contains one of them is not changed.
+  const FACILITY_WORDS = {
+    "toilet": "wc loo toilets toilette toiletten|public toilet|public toilets|restroom restrooms bathroom washroom lavatory|baño baños aseo aseos servicios sanitario sanitarios lavabo lavabos|toilettes sanitaires|klo klos|banheiro banheiros sanitários lavatório|casa de banho|bagno bagni servizi|servizi igienici|tuvalet tuvaletler lavabo|toilet umum|kamar mandi|kamar kecil|トイレ お手洗い 化粧室 洗面所|화장실|厕所 洗手间 卫生间|廁所 洗手間 化妝室|مرحاض حمام حمامات مراحيض|دورة مياه|دورات المياه",
+    "lift": "lifts elevator elevators|ascensor ascensores elevador elevadores|ascenseur ascenseurs|aufzug aufzüge fahrstuhl fahrstühle lifte|ascensore ascensori|asansör asansörler|エレベーター エレベータ|엘리베이터 승강기|电梯 升降机 直梯|電梯 升降機|مصعد مصاعد المصعد",
+    "exit": "exits|way out|salida salidas|sortie sorties|ausgang ausgänge|saída saídas|uscita uscite|çıkış çıkışlar|keluar|pintu keluar|出口 でぐち|출구 나가는곳|مخرج مخارج خروج المخرج",
+    "entrance": "entrances|way in|main entrance|step free entrance|step-free entrance|accessible entrance|entrada entradas|entrée entrées|eingang eingänge|ingresso ingressi entrata|giriş girişler|masuk|pintu masuk|入口 入り口|입구|مدخل مداخل المدخل",
+    "stairs": "stair staircase|escaleras escalera|escalier escaliers|treppe treppen|escadas escada|scale scala|merdiven merdivenler|tangga|階段|계단|楼梯 樓梯|درج سلالم الدرج",
+    "escalator": "escalators|escalera mecánica|escaleras mecánicas|escaliers mécaniques|escalier mécanique|rolltreppe rolltreppen|escada rolante|escadas rolantes|scala mobile|scale mobili|yürüyen merdiven|eskalator|エスカレーター|에스컬레이터|自动扶梯 扶梯|手扶梯 電扶梯|سلم متحرك|سلالم متحركة",
+    "parking": "car park|car parks|carpark parkings|aparcamiento estacionamiento|parkhaus parkplatz parkplätze tiefgarage|estacionamento|parcheggio parcheggi|otopark|parkir|tempat parkir|駐車場|주차장|停车场 停車場|موقف مواقف|موقف سيارات|مواقف السيارات",
+    "information": "info|information desk|info desk|information point|info point|help point|información|punto de información|informations accueil|auskunft|informação informações|informazioni|danışma bilgi|informasi|pusat informasi|案内所 インフォメーション 総合案内|안내 안내소 안내데스크|问讯处 服务台 咨询台|詢問處 服務台 服務臺|استعلامات معلومات",
+    "pharmacy": "farmacia farmacias|pharmacie pharmacies|apotheke apotheken|farmácia farmácias|farmacie|eczane|apotek|薬局 ドラッグストア|약국|药店 药房|藥局 藥房|صيدلية",
+    "atm": "atms cashpoint|cash point|cash machine|cash machines|cash dispenser|cajero cajeros|cajero automático|distributeur|distributeur de billets|geldautomat geldautomaten bankomat bancomat|caixa eletrônico|caixa eletrónico|multibanco|bankamatik|anjungan tunai|キャッシュマシン 現金自動預払機|현금인출기|取款机 自动取款机|提款機 自動提款機|صراف|صراف آلي|الصراف الآلي",
+    "prayer room": "prayer|prayer rooms|multi faith room|multi-faith room|multifaith room|faith room|sala de oración|salle de prière|gebetsraum|sala de oração|sala di preghiera|mescit|musala mushola musholla|礼拝室 祈祷室|기도실|祈祷室 祈禱室|مصلى|غرفة الصلاة",
+    "baby change": "baby changing|baby room|changing table|cambiador|espace bébé|table à langer|wickelraum wickeltisch|fraldário|fasciatoio|bebek bakım odası|ruang bayi|ベビールーム おむつ替え|수유실|母婴室 育婴室|哺乳室 育嬰室|غرفة الأطفال",
+    "first aid": "primeros auxilios|premiers secours|erste hilfe|primeiros socorros|primo soccorso|pronto soccorso|ilk yardım|pertolongan pertama|救護室 医務室|의무실 응급처치|急救 急救站|إسعافات أولية|الإسعافات الأولية",
+    "taxi": "taxis|taxi rank|タクシー|택시|出租车 的士|計程車|تاكسي|taksi",
+    "restaurant": "restaurants restaurante restaurantes|restaurante|ristorante ristoranti|restoran restoranlar|レストラン|식당 레스토랑|餐厅 餐廳 饭店|مطعم مطاعم",
+    "cafe": "cafés cafetería cafeterías|kafe|カフェ|카페|咖啡厅 咖啡店 咖啡廳|مقهى مقاهي",
+    "pushchair": "pushchairs buggy buggies stroller strollers pram|cochecito poussette kinderwagen passeggino|carrinho de bebê|bebek arabası|kereta bayi|ベビーカー|유모차|婴儿车 嬰兒車|عربة أطفال"
+  };
+  // Lists of single words are separated by spaces; these entries are phrases that belong together
+  const PHRASES = new Set(["public toilet", "public toilets", "casa de banho", "servizi igienici", "toilet umum", "kamar mandi", "kamar kecil", "دورة مياه", "دورات المياه", "way out", "pintu keluar", "way in", "main entrance", "step free entrance", "step-free entrance", "accessible entrance", "pintu masuk", "escalera mecánica", "escaleras mecánicas", "escaliers mécaniques", "escalier mécanique", "escada rolante", "escadas rolantes", "scala mobile", "scale mobili", "yürüyen merdiven", "سلم متحرك", "سلالم متحركة", "car park", "car parks", "tempat parkir", "موقف سيارات", "مواقف السيارات", "information desk", "info desk", "information point", "info point", "help point", "punto de información", "pusat informasi", "cash point", "cash machine", "cash machines", "cash dispenser", "cajero automático", "distributeur de billets", "caixa eletrônico", "caixa eletrónico", "anjungan tunai", "صراف آلي", "الصراف الآلي", "prayer rooms", "multi faith room", "multi-faith room", "multifaith room", "faith room", "sala de oración", "salle de prière", "sala de oração", "sala di preghiera", "غرفة الصلاة", "baby changing", "baby room", "changing table", "espace bébé", "table à langer", "bebek bakım odası", "ruang bayi", "غرفة الأطفال", "primeros auxilios", "premiers secours", "erste hilfe", "primeiros socorros", "primo soccorso", "pronto soccorso", "ilk yardım", "pertolongan pertama", "إسعافات أولية", "الإسعافات الأولية", "taxi rank", "carrinho de bebê", "bebek arabası", "kereta bayi", "عربة أطفال"]);
+  // foldSearchText splits accents and Korean letters, so patterns have to be split the same way
+  function refold(re) { return new RegExp(re.source.normalize("NFD").replace(/[\u0300-\u036f]/g, "")); }
+  const FACILITY_LOOKUP = new Map();
+  Object.keys(FACILITY_WORDS).forEach(function (en) {
+    const parts = FACILITY_WORDS[en].split("|");
+    const add = function (w) { const k = foldSearchText(w); if (k && !FACILITY_LOOKUP.has(k)) FACILITY_LOOKUP.set(k, en); };
+    add(en);
+    parts.forEach(function (p) {
+      // A part without a Latin phrase is a list of single words
+      const whole = PHRASES.has(p) || p.indexOf(" ") < 0;
+      if (whole) add(p);
+      else p.split(" ").forEach(add);
+    });
+  });
+
+  const INTENT_LEAD_INS = [
+    /^(?:please\s+)?(?:(?:i|we)\s+(?:need|want|would\s+like)(?:\s+to\s+(?:find|go\s+to|get\s+to|use|visit))?|(?:i'm|i\s+am|we're|we\s+are)\s+looking\s+for|where\s+can\s+i\s+(?:find|get|buy)|where(?:'s|\s+is|\s+are)|is\s+there|are\s+there|which\s+way\s+to|get\s+me\s+to|take\s+me\s+to|show\s+me|find\s+me|find)\s+(?:(?:the|a|an|any|some|my)\s+)?/,
+    /^(?:donde\s+(?:esta|estan|hay)|ou\s+(?:est|sont)|wo\s+(?:ist|sind)|onde\s+(?:fica|ficam|esta|estao|e)|dove\s+(?:e|sono|si\s+trova)|dov'e|di\s*mana)\s+(?:(?:el|la|los|las|un|una|le|les|l'|die|der|das|ein|eine|o|a|os|as|il|lo|i|gli)\s+)?/
+  ];
+  const INTENT_NEAREST = [
+    /^(?:the\s+)?(?:nearest|closest)\s+/, /\s+(?:nearest|closest)$/, /\s+(?:near\s+me|nearby|near\s+here|close\s+by|around\s+here|closest\s+to\s+me|nearest\s+to\s+me)$/, /^nearby\s+/,
+    /\s+(?:mas\s+cercan[oa]s?|cerca(?:\s+de\s+mi)?|la\s+plus\s+proche|le\s+plus\s+proche|les\s+plus\s+proches|pres\s+de\s+moi|in\s+der\s+nahe|mais\s+proxim[oa]s?|perto\s+de\s+mim|piu\s+vicin[oaie]|vicino\s+a\s+me|terdekat)$/,
+    /^(?:nachste[rsn]?|en\s+yak[iı]n|terdekat)\s+/
+  ];
+  const INTENT_NEAREST_CJK = [/^(?:最寄りの|近くの|一番近い)/, /^(?:最近的|附近的|离我最近的|離我最近的)/, /^(?:가장\s*)?가까운\s*/, /^(?:اقرب|أقرب)\s+/].map(refold);
+  const INTENT_WHERE_CJK = [/(?:は|って)?どこ(?:です|にあります)?か?$/, /(?:在哪里|在哪裡|在哪儿|在哪|在哪兒)$/, /(?:은|는|이|가)?\s*어디(?:에\s*있(?:어요|나요|습니까)|예요|에요|인가요)?$/, /^(?:اين|أين)\s+/, /\s+nerede$/].map(refold);
+
+  // The place that a visitor means: "i need the nearest loo please" and "baños" both become "toilet".
+  // `facility` is true when it is a common facility, `nearest` when the visitor asked for the closest one.
+  let _lastIntentKey = null, _lastIntent = null;
+  function normalizeSearchIntent(raw) {
+    const key = String(raw || "");
+    if (key === _lastIntentKey) return _lastIntent;
+    const orig = foldSearchText(cleanVoiceTranscript(raw)).replace(/^[¿¡]+/, "").replace(/[؟？。！]+$/, "").trim();
+    let s = orig, nearest = false;
+    const tryStrip = function (re) {
+      const t = s.replace(re, "").trim();
+      if (t === s || t.length < 1) return false;
+      s = t;
+      return true;
+    };
+    const isRouteText = /\bfrom\b.+\bto\b/.test(orig);
+    if (!isRouteText && !FACILITY_LOOKUP.has(s)) {
+      tryStrip(/\s+(?:please|pls|thanks|thank\s+you)$/);
+      for (const re of INTENT_LEAD_INS.concat(INTENT_WHERE_CJK)) tryStrip(re);
+      for (const re of INTENT_NEAREST.concat(INTENT_NEAREST_CJK)) if (tryStrip(re)) nearest = true;
+    }
+    let facility = FACILITY_LOOKUP.get(s) || "";
+    if (!facility) facility = FACILITY_LOOKUP.get(s.replace(/^(?:the|a|an|el|la|los|las|le|les|der|die|das|den|il|lo|i|gli|o|os|as)\s+|^l'|^\u0627\u0644/, "")) || "";
+    _lastIntent = { query: facility || s || orig, stripped: s || orig, facility: facility, nearest: nearest, hadLeadIn: s !== orig };
+    _lastIntentKey = key;
+    return _lastIntent;
+  }
+
   function stemSearchWord(rawWord) {
     let w = foldSearchText(rawWord);
     w = w.replace(/'s$/i, "").replace(/'$/i, "").replace(/'/g, "");
@@ -41584,6 +41801,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     foldSearchText,
     cleanVoiceTranscript,
     stripVoiceSearchLeadIn,
+    normalizeSearchIntent,
     stemSearchWord,
     tokenizePlaceWords,
     compactPlaceKey,
@@ -46049,8 +46267,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     // Measure live clear visual band from cached syncWfHudLayout() bounds (zero forced sync reflow during 60fps animation!)
     const measuredTop = (cachedRects && cachedRects.top) || 0;
     const measuredBot = (cachedRects && cachedRects.bot) || 0;
-    const topSafeY = (measuredTop > 80 && measuredTop < H * 0.45) ? (measuredTop + 10) : (H < 620 ? 168 : 210);
-    const botSafeY = (measuredBot > topSafeY + 100 && measuredBot < H) ? (measuredBot - 10) : Math.max(topSafeY + 80, H - (H < 620 ? 174 : 186));
+    const sideLayout = Boolean(cachedRects && cachedRects.side);
+    const topSafeY = sideLayout ? 54 : (measuredTop > 80 && measuredTop < H * 0.45) ? (measuredTop + 10) : (H < 620 ? 168 : 210);
+    const botSafeY = sideLayout ? (H - 24) : (measuredBot > topSafeY + 100 && measuredBot < H) ? (measuredBot - 10) : Math.max(topSafeY + 80, H - (H < 620 ? 174 : 186));
     const midSafeY = (topSafeY + botSafeY) * 0.5;
 
     // Camera parameters: Google Maps Chase POV (behind YOU looking straight down corridor) vs 3D Overview (full multi-floor isometric)
@@ -47778,6 +47997,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
     });
   }
+  // A phone held sideways has the guide panels on one half of the screen and the map on the other
+  function isWfSideLayout(){
+    return Boolean(window.matchMedia && window.matchMedia("(min-width:560px) and (max-width:919px) and (max-height:500px)").matches);
+  }
   function syncWfHudLayout(){
     const modalEl = $("wayfind-modal");
     if (!modalEl || !modalEl.classList.contains("show")) return;
@@ -47806,7 +48029,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       w: Math.max(260, Math.round((cvRect && cvRect.width) || window.innerWidth || 380)),
       h: Math.max(180, Math.round((cvRect && cvRect.height) || window.innerHeight || 224)),
       top: topBottom,
-      bot: botTop
+      bot: botTop,
+      side: isWfSideLayout()
     };
   }
   window.addEventListener("resize", () => {
@@ -48038,8 +48262,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       topPad = Math.max(48, Math.round(topPad * scaleP));
       botPad = Math.max(48, Math.round(botPad * scaleP));
     }
-    const leftPad = isMobNav ? 24 : 48;
-    const rightPad = isMobNav ? 64 : 86;
+    let leftPad = isMobNav ? 24 : 48;
+    let rightPad = isMobNav ? 64 : 86;
+    if (isWfSideLayout()){
+      const sideW = Math.round(mapW * 0.52) + 12;
+      const isRtl = document.documentElement.dir === "rtl";
+      topPad = 54; botPad = 24;
+      leftPad = isRtl ? 24 : sideW;
+      rightPad = isRtl ? sideW : 24;
+    }
     const padObj = { top: topPad, bottom: botPad, left: leftPad, right: rightPad };
     const availW = Math.max(160, mapW - leftPad - rightPad);
     const availH = Math.max(160, mapH - topPad - botPad);
@@ -52607,8 +52838,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
   function syncDirClearBtns(){
     const fi = $("dp-from-in"), ti = $("dp-to-in");
-    if ($("dp-from-clr")) $("dp-from-clr").classList.toggle("show", Boolean(fi && fi.value.trim()));
-    if ($("dp-to-clr")) $("dp-to-clr").classList.toggle("show", Boolean(ti && ti.value.trim()));
+    if ($("dp-from-clr")) $("dp-from-clr").classList.toggle("show", Boolean(fi && (fi.value.trim() || fi._heldName)));
+    if ($("dp-to-clr")) $("dp-to-clr").classList.toggle("show", Boolean(ti && (ti.value.trim() || ti._heldName)));
     if ($("dp-from-row")) $("dp-from-row").classList.toggle("is-active", Boolean(state.dirPickOpen && state.dirFocusField === "from"));
     if ($("dp-to-row")) $("dp-to-row").classList.toggle("is-active", Boolean(state.dirPickOpen && state.dirFocusField === "to"));
   }
@@ -52649,6 +52880,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     if ($("dp-body")) $("dp-body").classList.remove("is-picking");
     if ($("dp-from-in")) $("dp-from-in").setAttribute("aria-expanded", "false");
     if ($("dp-to-in")) $("dp-to-in").setAttribute("aria-expanded", "false");
+    [$("dp-from-in"), $("dp-to-in")].forEach(el => { if (el) el.removeAttribute("aria-activedescendant"); });
     if (opts && opts.blur){
       if (document.activeElement === $("dp-from-in") || document.activeElement === $("dp-to-in")){
         document.activeElement.blur();
@@ -52685,6 +52917,12 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     state.avoidConnectors = [];
     state.avoidConnectorLabels = [];
     state.dirSelStepIdx = -1;
+    const clrInp = field === "from" ? $("dp-from-in") : $("dp-to-in");
+    if (clrInp && clrInp._heldName){
+      clrInp._heldName = "";
+      const phKey = clrInp.getAttribute("data-i18n-ph");
+      clrInp.placeholder = (phKey && tr(phKey) !== phKey) ? tr(phKey) : (clrInp.dataset.phBase || "");
+    }
     if (field === "from"){
       state.lastScan = null;
       if (state.savedTarget){
@@ -52965,6 +53203,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         compactChain = (firstLbl !== lastLbl) ? [firstLbl, lastLbl] : [firstLbl];
       }
     }
+    compactChain = compactChain.map(x => (x === "Outdoors" && typeof tr === "function" && tr("leg_outdoors") !== "leg_outdoors") ? tr("leg_outdoors") : x);
     const flSpanBadge = compactChain.length > 1
       ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(compactChain.join(" → ")) + "</bdi></span>")
       : (compactChain[0] ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(compactChain[0]) + "</bdi></span>") : (endFlPill ? ('<span class="dp-sum-fl"><bdi dir="ltr">' + escapeHtml(endFlPill) + "</bdi></span>") : ""));
@@ -52976,12 +53215,22 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const sfUnavailable = Boolean(state.stepFree && (
       hasNonSfRouteStep ||
       (srDir && (
-        srDir.accessibilityStatus === "unavailable" ||
-        (srDir.accessibilityStatus !== "verified_step_free" && srDir.accessibilityStatus !== "step_free" && !closedEndpointWarn && !isAdvisoryApproxWarn && Boolean(srDir.warning))
+        srDir.accessibilityStatus === "unavailable"
       ))
     ));
+    // Nobody has confirmed that the whole route is free of steps. That is different from a route with no step-free path.
+    const sfUnconfirmed = Boolean(state.stepFree && !sfUnavailable && !(srDir && (srDir.accessibilityStatus === "verified_step_free" || srDir.accessibilityStatus === "step_free")));
     // Check if any outdoor foot segment on this Step-Free route fell back to standard walking (OSRM without wheelchair profile)
     let outdoorSfFallbackWarn = "";
+    // The walking service could not be reached, so this part is drawn as a straight line
+    let outdoorApprox = false;
+    if (Array.isArray(pts) && pts.length >= 2 && state.outdoorFootSegs){
+      const approxPk = getActiveIndoorPack();
+      outdoorApprox = pts.slice(0, -1).some((a, i) => {
+        const ft = state.outdoorFootSegs[footSegKey(a, pts[i + 1])];
+        return Boolean(ft && ft.offlineFallback && CP.haversineMeters(a.lat, a.lon, pts[i + 1].lat, pts[i + 1].lon) >= 25 && isOutdoorSegment(a, pts[i + 1], approxPk));
+      });
+    }
     if (state.stepFree && pts.length >= 2){
       for (let i = 0; i < pts.length - 1; i++){
         if (!isOutdoorSegment(pts[i], pts[i + 1], activePack)) continue;
@@ -52993,6 +53242,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
     }
     if (sumEl) sumEl.classList.add("show");
+    // Only a confirmed option may carry a "Step-Free" label
+    const sfOptOk = (opt) => Boolean(opt && (opt.accessibilityStatus === "verified_step_free" || opt.accessibilityStatus === "step_free"));
     const sfBrokenDirect = Boolean(sfUnavailable && srDir && srDir.tier >= 3);
     // Google-Maps-style multi-route selector (max 3 practical options; hidden completely if <= 1 practical option)
     const dirRouteOpts = (!sfBrokenDirect && srDir && Array.isArray(srDir.routeOptions) && srDir.routeOptions.length >= 2)
@@ -53047,7 +53298,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             .trim() || cleanDispTitle;
           const dispSub = (opt.subtitle && opt.subtitle.toLowerCase() !== rawTitle.toLowerCase())
             ? trRoute(opt.subtitle)
-            : (mk === "lift" ? trRoute("Step-free lift access") : (mk === "ramp" ? trRoute("Step-free ramp") : ""));
+            : (mk === "lift" ? trRoute(state.stepFree && sfOptOk(opt) ? "Step-free lift access" : "Lift") : (mk === "ramp" ? trRoute(state.stepFree && sfOptOk(opt) ? "Step-Free Ramp" : "Ramp") : ""));
           const om = optMetricsList[oi].meters || 0;
           const oMin = optMetricsList[oi].mins || 1;
           const oDist = fmtDist(om);
@@ -53056,7 +53307,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             ? ('<span class="dp-ropt-delta' + (diffM < 0 ? " is-faster" : "") + '"><bdi dir="ltr">(' + (diffM > 0 ? "+" : "-") + escapeHtml(fmtDist(Math.abs(diffM))) + ')</bdi></span>')
             : "";
           let badgeHtml = "";
-          if (opt.isStepFree && (mk === "lift" || mk === "ramp")){
+          if (sfOptOk(opt) && (mk === "lift" || mk === "ramp")){
             badgeHtml = '<span class="dp-ropt-badge is-sf">' + escapeHtml(trRoute("Step-Free")) + '</span>';
           } else if (om > 0 && om <= minOptMeters + 2){
             badgeHtml = '<span class="dp-ropt-badge">' + escapeHtml(trRoute(oMin <= minOptMins ? "Fastest" : "Shortest")) + '</span>';
@@ -53112,17 +53363,17 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         dirAltBtn = '<button type="button" class="dp-sum-fl is-alt-btn" data-dp-reset-alt="1" title="Restore default route">&#x21BA; ' + escapeHtml(trRoute("Default")) + '</button>';
       }
       const stepWord = steps.length === 1 ? tSafe("dir_step_sg", "step") : tSafe("dir_step_pl", "steps");
-      const modeWord = state.stepFree ? tSafe("dir_step_free", "Step-free") : tSafe("dir_suggested", "Suggested");
+      const modeWord = sfUnconfirmed ? tSafe("dir_sf_unconf", "Step-free unconfirmed") : state.stepFree ? tSafe("dir_step_free", "Step-free") : tSafe("dir_suggested", "Suggested");
       const routeLbl = sfBrokenDirect
         ? trRoute("No step-free lift route")
         : ((sfUnavailable ? trRoute("No step-free lift route") : modeWord) + " · " + steps.length + " " + stepWord);
-      $("dp-sum-title").innerHTML = (sfUnavailable ? uiIcon("alert", 12) + " " : "") + escapeHtml(routeLbl) + flSpanBadge + viaBadge + dirAltBtn;
+      $("dp-sum-title").innerHTML = (sfUnavailable || sfUnconfirmed ? uiIcon("alert", 12) + " " : "") + escapeHtml(routeLbl) + flSpanBadge + viaBadge + dirAltBtn;
     }
     if ($("dp-eta")){
       const distTxt = fmtDist(totalMeters);
       const arrClock = fmtArrivalClock(totalSeconds || mins * 60);
       $("dp-eta").innerHTML = sfBrokenDirect
-        ? '<span>No lift path</span>'
+        ? '<span>' + escapeHtml(trRoute("No step-free lift route")) + '</span>'
         : (uiIcon("walk", 13) + ' <bdi dir="ltr">' + escapeHtml(distTxt) + " &middot; " + mins + " min &middot; " + arrClock + "</bdi>");
     }
     if (typeof syncDirectionsDeadlineUI === "function"){
@@ -53240,21 +53491,34 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
     }
 
-    if (tlEl){
-      const startPt = pts[0];
-      const endPt = pts[pts.length - 1];
-      const activeWarnMsgs = [];
+    const activeWarnMsgs = [];
+    {
       if (srDir && srDir.warning && !(isAdvisoryApproxWarn && srDir.tier === 1 && !sfUnavailable && !closedEndpointWarn)){
         activeWarnMsgs.push(String(srDir.warning).replace(/^⚠\s*/, ""));
       } else if (sfUnavailable){
         activeWarnMsgs.push("No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.");
+      } else if (sfUnconfirmed && !outdoorSfFallbackWarn){
+        activeWarnMsgs.push((typeof tr === "function" && tr("dir_sf_unconf_msg") !== "dir_sf_unconf_msg") ? tr("dir_sf_unconf_msg") : "Step-free access is not confirmed for all of this route. Check signs or ask staff.");
       }
       if (outdoorSfFallbackWarn) activeWarnMsgs.push(outdoorSfFallbackWarn);
+      if (outdoorApprox) activeWarnMsgs.push("Part of the outdoor path is approximate. Follow signs and pavements.");
+      // On a phone the step list is closed at first, so the warnings are also shown under the summary
+      const sumWarnEl = $("dp-sum-warn");
+      if (sumWarnEl){
+        const warnTxt = activeWarnMsgs.map(m => "⚠ " + trRoute(m)).join(" ");
+        if (sumWarnEl.textContent !== warnTxt) sumWarnEl.textContent = warnTxt;
+        sumWarnEl.hidden = !warnTxt;
+      }
+    }
+
+    if (tlEl){
+      const startPt = pts[0];
+      const endPt = pts[pts.length - 1];
       const sfSwitchBtnHtml = sfUnavailable
-        ? '<div style="margin-top:7px"><button type="button" class="dp-warn-switch-btn" data-dp-switch-fast="1">Show Fastest Route (Stairs / Escalators)</button></div>'
+        ? '<div style="margin-top:7px"><button type="button" class="dp-warn-switch-btn" data-dp-switch-fast="1">' + escapeHtml(trRoute("Show Fastest Route (Stairs / Escalators)")) + '</button></div>'
         : "";
       const warnBannerHtml = activeWarnMsgs.length
-        ? ('<div class="dp-warn-banner">⚠ ' + activeWarnMsgs.map(m => escapeHtml(m)).join("<br>⚠ ") + sfSwitchBtnHtml + '</div>')
+        ? ('<div class="dp-warn-banner">⚠ ' + activeWarnMsgs.map(m => escapeHtml(trRoute(m))).join("<br>⚠ ") + sfSwitchBtnHtml + '</div>')
         : "";
       // Smart "When to Book Your Cab" Realistic Exit ETA + Driver Share Banner when heading to a pickup bay, drop-off, or exit gate!
       let curbBannerHtml = "";
@@ -53828,7 +54092,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const hTag = it.hoursHtml ? (" " + it.hoursHtml) : "";
       const leadIc = it.kind === "geo" ? "&#x1F4CD; " : "";
       rows.push(
-        '<button type="button" class="dp-ac-row' + (idx === state.dirAcIdx ? ' is-hi' : '') + '" data-dp-idx="' + idx + '">' +
+        '<button type="button" class="dp-ac-row' + (idx === state.dirAcIdx ? ' is-hi' : '') + '" data-dp-idx="' + idx + '" id="dp-opt-' + idx + '" role="option" tabindex="-1" aria-selected="' + (idx === state.dirAcIdx ? 'true' : 'false') + '">' +
           '<span>' + leadIc + '<strong>' + highlightSearchText(it.name, qTrim) + '</strong>' + hTag + (it.sub ? ('<span class="dp-ac-sub">' + escapeHtml(it.sub) + '</span>') : '') + '</span>' +
           '<span class="dp-ac-tag">' + escapeHtml(it.tag || "") + '</span>' +
         '</button>'
@@ -53857,6 +54121,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     ac.innerHTML = rows.join("");
     ac.scrollTop = prevScrollTop;
     ac.classList.add("show");
+    [["from", $("dp-from-in")], ["to", $("dp-to-in")]].forEach(([f, el]) => {
+      if (!el) return;
+      if (f === field && state.dirAcIdx >= 0) el.setAttribute("aria-activedescendant", "dp-opt-" + state.dirAcIdx);
+      else el.removeAttribute("aria-activedescendant");
+    });
     syncDirAcMaxHeight();
     if (opts && opts.scrollActive){
       const hiRow = ac.querySelector(".dp-ac-row.is-hi");
@@ -53892,7 +54161,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       state.dirFromAssumed = false;
       state.lastScan = Object.assign({}, pt);
       persistLastScan();
-      if ($("dp-from-in")) $("dp-from-in").value = itemDisplayName(pt);
+      if ($("dp-from-in")){
+        const fiPick = $("dp-from-in");
+        if (fiPick._heldName){
+          fiPick._heldName = "";
+          const fk = fiPick.getAttribute("data-i18n-ph");
+          fiPick.placeholder = (fk && tr(fk) !== fk) ? tr(fk) : (fiPick.dataset.phBase || "");
+        }
+        fiPick.value = itemDisplayName(pt);
+      }
       syncDirectionsHeaderBackLabel();
       // If cached To endpoint was left over from a distant previous location (> 5 km away) and user did NOT opt in to outside places, wipe it instead of routing across cities!
       let wipedDistantCar = false;
@@ -53930,7 +54207,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
     } else {
       state.dirTargetRev = nextSearchDirRevSeq();
-      if ($("dp-to-in")) $("dp-to-in").value = itemDisplayName(pt);
+      if ($("dp-to-in")){
+        const tiPick = $("dp-to-in");
+        if (tiPick._heldName){
+          tiPick._heldName = "";
+          const tk = tiPick.getAttribute("data-i18n-ph");
+          tiPick.placeholder = (tk && tr(tk) !== tk) ? tr(tk) : (tiPick.dataset.phBase || "");
+        }
+        tiPick.value = itemDisplayName(pt);
+      }
       syncDirectionsHeaderBackLabel();
       // If cached From endpoint was left over from a distant previous location (> 5 km away) and user did NOT opt in to outside places, wipe it!
       if (!state.dirIncludeOutside && state.lastScan && isFinite(state.lastScan.lat) &&
@@ -54017,6 +54302,30 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   function bindDirInput(inp, field){
     if (!inp) return;
     let selectOnMouseUp = false;
+    const chosenPt = () => (field === "from" ? state.lastScan : state.savedTarget);
+    const basePlaceholder = () => {
+      const key = inp.getAttribute("data-i18n-ph");
+      return (key && tr(key) !== key) ? tr(key) : inp.dataset.phBase;
+    };
+    // On a phone the chosen name moves to the placeholder while the field is in use, so typing starts empty
+    // and does not mix with the old name. It comes back when nothing new was chosen.
+    const holdName = () => {
+      const pt = chosenPt();
+      if (!pt || !inp.value || inp.value !== itemDisplayName(pt)) return;
+      if (inp.dataset.phBase === undefined) inp.dataset.phBase = inp.placeholder;
+      inp._heldName = inp.value;
+      inp.placeholder = inp.value;
+      inp.value = "";
+    };
+    const releaseName = () => {
+      if (!inp._heldName) return;
+      inp._heldName = "";
+      inp.placeholder = basePlaceholder();
+      const pt = chosenPt();
+      inp.value = pt ? itemDisplayName(pt) : "";
+      syncDirClearBtns();
+    };
+    inp.addEventListener("blur", releaseName);
     inp.addEventListener("focus", () => {
       cancelPendingDirInputWork();
       if (state.activePanel !== "directions" && typeof setActiveMazePanel === "function"){
@@ -54028,6 +54337,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       if (inp.value && !isTouchCoarsePointer()){
         selectOnMouseUp = true;
         setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0);
+      } else if (isTouchCoarsePointer()){
+        holdName();
       }
       openDirPicker(field, "");
     });
@@ -54042,6 +54353,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       syncDirClearBtns();
       const v = e.target.value;
       if (dirInputDebounceTimer){ clearTimeout(dirInputDebounceTimer); dirInputDebounceTimer = null; }
+      if (!v.trim() && inp._heldName){
+        openDirPicker(field, "");
+        return;
+      }
       if (!v.trim()){
         clearDirectionsEndpoint(field, { openPicker: true, deferHeavy: true });
         return;
@@ -54078,6 +54393,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         e.preventDefault();
         if (state.dirPickOpen && state.dirAcIdx >= 0 && items[state.dirAcIdx] && items[state.dirAcIdx].item){
           applyDirFieldPick(field, items[state.dirAcIdx].item);
+          return;
+        }
+        if (!inp.value.trim() && inp._heldName){
+          closeDirPicker({ blur: true });
+          renderDirectionsPanel();
           return;
         }
         resolveDirTypedQuery(field, inp.value);
@@ -57270,6 +57590,7 @@ return maplibregl$1;
     scanStream: null, scanRaf: null, scanMode: "nav", dirScanForFrom: false, lastStackRaw: "", lastStackAt: 0, autoWayfindOnBoot: false, autoDirOnBoot: false, bootDeepLinkPending: false
   };
 
+  let footRetryTimer = null;
   let map = null, pinMarker = null, routeMarkers = [], liveYouMarker = null, liveYouBeaconCache = null, hiddenStyle3dLayers = [], lastRouteMarkerSig = "", pendingFootKeys = new Set(), toastT = null, searchDirRevSeq = 0, venueLaunchSeq = 0;
   const _floorFocusSavedVis = new Map();
   const _wayfindSavedPoiVis = new Map();
@@ -63247,7 +63568,8 @@ return maplibregl$1;
         isOutdoorSegment(anchorPt, targetPt, pack)
       );
       const directKey = canTryDirectSpan ? footSegKey(anchorPt, targetPt) : "";
-      if (cachedSeg){
+      // A failed request is tried again after a short wait, not kept until the page is reloaded
+      if (cachedSeg && !(cachedSeg.offlineFallback && Date.now() >= (cachedSeg.retryAt || 0))){
         // Cache-hit fast path: if this dead-end segment was previously pruned onto directKey (e.g. after Avoid-stairs toggle or swap),
         // synchronously prune the freshly rebuilt courtyard nodes without re-fetching or drawing a loop!
         if (directKey && cachedSeg._prunedDirectKey === directKey && state.outdoorFootSegs[directKey] && state.outdoorFootSegs[directKey].ok){
@@ -63381,6 +63703,14 @@ return maplibregl$1;
         }
       };
 
+      // Show that this part is approximate, and ask again with bounded backoff while online and route is still open
+      const prevRetryCount = (cachedSeg && cachedSeg.offlineFallback && isFinite(cachedSeg.retryCount)) ? cachedSeg.retryCount : 0;
+      const footFailed = (retryCount, waitMs) => {
+        if (state.activePanel === "directions" && !state.dirPickOpen && typeof renderDirectionsPanel === "function") renderDirectionsPanel();
+        if (navigator.onLine === false || retryCount >= 3) return;
+        clearTimeout(footRetryTimer);
+        footRetryTimer = setTimeout(() => { if (navigator.onLine !== false && state.savedTarget && !document.hidden) updateMapOverlays(false); }, waitMs + 1000);
+      };
       pendingFootKeys.add(key);
       if (directKey) pendingFootKeys.add(directKey);
       const prevCheckList = anchorIdx < i ? pts.slice(anchorIdx, i) : (i > 0 ? [pts[i - 1]] : []);
@@ -63413,10 +63743,18 @@ return maplibregl$1;
             state.outdoorFootSegs[key] = segEval.stitchedObj;
             refreshAfterFootUpdate();
           } else {
-            state.outdoorFootSegs[key] = segEval.rejected ? { ok: false, indoorDirect: true } : { ok: false, offlineFallback: true };
+            const nextTries = prevRetryCount + 1;
+            const waitMs = Math.min(60000, 20000 * nextTries);
+            state.outdoorFootSegs[key] = segEval.rejected ? { ok: false, indoorDirect: true } : { ok: false, offlineFallback: true, retryCount: nextTries, retryAt: Date.now() + waitMs };
+            if (!segEval.rejected) footFailed(nextTries, waitMs);
           }
         })
-        .catch(() => { state.outdoorFootSegs[key] = { ok: false, offlineFallback: true }; })
+        .catch(() => {
+          const nextTries = prevRetryCount + 1;
+          const waitMs = Math.min(60000, 20000 * nextTries);
+          state.outdoorFootSegs[key] = { ok: false, offlineFallback: true, retryCount: nextTries, retryAt: Date.now() + waitMs };
+          footFailed(nextTries, waitMs);
+        })
         .finally(() => {
           pendingFootKeys.delete(key);
           if (directKey) pendingFootKeys.delete(directKey);
@@ -63465,7 +63803,7 @@ return maplibregl$1;
         '<span class="istep-rt-stem" aria-hidden="true"></span>' +
         '<span class="istep-rt-pill' + (pt.tip ? "" : " is-icon-only") + '">' +
           '<span class="istep-rt-pill-ic" aria-hidden="true">' + svgMap[pt.role] + '</span>' +
-          (pt.tip ? ('<span class="istep-rt-badge-tip">' + escapeHtml(pt.tip) + '</span>') : "") +
+          (pt.tip ? ('<span class="istep-rt-badge-tip">' + escapeHtml(trRoute(pt.tip)) + '</span>') : "") +
         '</span>';
       el.addEventListener("click", ev => {
         ev.stopPropagation();
@@ -63715,8 +64053,8 @@ return maplibregl$1;
         const oMin = mOptC.mins;
         const diffM = Math.round(om - baseM0);
         const diffTxt = Math.abs(diffM) >= 3 ? ((diffM > 0 ? "+" : "-") + fmtDist(Math.abs(diffM))) : "";
-        const subTxt = (opt.isStepFree && (mk === "lift" || mk === "ramp"))
-          ? (diffTxt ? (diffTxt + " · Step-Free") : (oMin + "m · Step-Free"))
+        const subTxt = ((opt.accessibilityStatus === "verified_step_free" || opt.accessibilityStatus === "step_free") && (mk === "lift" || mk === "ramp"))
+          ? (diffTxt ? (diffTxt + " · " + trRoute("Step-Free")) : (oMin + " min · " + trRoute("Step-Free")))
           : (diffTxt || (oMin + " min"));
         out.push({
           role: "alt-route-pill",
@@ -67421,14 +67759,16 @@ return maplibregl$1;
     movie: ["cinema", "theatre", "vue", "odeon", "pvr", "xxi", "cgv", "imax"],
     movies: ["cinema", "theatre", "vue", "odeon", "pvr", "xxi", "cgv", "imax"],
     film: ["cinema", "theatre"], pictures: ["cinema", "theatre"],
-    wc: ["toilet", "toilets", "accessible", "restroom", "loo"],
-    loo: ["toilet", "toilets", "accessible", "wc", "restroom"],
-    restroom: ["toilet", "toilets", "accessible", "wc"],
-    restrooms: ["toilet", "toilets", "accessible", "wc"],
-    bathroom: ["toilet", "toilets", "accessible", "wc", "restroom"],
-    washroom: ["toilet", "toilets", "accessible", "wc", "restroom"],
-    toilets: ["toilet", "wc", "accessible", "restroom"],
-    toilet: ["toilets", "wc", "accessible", "restroom"],
+    wc: ["toilet", "toilets", "restroom", "loo", "changing places"],
+    loo: ["toilet", "toilets", "wc", "restroom"],
+    restroom: ["toilet", "toilets", "wc"],
+    restrooms: ["toilet", "toilets", "wc"],
+    bathroom: ["toilet", "toilets", "wc", "restroom"],
+    washroom: ["toilet", "toilets", "wc", "restroom"],
+    toilets: ["toilet", "wc", "restroom", "changing places"],
+    toilet: ["toilets", "wc", "restroom", "loo", "changing places"],
+    information: ["information", "info", "customer service", "customer services", "guest services", "help desk", "help point", "reception", "concierge", "welcome desk"],
+    pushchair: ["pushchair", "stroller", "buggy", "customer service", "customer services", "guest services", "information", "baby"],
     elevator: ["lift", "lifts"], elevators: ["lift", "lifts"], lift: ["elevator", "lifts"], lifts: ["lift", "elevator"],
     escalators: ["escalator", "stairs"], escalator: ["escalators", "stairs"], stairs: ["stair", "staircase", "escalator"],
     "car park": ["parking", "carpark", "garage"], carpark: ["parking", "garage", "car"], parking: ["carpark", "garage", "car"], garage: ["parking", "carpark"],
@@ -67501,7 +67841,7 @@ return maplibregl$1;
     subway: ["transit", "metro", "train", "station"],
     bus: ["transit", "bus", "station", "taxi"],
     prayer: ["prayer", "mosque", "masjid", "musholla", "musalla", "chapel"],
-    "prayer room": ["prayer", "mosque", "masjid", "musholla", "musalla", "chapel"],
+    "prayer room": ["prayer", "mosque", "masjid", "musholla", "musalla", "chapel", "faith", "multifaith"],
     mosque: ["prayer", "masjid", "musholla", "musalla"],
     masjid: ["prayer", "mosque", "musholla", "musalla"],
     musholla: ["prayer", "mosque", "masjid", "musalla"],
@@ -67528,7 +67868,7 @@ return maplibregl$1;
     ms: ["marks", "spencer", "m&s"], "m&s": ["marks", "spencer", "m&s"], "m and s": ["marks", "spencer", "m&s"],
     "marks and spencer": ["marks", "spencer", "m&s"], "marks & spencer": ["marks", "spencer", "m&s"],
     "mark and spencer": ["marks", "spencer", "m&s"], "mark & spencer": ["marks", "spencer", "m&s"],
-    "cash machine": ["atm", "bank", "cash"], atm: ["bank", "cash"], cash: ["bank", "atm"],
+    "cash machine": ["atm", "bank", "cash"], atm: ["atm", "bank", "cash", "cashpoint", "barclays", "hsbc", "lloyds", "natwest", "santander", "halifax", "nationwide", "tsb", "rbs", "citibank"], cash: ["bank", "atm"],
     "blood test": ["phlebotomy", "pathology", "haematology", "blood", "clinic"],
     phlebotomy: ["blood", "pathology", "haematology", "clinic"],
     xray: ["radiology", "imaging", "x-ray", "scan"], "x-ray": ["radiology", "imaging", "xray", "scan"],
@@ -67702,6 +68042,11 @@ return maplibregl$1;
   function isBroadCategoryOrIntentQuery(rawQ){
     const q = String(rawQ || "").trim().toLowerCase().replace(/[?!.,]+$/g, "").replace(/\s+/g, " ");
     if (!q || q.length < 2) return false;
+    if (typeof searchIntentOf === "function"){
+      if (searchIntentOf(rawQ).facility) return true;
+      const scopedPk = getActiveIndoorPack();
+      if (scopedPk && isNamedPlaceQuery(rawQ, scopedPk)) return false;
+    }
     if (/^(?:where|find|nearest|closest|any|best|good|cheap|open|i\s+need|i\s+want|looking\s+for|places?\s+to|show\s+me|get\s+me)\b/.test(q)) return true;
     const stripped = q.replace(/^(?:a|an|the|some|nearest|closest)\s+/, "");
     if (SEARCH_SYNONYMS[stripped] || SEARCH_SYNONYMS[stripped.replace(/\s+/g, "")]) return true;
@@ -67713,7 +68058,36 @@ return maplibregl$1;
     return false;
   }
 
-  function scoreSearchMatch(qRaw, fields){
+  // Facilities that a visitor wants the closest of, so results are listed by walking distance
+  const NEAR_FACILITIES = new Set(["toilet", "lift", "exit", "entrance", "atm", "information", "parking", "prayer room", "pharmacy"]);
+  function searchIntentOf(q){
+    const SS = (typeof window !== "undefined" && window.IndoorStepSearchScope) || null;
+    return (SS && SS.normalizeSearchIntent) ? SS.normalizeSearchIntent(q) : { query: String(q || ""), stripped: String(q || ""), facility: "", nearest: false, hadLeadIn: false };
+  }
+  function wantsNearest(q){
+    const it = searchIntentOf(q);
+    return it.nearest || NEAR_FACILITIES.has(it.facility);
+  }
+
+  // Understands questions ("nearest toilet please") and facility words in every app language ("aseos").
+  // `literal` skips that step and compares the words as they are.
+  function scoreSearchMatch(qRaw, fields, literal){
+    if (!literal && typeof searchIntentOf === "function"){
+      const it = searchIntentOf(qRaw);
+      if (it.facility){
+        // "Canal Bank Car Park" has no cash machine, and a car park lift is not a place to park
+        const kind = String((fields && fields.category) || "").toLowerCase();
+        const isMover = /^(?:lift|elevator|stairs|escalator|ramp)$/.test(kind);
+        if (it.facility === "atm" && (isMover || /park|entrance|exit|taxi|transit|bus/.test(kind)) && !/\batm\b|cash/i.test(String((fields && fields.name) || ""))) return 0;
+        if (it.facility === "parking" && (isMover || /\b(?:lift|elevator|stair)s?\b/i.test(String((fields && fields.name) || "")))) return 0;
+        const sc = scoreSearchMatch(it.facility, fields, true);
+        if (it.stripped === it.facility || sc >= 95) return sc;
+        // A place with exactly this name still counts, such as a room called "Aseos"
+        const own = scoreSearchMatch(it.stripped, fields, true);
+        return own >= 90 ? Math.max(sc, own) : sc;
+      }
+      return scoreSearchMatch(it.hadLeadIn ? it.query : qRaw, fields, true);
+    }
     const SS = (typeof window !== "undefined" && window.IndoorStepSearchScope) || null;
     const foldTxt = (SS && SS.foldSearchText) ? SS.foldSearchText : (s => String(s || "").toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, " ").trim());
     const cleanVoice = (SS && SS.cleanVoiceTranscript) ? SS.cleanVoiceTranscript : (s => String(s || "").trim().replace(/[.,?!;:]+$/g, "").trim());
@@ -67774,6 +68148,7 @@ return maplibregl$1;
     const isExitOrEntranceQuery = isFireExitQuery || /^(?:exit|exits|entrance|entrances|door|doors|way\s+out)$/.test(qLow);
     const isExitQueryOnly = isFireExitQuery || /^(?:exit|exits|way\s+out)$/.test(qLow);
     if (isExitOrEntranceQuery && isVertConnectorCat) return 0;
+    if (isExitOrEntranceQuery && /^(?:parking|car park|taxi|cab pickup|transit|bus|dropoff|pickup)$/.test(cat) && !/\b(?:exit|entrance|door|gate|way\s+out)\b/i.test(name)) return 0;
     if (isFireExitQuery && isRetailNonExitCat && !/\b(?:fire\s*exit|emergency\s*exit|fire\s*escape|muster|assembly\s*point)\b/i.test(name)) return 0;
     if (isExitOrEntranceQuery && isRetailNonExitCat && !/\b(?:exit|entrance|door|gate|way\s+out)\b/i.test(name)) return 0;
     // Exclude retail storefronts tagged `entrance=yes` in OSM (e.g. "M&S Foodhall") when searching for exits or fire exits!
@@ -67820,6 +68195,9 @@ return maplibregl$1;
     const qNoPoss = qLow.replace(/([a-z0-9])'s\b/g, "$1").replace(/([a-z0-9])'(?=\s|$)/g, "$1");
     const phraseSyns = SEARCH_SYNONYMS[qLow] || SEARCH_SYNONYMS[qNoPoss] || SEARCH_SYNONYMS[qAmp] || SEARCH_SYNONYMS[qAmpSp] || SEARCH_SYNONYMS[qCompact] || SEARCH_SYNONYMS[qCompactNoConn];
     let phraseSynScore = matchSynonymList(phraseSyns);
+    // "atm" means every bank with a cash machine, and "m&s" means Marks & Spencer: as good as the name itself
+    const isInitials = Boolean(phraseSyns && /^[a-z0-9]\s*(?:&|and|\s)\s*[a-z0-9]$/.test(qLow));
+    if (phraseSynScore >= 70 && ((typeof NEAR_FACILITIES !== "undefined" && NEAR_FACILITIES.has(qLow)) || isInitials)) phraseSynScore = 95;
 
     const isSafeTypo1 = (a, b) => {
       const minL = Math.min(a.length, b.length), maxL = Math.max(a.length, b.length);
@@ -67878,6 +68256,8 @@ return maplibregl$1;
     // e.g. "Mark and Spencer's" <-> "Mark & Spencer" / "Marks & Spencer", "H and M" <-> "H&M", "H Samuel" <-> "H.Samuel"
     if (qCompactNoConn.length >= 2 && (nameCompactNoConn === qCompactNoConn || (spotCompactNoConn && spotCompactNoConn === qCompactNoConn))) return 99;
     if (qCompact.length >= 4 && nameCompact === qCompact) return 99;
+    // Single letters match far too many names
+    if (isInitials) return Math.max(phraseSynScore, aliasExactScore, name.includes(qLow) ? 95 : 0);
 
     // Connector-aware tokens: drop "&", "and", "+", "the", "of", "at" when meaningful tokens exist
     const tokens = tokWords(qLow, { dropConnectors: true, stem: false });
@@ -68460,6 +68840,27 @@ return maplibregl$1;
     return ok;
   }
 
+  // "where is boots" names one place, so it opens that place and not a list of similar ones
+  function isNamedPlaceQuery(q, pack){
+    const it = searchIntentOf(q);
+    if (it.facility || !it.stripped || SEARCH_SYNONYMS[it.stripped] && !it.hadLeadIn) return false;
+    const SS = window.IndoorStepSearchScope;
+    if (!SS || !SS.compactPlaceKey) return false;
+    const key = SS.compactPlaceKey(it.stripped);
+    if (key.length < 2) return false;
+    const names = (pack.spots || []).map(s => s && (s.label || s.spot)).concat((pack.indoorFloors || []).flatMap(f => (f.rooms || []).map(r => r && r.name)));
+    return names.some(n => n && SS.compactPlaceKey(String(n).replace(/\([^)]*\)/g, " ")) === key);
+  }
+
+  // Generic words such as "toilet" exist all over the world, so only results near the map are useful
+  function geoResultsNearMap(q, results){
+    if (!isBroadCategoryOrIntentQuery(q)) return results;
+    const c = map && map.getCenter ? map.getCenter() : null;
+    const at = c ? { lat: c.lat, lon: c.lng } : { lat: state.lat, lon: state.lon };
+    if (!isFinite(at.lat) || !isFinite(at.lon)) return results;
+    return results.map(r => ({ r, d: CP.haversineMeters(at.lat, at.lon, r.lat, r.lon) })).filter(x => x.d <= 50000).sort((a, b) => a.d - b.d).map(x => x.r);
+  }
+
   async function runSearch(raw){
     const mySeq = ++searchSeq;
     hideAC(); $("typo-banner").classList.remove("show");
@@ -68618,8 +69019,18 @@ return maplibregl$1;
     } else if (!/what3words/i.test((res && res.detected) || "") && q.length >= 2 && window.IndoorStepGeocode && window.IndoorStepGeocode.searchOnline){
       const useGoogleGeo = (state.layer === "gmap" || state.layer === "gsat") && window.IndoorStepGoogleMaps && window.IndoorStepGoogleMaps.isAvailable();
       toast(useGoogleGeo ? "Searching Google Maps..." : "Searching OpenStreetMap...");
-      const geo = await window.IndoorStepGeocode.searchOnline(q, { lat: state.lat, lon: state.lon, limit: 5, provider: useGoogleGeo ? "google" : "osm" });
+      const isGeneric = isBroadCategoryOrIntentQuery(q);
+      const mapC = (isGeneric && map && map.getCenter) ? map.getCenter() : null;
+      const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(q).query : q, { lat: mapC ? mapC.lat : state.lat, lon: mapC ? mapC.lng : state.lon, limit: 5, provider: useGoogleGeo ? "google" : "osm" });
       if (mySeq !== searchSeq) return;
+      if (geo && geo.ok && Array.isArray(geo.results) && geo.results.length){
+        const near = geoResultsNearMap(q, geo.results);
+        if (!near.length){
+          toast("Nothing found for \"" + q + "\" near this part of the map. Open a venue to search inside it.");
+          return;
+        }
+        geo.results = near;
+      }
       if (geo && geo.ok && geo.results && geo.results.length){
         const top = geo.results[0];
         state.lat = top.lat; state.lon = top.lon;
@@ -69041,6 +69452,27 @@ return maplibregl$1;
       renderScopedZeroQueryDropdown();
     }
   });
+  // Results are chosen with the arrow keys, so each one is an option for screen readers and not a separate Tab stop
+  const acOptions = () => Array.from($("ac-list").querySelectorAll("button.ac-row, .ac-row > button[data-ac-dir-idx]"));
+  if ($("ac-list") && typeof MutationObserver === "function"){
+    $("ac-list").setAttribute("role", "listbox");
+    $("ac-list").setAttribute("aria-label", "Search results");
+    Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": "ac-list" }).forEach(([k, v]) => $("q-in").setAttribute(k, v));
+    const syncAcAria = () => {
+      const open = $("ac-list").classList.contains("show");
+      $("q-in").setAttribute("aria-expanded", open ? "true" : "false");
+      acOptions().forEach((r, i) => {
+        if (r.getAttribute("role") === "option") return;
+        r.id = "ac-opt-" + i;
+        r.setAttribute("role", "option");
+        r.setAttribute("aria-selected", "false");
+        r.tabIndex = -1;
+      });
+      $("ac-list").querySelectorAll(".ac-row-route").forEach(r => { r.tabIndex = -1; });
+      if (!open || !$("ac-list").querySelector('[aria-selected="true"]')) $("q-in").removeAttribute("aria-activedescendant");
+    };
+    new MutationObserver(syncAcAria).observe($("ac-list"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
   $("q-in").addEventListener("keydown", ev => {
     const ac = $("ac-list");
     if (!ac || !ac.classList.contains("show")) return;
@@ -69051,7 +69483,7 @@ return maplibregl$1;
       return;
     }
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){
-      const rows = Array.from(ac.querySelectorAll("button.ac-row")).filter(r => r.offsetParent !== null);
+      const rows = acOptions().filter(r => r.offsetParent !== null);
       if (!rows.length) return;
       ev.preventDefault();
       const cur = typeof ac._kbIdx === "number" ? ac._kbIdx : -1;
@@ -69061,14 +69493,15 @@ return maplibregl$1;
       ac._kbIdx = next;
       rows.forEach((r, idx) => {
         const active = idx === next;
-        r.classList.toggle("is-kb-active", active);
+        (r.closest(".ac-row") || r).classList.toggle("is-kb-active", active);
         r.setAttribute("aria-selected", active ? "true" : "false");
       });
+      $("q-in").setAttribute("aria-activedescendant", rows[next].id);
       try { rows[next].scrollIntoView({ block: "nearest" }); } catch (_) {}
       return;
     }
     if (ev.key === "Enter" && typeof ac._kbIdx === "number" && ac._kbIdx >= 0){
-      const rows = Array.from(ac.querySelectorAll("button.ac-row")).filter(r => r.offsetParent !== null);
+      const rows = acOptions().filter(r => r.offsetParent !== null);
       if (rows[ac._kbIdx]){
         ev.preventDefault();
         rows[ac._kbIdx].click();
@@ -69170,7 +69603,7 @@ return maplibregl$1;
         if (sp.roomCode) subParts.push("Fl " + flShort);
         if (showDist && rawDist < 5000) subParts.push(formatSearchDist(rawDist));
         cands.push({
-          kind: "spot", score: sc + 12, localBoost: 2, effDist: rawDist, rawDist,
+          kind: "spot", score: sc + 12, localBoost: 2, effDist: calcSearchDistMeters(refPt, sp.lat, sp.lon, spFloor), rawDist,
           nameKey: spName.toLowerCase().trim() + "|" + String(spFloor || "U0").toUpperCase() + (dupHint ? ("|" + dupHint.toLowerCase()) : ""),
           name: spName,
           sub: subParts.join(" · "),
@@ -69222,7 +69655,16 @@ return maplibregl$1;
         });
       });
     }
+    const byDistance = Boolean(indPack && wantsNearest(v));
+    if (byDistance && searchIntentOf(v).facility && cands.some(c => c.score >= 95)){
+      for (let ci = cands.length - 1; ci >= 0; ci--) if (cands[ci].score < 95) cands.splice(ci, 1);
+    }
     cands.sort((a, b) => {
+      if (byDistance){
+        const good = (b.score >= 95 ? 1 : 0) - (a.score >= 95 ? 1 : 0);
+        if (good) return good;
+        if (a.score >= 95) return a.effDist - b.effDist;
+      }
       if (b.score !== a.score) return b.score - a.score;
       return a.effDist - b.effDist;
     });
@@ -69314,10 +69756,13 @@ return maplibregl$1;
       const mySeq = acGeoSeq;
       acGeoTimer = setTimeout(async () => {
         try {
-          const geo = await window.IndoorStepGeocode.searchOnline(v, { limit: 4 });
+          const isGeneric = isBroadCategoryOrIntentQuery(v);
+          const mapC = (isGeneric && map && map.getCenter) ? map.getCenter() : null;
+          const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(v).query : v, mapC ? { lat: mapC.lat, lon: mapC.lng, limit: 4 } : { limit: 4 });
           if (mySeq !== acGeoSeq || $("q-in").value.trim() !== v) return;
-          if (geo && geo.ok && Array.isArray(geo.results) && geo.results.length){
-            renderAcRows(geo.results, false);
+          const nearGeo = (geo && geo.ok && Array.isArray(geo.results)) ? geoResultsNearMap(v, geo.results) : [];
+          if (nearGeo.length){
+            renderAcRows(nearGeo, false);
           }
         } catch (e) {}
       }, 280);
@@ -69443,11 +69888,12 @@ return maplibregl$1;
         if (sc >= 32){
           scored.push({
             sp, sc,
-            dist: CP.haversineMeters(refPt.lat, refPt.lon, sp.lat, sp.lon)
+            dist: calcSearchDistMeters(refPt, sp.lat, sp.lon, sp.floor || "U0")
           });
         }
       }
-      scored.sort((a, b) => b.sc - a.sc || a.dist - b.dist);
+      if (wantsNearest(qTxt)) scored.sort((a, b) => (b.sc >= 85) - (a.sc >= 85) || (a.sc >= 85 ? a.dist - b.dist : b.sc - a.sc || a.dist - b.dist));
+      else scored.sort((a, b) => b.sc - a.sc || a.dist - b.dist);
       return scored.slice(0, 35).map(x => ({
         code: x.sp.code,
         label: x.sp.label,
@@ -69456,10 +69902,24 @@ return maplibregl$1;
         lat: x.sp.lat,
         lon: x.sp.lon,
         stepFree: x.sp.stepFree !== false,
+        score: x.sc,
         reason: "Inside " + shortVenueLabel(pk) + " · Floor " + shortFloorTag(x.sp.floor || "U0")
       }));
     };
     const localRoutes = parseScopedRouteCombinations(qTxt, pk, 6);
+    // The map already knows its toilets, lifts and exits, so no request is needed
+    if (!optBtn && NEAR_FACILITIES.has(searchIntentOf(qTxt).facility) && !detectEmergencyQueryClient(qTxt)){
+      const facil = localFallbackMatches().filter(m => m.score >= 85);
+      if (facil.length){
+        renderConciergeMatchesDropdown(pk, "Matches for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + (hasKnownUserAnchor("search") ? ", nearest first:" : ":"), localRoutes, facil, false, null);
+        return;
+      }
+      // A car park called "Canal Bank" is no answer to "atm", so say that the map has none
+      if (/^(?:toilet|lift|atm|parking|prayer room|pharmacy)$/.test(searchIntentOf(qTxt).facility)){
+        renderConciergeMatchesDropdown(pk, "This map shows no match for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + ". Ask staff, or search outside.", localRoutes, [], false, null);
+        return;
+      }
+    }
     try {
       if (navigator.onLine === false) throw new Error("offline");
       const resp = await fetch(appApiUrl("/v1/ai/concierge"), {
@@ -71191,6 +71651,13 @@ return maplibregl$1;
       bottomPad = botH;
       topPad = Math.min(Math.round(topBottom + 28), Math.max(84, mapH - bottomPad - 110));
       leftPad = 44; rightPad = 70;
+      // A phone held sideways has the panel beside the map, not above and below it
+      if (inDir && window.matchMedia && window.matchMedia("(min-width:560px) and (max-width:919px) and (max-height:500px)").matches){
+        const sideW = Math.round(mapW * 0.5) + 24;
+        leftPad = isRtlDoc ? 60 : sideW;
+        rightPad = isRtlDoc ? sideW : 60;
+        topPad = 36; bottomPad = 30;
+      }
     } else {
       const dirEl = $("dir-panel");
       const dirOpen = Boolean(dirEl && dirEl.classList.contains("show") && getComputedStyle(dirEl).display !== "none");
@@ -72958,9 +73425,9 @@ return maplibregl$1;
       pill.style.display = "";
       pill.classList.add("aligned");
       pill.textContent = curStep.kind === "lift"
-        ? (curStep.stepFreeVerified ? "Step-Free Lift ✓" : "Lift · Verify on arrival")
+        ? (curStep.stepFreeVerified ? trRoute("Step-Free Lift") + " ✓" : trRoute("Lift") + " · " + trRoute("Verify on arrival"))
         : (curStep.kind === "ramp"
-          ? (curStep.stepFreeVerified ? "Step-Free Ramp ✓" : "Ramp · Verify on arrival")
+          ? (curStep.stepFreeVerified ? trRoute("Step-Free Ramp") + " ✓" : trRoute("Ramp") + " · " + trRoute("Verify on arrival"))
           : (curStep.kind === "escalator" ? "Escalator" : "Stairs"));
       return;
     }
@@ -73054,15 +73521,8 @@ return maplibregl$1;
       if (previewPill) previewPill.classList.remove("show");
       if ($("wf-then-strip")) $("wf-then-strip").hidden = true;
       if ($("wf-sf-badge")) $("wf-sf-badge").hidden = !Boolean(state.stepFree);
-      const sfBadgeEl1 = $("wf-sf-badge");
-      if (sfBadgeEl1){
-        const srB1 = state.savedTarget && state.savedTarget.smartRoute;
-        const sfUnav1 = Boolean(state.stepFree && srB1 && srB1.accessibilityStatus === "unavailable");
-        sfBadgeEl1.classList.toggle("is-unavail", sfUnav1);
-        sfBadgeEl1.classList.remove("is-unconf");
-        const sfShortTxt1 = (typeof tr === "function" && tr("wf_step_free_short") !== "wf_step_free_short") ? tr("wf_step_free_short") : "Step-free";
-        sfBadgeEl1.innerHTML = sfUnav1 ? "&#x26A0; No Lift Path" : ('&#x267F; <span data-i18n="wf_step_free_short">' + escapeHtml(sfShortTxt1) + '</span>');
-      }
+      syncWfStepFreeBadge(steps);
+      if ($("wf-route-warn")) $("wf-route-warn").hidden = true;
       syncWf3dRecenterUI();
       syncWf3dDropPill(null);
       const origPtArr = stops[0] || state.savedTarget;
@@ -73201,16 +73661,7 @@ return maplibregl$1;
         }
       }
       if ($("wf-sf-badge")) $("wf-sf-badge").hidden = !Boolean(state.stepFree);
-      const sfBadgeEl1 = $("wf-sf-badge");
-      if (sfBadgeEl1){
-        const srB1 = state.savedTarget && state.savedTarget.smartRoute;
-        const hasNonSfWfStep = steps.some(st => st && (st.kind === "stairs" || st.kind === "escalator" || st.unverifiedConnector));
-        const sfUnav1 = Boolean(state.stepFree && (hasNonSfWfStep || (srB1 && srB1.accessibilityStatus === "unavailable")));
-        sfBadgeEl1.classList.toggle("is-unavail", sfUnav1);
-        sfBadgeEl1.classList.remove("is-unconf");
-        const sfShortTxt1 = (typeof tr === "function" && tr("wf_step_free_short") !== "wf_step_free_short") ? tr("wf_step_free_short") : "Step-free";
-        sfBadgeEl1.innerHTML = sfUnav1 ? "&#x26A0; No Lift Path" : ('&#x267F; <span data-i18n="wf_step_free_short">' + escapeHtml(sfShortTxt1) + '</span>');
-      }
+      syncWfStepFreeBadge(steps);
       syncWf3dRecenterUI();
       syncWf3dDropPill(step);
       const tripStartPt = stops[0] || activeFromPt;
@@ -73682,6 +74133,37 @@ return maplibregl$1;
     requestAnimationFrame(syncWfHudLayout);
   }
 
+  // Only a confirmed route may be labelled step-free
+  function syncWfStepFreeBadge(steps){
+    const el = $("wf-sf-badge");
+    if (!el) return;
+    el.hidden = !state.stepFree;
+    if (!state.stepFree) return;
+    const sr = state.savedTarget && state.savedTarget.smartRoute;
+    const status = (sr && sr.accessibilityStatus) || "";
+    const unavail = status === "unavailable" || (steps || []).some(st => st && (st.kind === "stairs" || st.kind === "escalator" || st.unverifiedConnector));
+    const unconf = !unavail && status !== "verified_step_free" && status !== "step_free";
+    const tS = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
+    el.classList.toggle("is-unavail", unavail);
+    el.classList.toggle("is-unconf", unconf);
+    el.innerHTML = unavail
+      ? ("&#x26A0; " + escapeHtml(trRoute("No step-free lift route")))
+      : (unconf ? ("&#x26A0; " + escapeHtml(tS("dir_sf_unconf", "Step-free unconfirmed"))) : ('&#x267F; <span data-i18n="wf_step_free_short">' + escapeHtml(tS("wf_step_free_short", "Step-free")) + '</span>'));
+  }
+
+  // The guide covers the whole page, so Tab must not reach the page behind it
+  let _wfFocusBack = null;
+  if ($("wayfind-modal")) Object.entries({ role: "dialog", "aria-modal": "true", "aria-label": "Navigation guide" }).forEach(([k, v]) => $("wayfind-modal").setAttribute(k, v));
+  if ($("wayfind-modal")) $("wayfind-modal").addEventListener("keydown", ev => {
+    if (ev.key !== "Tab" || $("wf-card").classList.contains("is-min")) return;
+    const items = Array.from($("wayfind-modal").querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])'))
+      .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1], at = document.activeElement;
+    if (ev.shiftKey && (at === first || at === $("wf-card"))){ ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && at === last){ ev.preventDefault(); first.focus(); }
+  });
+
   function openWayfindModal(){
     if (!_nav3dImpl && window.__ISTEP_CHUNKS__ && window.__ISTEP_CHUNKS__.nav3d){
       ensureNav3dLoaded().then(ok => { if (ok) openWayfindModal(); });
@@ -73825,6 +74307,7 @@ return maplibregl$1;
     }
     renderLiveSafetyBanner();
     const accBar = $("wf-acc-bar");
+    let wfVisibleWarn = "";
     if (accBar){
       let wfOutdoorSfWarn = "";
       if (state.stepFree && Array.isArray(stops) && stops.length >= 2){
@@ -73839,17 +74322,23 @@ return maplibregl$1;
         }
       }
       const wfWarns = [];
-      const isAdvisoryUnconfSf = Boolean(srObj && srObj.accessibilityStatus === "partial_unconfirmed" && !srObj.targetClosed && !srObj.originClosed);
-      if (srObj && srObj.warning && !isAdvisoryUnconfSf) wfWarns.push(String(srObj.warning).replace(/^⚠\s*/, ""));
+      if (srObj && srObj.warning) wfWarns.push(String(srObj.warning).replace(/^⚠\s*/, ""));
       if (wfOutdoorSfWarn && !wfWarns.some(w => w.includes(wfOutdoorSfWarn))) wfWarns.push(wfOutdoorSfWarn);
       if (wfWarns.length){
         const st = (srObj && srObj.accessibilityStatus) || "partial_unconfirmed";
         const cls = (st === "unavailable" || (srObj && (srObj.targetClosed || srObj.originClosed))) ? "err" : "warn";
         accBar.className = "wf-acc-bar show " + cls;
-        accBar.textContent = "⚠ " + wfWarns.join(" · ⚠ ");
+        wfVisibleWarn = "⚠ " + wfWarns.map(w => trRoute(w)).join(" · ⚠ ");
+        accBar.textContent = wfVisibleWarn;
       } else {
         accBar.className = "wf-acc-bar";
       }
+    }
+    // The options panel is closed at first, so the warning is also shown under the current step
+    if ($("wf-route-warn")){
+      $("wf-route-warn").textContent = wfVisibleWarn;
+      const wfBannerEl = $("wayfind-modal").querySelector(".wf-banner");
+      $("wf-route-warn").hidden = !wfVisibleWarn || Boolean(wfBannerEl && wfBannerEl.classList.contains("arrived"));
     }
     const altRow = $("wf-alt-row");
     if (altRow){
@@ -73908,7 +74397,14 @@ return maplibregl$1;
     if (typeof closePinCard === "function") closePinCard();
     if ($("history-modal") && $("history-modal").classList.contains("show")) closeHistoryDrawer();
     if ($("wf-card")) $("wf-card").classList.remove("is-min");
+    const wasGuideOpen = $("wayfind-modal").classList.contains("show");
     $("wayfind-modal").classList.add("show");
+    if (!wasGuideOpen){
+      _wfFocusBack = document.activeElement;
+      requestAnimationFrame(() => {
+        if ($("wayfind-modal").classList.contains("show") && !$("wayfind-modal").contains(document.activeElement)) $("wf-card").focus({ preventScroll: true });
+      });
+    }
     if ($("wf-stepfree")) $("wf-stepfree").checked = Boolean(state.stepFree);
     setWf3dExpanded(true);
     if (typeof stopRoutePulseLoop === "function") stopRoutePulseLoop(false);
@@ -74199,7 +74695,17 @@ return maplibregl$1;
       I18N.stopSpeaking();
       if ($("wf-voice-btn")){ $("wf-voice-btn").classList.remove("speaking"); $("wf-voice-btn").innerHTML = WF_VOICE_SVG_ON; }
     }
+    const focusWasInGuide = $("wayfind-modal").contains(document.activeElement);
     $("wayfind-modal").classList.remove("show", "is-nav-2d", "is-nav-pov");
+    if (focusWasInGuide){
+      const back = _wfFocusBack;
+      setTimeout(() => {
+        const at = document.activeElement;
+        if (at && at !== document.body && at.getClientRects().length) return;
+        const el = [back, $("dp-start"), $("btn-directions"), $("q-in")].find(x => x && x !== document.body && x.isConnected && !x.disabled && x.getClientRects().length);
+        if (el) el.focus({ preventScroll: true });
+      }, 60);
+    }
     if (typeof syncCompassOrientationListener === "function") syncCompassOrientationListener();
     if ($("wf-3d-drop-pill")) $("wf-3d-drop-pill").hidden = true;
     if (typeof toggleWfReanchor === "function") toggleWfReanchor(false);
@@ -74715,7 +75221,7 @@ return maplibregl$1;
       ev.preventDefault(); ev.stopPropagation(); hideAC(); return;
     }
     if (state.activePanel === "directions" && state.dirPickOpen && typeof closeDirPicker === "function"){
-      ev.preventDefault(); ev.stopPropagation(); closeDirPicker(); return;
+      ev.preventDefault(); ev.stopPropagation(); closeDirPicker({ blur: true }); return;
     }
     if (state.activePanel === "venues"){
       ev.preventDefault(); setActiveMazePanel("", { restoreFocus: true }); renderLocationScopeBar(getActiveScopedPack()); return;
