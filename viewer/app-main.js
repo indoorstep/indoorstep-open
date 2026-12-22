@@ -1851,6 +1851,7 @@
       ...(st.edgeType ? { edgeType: st.edgeType } : {}),
       ...(st.edgeKind ? { edgeKind: st.edgeKind } : {}),
       ...(st.edgeEnv ? { edgeEnv: st.edgeEnv } : {}),
+      ...(st.accState ? { accState: st.accState } : {}),
       ...(st.unverifiedConnector ? { unverifiedConnector: true } : {})
     });
     rawList.forEach(st => {
@@ -1896,12 +1897,38 @@
     renderHistoryDrawer();
     renderScanStackBar();
   }
+  // Each stop describes the link that leaves it. When the next stop changes, that description no longer applies.
+  function resetRouteLink(stops, idx){
+    const st = stops[idx], next = stops[idx + 1];
+    if (!st) return;
+    const copy = Object.assign({}, st);
+    delete copy.edgeType;
+    delete copy.edgeKind;
+    delete copy.edgeEnv;
+    delete copy.unverifiedConnector;
+    if (next && String(st.floor || "U0").toUpperCase() !== String(next.floor || "U0").toUpperCase()){
+      // The way between the two floors is not known any more: never name a lift or stairs here
+      copy.edgeKind = "unverified_connector";
+      copy.unverifiedConnector = true;
+    }
+    stops[idx] = copy;
+  }
+  function takeOutRouteStop(stops, idx){
+    stops.splice(idx, 1);
+    resetRouteLink(stops, idx - 1);
+  }
+  // Stops that the visitor chose between the start and the destination, without the points that the route calculation added
+  function getVisitorAddedStops(stops){
+    const chosen = new Set((state.dirViaStops || []).map(v => v && v.code).filter(Boolean));
+    if (state.savedTarget && state.savedTarget.smartRoute) return state.dirViaStops ? state.dirViaStops.filter(v => v && v.code) : [];
+    return stops.slice(1, -1).filter(st => st && (chosen.has(st.code) || !/^(?:waypoint|connector|entrance)$/.test(st.role || "")));
+  }
   function toggleStopInRoute(item){
     if (!item) return;
     const stops = getEditableRouteStops();
     const existIdx = stops.findIndex(s => s.code === item.code);
     if (existIdx >= 0){
-      stops.splice(existIdx, 1);
+      takeOutRouteStop(stops, existIdx);
       commitRouteStops(stops);
       toast("Removed from route: " + (item.note || item.spot || item.code));
     } else {
@@ -1915,18 +1942,55 @@
     const to = idx + delta;
     if (idx < 0 || to < 0 || idx >= stops.length || to >= stops.length) return;
     const tmp = stops[idx]; stops[idx] = stops[to]; stops[to] = tmp;
+    for (let k = Math.max(0, Math.min(idx, to) - 1); k <= Math.max(idx, to); k++) resetRouteLink(stops, k);
     commitRouteStops(stops);
   }
   function removeRouteStopAt(idx){
     const stops = getEditableRouteStops();
     if (idx < 0 || idx >= stops.length) return;
-    stops.splice(idx, 1);
+    takeOutRouteStop(stops, idx);
     commitRouteStops(stops);
   }
   function reverseActiveRoute(){
     const stops = getEditableRouteStops();
     if (stops.length < 2) return;
-    const rev = stops.slice().reverse();
+    const oldStart = stops[0];
+    const oldEnd = stops[stops.length - 1];
+    // Re-route cleanly when inside an area/venue pack so one-way escalators, one-way doors, and outdoor edge tags are recalculated accurately
+    const hadSmart = Boolean(state.savedTarget && state.savedTarget.smartRoute);
+    const hasActiveVenue = Boolean(getActiveIndoorPack() || (typeof getAllActiveAreaGraphs === "function" && getAllActiveAreaGraphs().length));
+    if ((hadSmart || hasActiveVenue) && oldStart && oldEnd && typeof applyOptimalAreaRoute === "function"){
+      const cleanEp = (ep) => Object.assign({}, ep, { edgeType: "", edgeKind: "", edgeEnv: "", unverifiedConnector: false, role: "" });
+      const newFrom = cleanEp(oldEnd);
+      const newTo = cleanEp(oldStart);
+      const added = getVisitorAddedStops(stops).filter(v => v.code !== newFrom.code && v.code !== newTo.code);
+      if (added.length && added.length <= 5 && typeof computeDirectionsBetween === "function"){
+        state.dirViaStops = added.map(cleanEp).reverse();
+        computeDirectionsBetween(newFrom, newTo, { openPanel: false, preserveAvoid: true });
+        toast("⇄ Recalculated reversed route!");
+        return;
+      }
+      if (!added.length && applyOptimalAreaRoute(newFrom, newTo, false, true)){
+        if (state.dirFrom && state.dirTo){
+          const tmpDir = state.dirFrom;
+          state.dirFrom = state.dirTo;
+          state.dirTo = tmpDir;
+          if (typeof renderDirectionsPanel === "function") renderDirectionsPanel();
+        }
+        toast("⇄ Recalculated reversed route!");
+        return;
+      }
+    }
+    // Manual multi-stop chain fallback: reverse order and strip stale arriving-edge directional metadata (e.g. edgeEnv:"outdoor")
+    // so outdoor/indoor leg classification recomputes freshly from actual reversed segment geometry.
+    const rev = stops.slice().reverse().map((st) => {
+      const copy = Object.assign({}, st);
+      delete copy.edgeType;
+      delete copy.edgeKind;
+      delete copy.edgeEnv;
+      delete copy.unverifiedConnector;
+      return copy;
+    });
     commitRouteStops(rev, { originMode: state.savedTarget && state.savedTarget.originMode === "step1" ? "step1" : "gps" });
     toast("⇄ Reversed route order!");
   }
@@ -3308,6 +3372,7 @@
           ...(isLast && isCarTargetItem ? { _isSavedCarDest: true } : {}),
           role: st.role || "",
           category: st.category || "",
+          accState: st.accState || "",
           edgeType: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeType) || "",
           edgeKind: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeKind) || "",
           edgeEnv: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeEnv) || "",
@@ -3781,9 +3846,10 @@
           const vIc = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "→"));
           deltaTxt = vIc + " " + n.verticalHeadline + " · " + n.horizontalHeadline;
           if (CP.computeOptimalAreaRoute){
-            const safetyPreview = getEffectiveRoutingSafetyOpts();
+            const previewPack = getActiveIndoorPack() || resolveContainingPackForSegment(orientPt, e);
+            const safetyPreview = getEffectiveRoutingSafetyOpts(previewPack);
             const opt = CP.computeOptimalAreaRoute(orientPt, e, allSpotsForPreview, Object.assign({
-              venueGraphs: allGraphsForPreview, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
+              venueGraphs: allGraphsForPreview, indoorFloors: previewPack && previewPack.indoorFloors, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
               skipAlternatives: true
             }, safetyPreview));
             if (opt && opt.ok && opt.tier <= 2 && opt.viaConnectors && opt.viaConnectors.length){
@@ -6549,9 +6615,8 @@
 
   function resolveContainingPackForSegment(a, b){
     if (!a || !b || !isFinite(a.lat) || !isFinite(a.lon) || !isFinite(b.lat) || !isFinite(b.lon)) return null;
-    if (!PACKS || typeof PACKS.getStoredPacks !== "function") return null;
-    const list = PACKS.getStoredPacks();
-    if (!Array.isArray(list) || !list.length) return null;
+    // The open venue comes first: it also counts when the visitor plans a route from far away
+    const list = (state.indoorPack ? [state.indoorPack] : []).concat(PACKS && PACKS.loadStoredPacks ? PACKS.loadStoredPacks() : []);
     let best = null, bestSpan = Infinity;
     for (const p of list){
       if (!p || !p.bounds || p.sector === "personal_arrival") continue;
@@ -14551,7 +14616,7 @@
       const stops = getEditableRouteStops();
       const sIdx = stops.findIndex(s => s.code === item.code);
       if (sIdx >= 0){
-        stops.splice(sIdx, 1);
+        takeOutRouteStop(stops, sIdx);
         commitRouteStops(stops);
       } else if (state.savedTarget && state.savedTarget.code === item.code){
         clearSavedTarget();
@@ -15948,15 +16013,36 @@
     };
   }
 
+  // One entry for each pair of neighbouring stops. Short pieces of an outdoor path are too short to be recognized on their own.
+  // They belong to the outdoor walk next to them when the map says so, or when both ends lie outside every building.
+  function findOutdoorSegments(stops, pack){
+    const segs = [];
+    for (let k = 0; k + 1 < stops.length; k++) segs.push(isOutdoorSegment(stops[k], stops[k + 1], pack));
+    if (!pack || pack.sector === "personal_arrival" || isLandmarkOnlyPack(pack) || !segs.includes(true)) return segs;
+    const inOpenAir = (pt) => !findWingForPoint(pt.lat, pt.lon, pack, 1);
+    const extend = (k, neighbour) => {
+      if (segs[k] || !segs[neighbour]) return;
+      const a = stops[k], b = stops[k + 1];
+      if (isSkybridgeStop(a) || isSkybridgeStop(b)) return;
+      const onGround = [a, b].every(pt => String(pt.floor || "U0").toUpperCase() === "U0");
+      if (!onGround || CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) >= 45) return;
+      if (a.edgeEnv === "outdoor" || (inOpenAir(a) && inOpenAir(b))) segs[k] = true;
+    };
+    for (let k = 1; k < segs.length; k++) extend(k, k - 1);
+    for (let k = segs.length - 2; k >= 0; k--) extend(k, k + 1);
+    return segs;
+  }
+
   function buildGoogleMapsNavSteps(stops, finalTarget){
     const steps = [];
     if (!Array.isArray(stops) || stops.length < 2) return steps;
-    const pack = getActiveIndoorPack();
+    const pack = getActiveIndoorPack() || resolveContainingPackForSegment(stops[0], stops[stops.length - 1]);
     const destPt = finalTarget || stops[stops.length - 1];
     const destFl = String(destPt.floor || "").toUpperCase();
     const destFlNum = parseFloorNumeric(destFl || "U0");
     const destName = cleanLandmarkName(destPt, "Destination");
     const n = stops.length;
+    const outdoorSegs = findOutdoorSegments(stops, pack);
     let i = 0;
 
     while (i < n - 1){
@@ -16005,6 +16091,14 @@
           });
         }
         const baseVertType = String(a.edgeType || a.edgeKind || a.category || "").toLowerCase();
+        const normStepVertLbl = (pt) => String(cleanLandmarkName(pt, "") || "")
+          .replace(/\s*\([^)]*\)\s*/g, " ")
+          .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+          .replace(/[^a-z0-9]+/gi, " ")
+          .trim()
+          .toLowerCase();
+        const baseVertLbl = normStepVertLbl(a);
+        const baseVertDir = Math.sign(parseFloorNumeric(fb) - parseFloorNumeric(fa));
         let endIdx = i + 1;
         while (endIdx < n - 1){
           const c1 = stops[endIdx], c2 = stops[endIdx + 1];
@@ -16012,7 +16106,14 @@
           const fc2 = String(c2.floor || "U0").toUpperCase();
           const nxtVertType = String(c1.edgeType || c1.edgeKind || c1.category || "").toLowerCase();
           const sameVertType = baseVertType ? (nxtVertType === baseVertType) : !nxtVertType;
-          if (sameVertType && fc1 !== fc2 && CP.haversineMeters(c1.lat, c1.lon, c2.lat, c2.lon) < 42 && !isSkybridgeStop(c1) && !isSkybridgeStop(c2)){
+          const nxtVertDir = Math.sign(parseFloorNumeric(fc2) - parseFloorNumeric(fc1));
+          const sameVertDir = !baseVertDir || !nxtVertDir || nxtVertDir === baseVertDir;
+          const nxtVertLbl = normStepVertLbl(c1);
+          // The landing after next can belong to another lift that starts where this one ends (Lifts A to G, then Lifts B to B1)
+          const farVertLbl = String(c2.category || "").toLowerCase() === String(c1.category || "").toLowerCase() ? normStepVertLbl(c2) : "";
+          const sameVertLbl = !baseVertLbl || [nxtVertLbl, farVertLbl].every(l => !l || l === baseVertLbl);
+          const sameShaftPos = CP.haversineMeters(a.lat, a.lon, c1.lat, c1.lon) <= 8;
+          if (sameVertType && sameVertDir && sameVertLbl && sameShaftPos && fc1 !== fc2 && CP.haversineMeters(c1.lat, c1.lon, c2.lat, c2.lon) < 42 && !isSkybridgeStop(c1) && !isSkybridgeStop(c2)){
             endIdx++;
           } else break;
         }
@@ -16055,8 +16156,11 @@
         // Default untagged vertical transitions to Stairs (never assume a Lift unless explicitly tagged!)
         const isStairExplicit = !isUnverified && !isRamp && !isLiftExplicit && !isEscalator && (resolvedKind === "stairs" || /\bstairs?\b|\bsteps?\b(?!\s*-?\s*free)/i.test(rawVertTxt));
         const isStair = isUnverified || (!isRamp && !isLiftExplicit && !isEscalator);
-        const rawConnA = cleanLandmarkName(a, "");
         const rawConnB = cleanLandmarkName(endPt, "");
+        const prevRide = steps[steps.length - 1];
+        const changesLift = Boolean(isLiftExplicit && prevRide && prevRide.kind === "lift" && prevRide.endStopIdx === i &&
+          baseVertLbl && normStepVertLbl(endPt) && normStepVertLbl(endPt) !== baseVertLbl && /\b(?:lifts?|elevators?)\b/i.test(rawConnB));
+        const rawConnA = changesLift ? rawConnB : cleanLandmarkName(a, "");
         const safeEscName = (raw) => (raw && !/\bstairs?\b/i.test(raw)) ? raw : "";
         const safeLiftName = (raw) => (raw && !/\b(stairs?|escalators?)\b/i.test(raw)) ? raw : "";
         const safeStairName = (raw) => (raw && /\b(stairs?|stairwell|stairway|staircase|steps?)\b/i.test(raw) && !/\b(lift|elevator|escalator)\b/i.test(raw)) ? raw : "";
@@ -16082,17 +16186,32 @@
             : ((isFinalStep && !/lift|stair|elev|escalat|ramp/i.test(connName))
               ? ((flDiff > 0 ? "Go UP " : "Go DOWN ") + absFlDisp + " " + flWord + " to " + destName)
               : ("Take " + connName + " " + dirWord + " " + absFlDisp + " " + flWord + finalDestSuffix)));
+        const activeSr = (state.savedTarget && state.savedTarget.smartRoute) || null;
+        const routeUnconfList = (activeSr && Array.isArray(activeSr.unconfirmedStops)) ? activeSr.unconfirmedStops.map(x => String(x || "").toLowerCase()) : [];
+        const connLow = String(connName || "").toLowerCase();
+        const connListedUnconf = Boolean(connLow && routeUnconfList.some(u => u && (u === connLow || u.includes(connLow) || connLow.includes(u))));
+        const hasExplicitAccState = Boolean(a.accState || endPt.accState);
+        const packIsOfficial = Boolean(pack && String(pack.trustStatus || "").toLowerCase() === "official");
+        const stepFreeVerified = Boolean(
+          !isUnverified &&
+          !connListedUnconf &&
+          (isLiftExplicit || isRamp) &&
+          (hasExplicitAccState
+            ? (a.accState === "verified_step_free" && (!endPt.accState || endPt.accState === "verified_step_free"))
+            : Boolean(activeSr ? activeSr.accessibilityStatus === "verified_step_free" : packIsOfficial))
+        );
         const sub = prettyFloorName(fa) + " → " + prettyFloorName(fEnd) + (
           isUnverified ? " · Follow on-site signs for stairs, escalator, or lift"
-          : (isRamp ? " · Step-Free Ramp\u00A0✓"
+          : (isRamp ? (stepFreeVerified ? " · Step-Free Ramp\u00A0✓" : " · Ramp (Verify step-free on arrival)")
             : (isEscalator ? " · Escalator (Not Step-Free)"
               : (isStair ? (isStairExplicit ? " · Stairs (Not Step-Free)" : " · Stairs")
-                : (isLiftExplicit ? " · Step-Free\u00A0✓" : " · Floor change"))))
+                : (isLiftExplicit ? (stepFreeVerified ? " · Step-Free\u00A0✓" : " · Lift (Verify step-free on arrival)") : " · Floor change"))))
         );
         steps.push({
           kind: isRamp ? "ramp" : (isEscalator ? "escalator" : (isStair ? "stairs" : "lift")),
           connName,
           unverifiedConnector: isUnverified,
+          stepFreeVerified,
           icon: isRamp ? "♿" : (isEscalator ? "↕️" : (isStair ? "🪜" : "🛗")),
           bannerCls: flDiff > 0 ? "up" : "down",
           startStopIdx: i,
@@ -16128,7 +16247,7 @@
       const osmSteps = [];
       let crossedSkybridge = false;
       let skyName = "";
-      const firstOutdoor = isOutdoorSegment(a, b, pack);
+      const firstOutdoor = outdoorSegs[i];
 
       while (endIdx < n){
         const pPrev = stops[endIdx - 1];
@@ -16139,7 +16258,7 @@
           endIdx--;
           break;
         }
-        const segOutdoor = isOutdoorSegment(pPrev, pCur, pack);
+        const segOutdoor = outdoorSegs[endIdx - 1];
         if (endIdx > i + 1 && segOutdoor !== firstOutdoor){
           endIdx--;
           break;
@@ -16155,7 +16274,7 @@
             osmSnapped = true;
             if (Array.isArray(foot.steps)) {
               for (const ost of foot.steps) {
-                if (ost && ost.instruction && osmSteps.length < 14){
+                if (ost && ost.instruction){
                   osmSteps.push(Object.assign({}, ost, { instruction: localizeDistText(ost.instruction) }));
                 }
               }
@@ -16182,7 +16301,7 @@
           const pNextMicro = stops[endIdx + 1];
           const fNextMicro = String((pNextMicro && pNextMicro.floor) || "U0").toUpperCase();
           const nextIsVertMicro = Boolean(pNextMicro && fNextMicro !== fCur && CP.haversineMeters(pCur.lat, pCur.lon, pNextMicro.lat, pNextMicro.lon) < 42);
-          if (pNextMicro && !nextIsVertMicro && fNextMicro === fCur && !isOutdoorSegment(pCur, pNextMicro, pack)){
+          if (pNextMicro && !nextIsVertMicro && fNextMicro === fCur && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
@@ -16199,7 +16318,7 @@
           if (isPassThroughConn){
             const pNextConn = stops[endIdx + 1];
             const fNextConn = String((pNextConn && pNextConn.floor) || "U0").toUpperCase();
-            if (pNextConn && fNextConn === fCur && !isOutdoorSegment(pCur, pNextConn, pack)){
+            if (pNextConn && fNextConn === fCur && !outdoorSegs[endIdx]){
               endIdx++;
               continue;
             }
@@ -16211,12 +16330,12 @@
           const fNext = String((pNext && pNext.floor) || "U0").toUpperCase();
           const curNm = cleanLandmarkName(pCur, "").toLowerCase();
           const nxtNm = cleanLandmarkName(pNext, "").toLowerCase();
-          if (pNext && fNext === fCur && isWalkwayWaypoint(pNext) && curNm && curNm === nxtNm && !isOutdoorSegment(pCur, pNext, pack)){
+          if (pNext && fNext === fCur && isWalkwayWaypoint(pNext) && curNm && curNm === nxtNm && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
           // Also merge immediately following unnamed internal corridors onto the same named walkway leg
-          if (pNext && fNext === fCur && isInternalCorridorStop(pNext, endIdx + 1 === n - 1) && !isOutdoorSegment(pCur, pNext, pack)){
+          if (pNext && fNext === fCur && isInternalCorridorStop(pNext, endIdx + 1 === n - 1) && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
@@ -16430,7 +16549,11 @@
       const pill = $("wf-align-pill");
       pill.style.display = "";
       pill.classList.add("aligned");
-      pill.textContent = curStep.kind === "lift" ? "Step-Free Lift ✓" : (curStep.kind === "escalator" ? "Escalator" : "Stairs");
+      pill.textContent = curStep.kind === "lift"
+        ? (curStep.stepFreeVerified ? "Step-Free Lift ✓" : "Lift · Verify on arrival")
+        : (curStep.kind === "ramp"
+          ? (curStep.stepFreeVerified ? "Step-Free Ramp ✓" : "Ramp · Verify on arrival")
+          : (curStep.kind === "escalator" ? "Escalator" : "Stairs"));
       return;
     }
     const nav = state.currentNav;
@@ -16582,8 +16705,8 @@
           ? (tWf("wf_step_lbl", "STEP") + " " + (showIdx + 1) + " " + tWf("wf_of_lbl", "OF") + " " + steps.length)
           : (step.kind === "arrive" ? trRoute("FINAL APPROACH") : (tWf("wf_step_lbl", "STEP") + " 1 " + tWf("wf_of_lbl", "OF") + " 1"));
         const semTag = step.kind === "lift"
-          ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Lift")) + '</span>')
-          : (step.kind === "ramp" ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Ramp")) + '</span>')
+          ? ('<span class="wf-step-tag' + (step.stepFreeVerified ? ' is-sf' : '') + '">' + escapeHtml(trRoute(step.stepFreeVerified ? "Step-Free Lift" : "Lift")) + '</span>')
+          : (step.kind === "ramp" ? ('<span class="wf-step-tag' + (step.stepFreeVerified ? ' is-sf' : '') + '">' + escapeHtml(trRoute(step.stepFreeVerified ? "Step-Free Ramp" : "Ramp")) + '</span>')
             : (step.kind === "escalator" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Escalator")) + '</span>')
               : (step.kind === "stairs" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Stairs")) + '</span>')
                 : (step.floorPill ? ('<span class="wf-step-tag">' + escapeHtml(trRoute(step.floorPill)) + '</span>') : ""))));
@@ -18995,6 +19118,7 @@
     renderRouteComboRowsHtml: (...a) => renderRouteComboRowsHtml(...a),
     renderTargetBar: (...a) => renderTargetBar(...a),
     renderVenuesPanel: (...a) => renderVenuesPanel(...a),
+    resolveContainingPackForSegment: (...a) => resolveContainingPackForSegment(...a),
     resolveEffectiveWingForPoint: (...a) => resolveEffectiveWingForPoint(...a),
     resolveHealedPackSpot: (...a) => resolveHealedPackSpot(...a),
     resolveRoomIndoorStep: (...a) => resolveRoomIndoorStep(...a),

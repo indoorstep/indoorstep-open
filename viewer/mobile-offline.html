@@ -22986,7 +22986,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
   // 3-State Accessibility Classifier (Structured Metadata First; Deny-List-First & Multilingual Label Fallback)
   // Never fakes a green verified badge on untagged/inferred spots or blocked staff/freight/dock connectors!
-  const ACC_HARD_RESTRICT_RE = /(?:^|[\s\-_:\/])(NO[\s\-_]?LIFT|LIFT[\s\-_]?OUT|OUT[\s\-_]?OF[\s\-_]?SERVICE|UNAVAILABLE|BROKEN|CLOSED|STAFF(?:[\s\-_]?ONLY|[\s\-_]?LIFT)?|FREIGHT|GOODS|DOCK|CARGO|LOADING|SERVICE[\s\-_]?LIFT|PLANT[\s\-_]?ROOM|BIOHAZARD|RADIATION|ISOLATION|AUTHORIZED[\s\-_]?ONLY)(?:$|[\s\-_:\/])/i;
+  const ACC_HARD_RESTRICT_RE = /(?:^|[\s\-_:\/])(NO[\s\-_]?LIFT|LIFT[\s\-_]?OUT|OUT[\s\-_]?OF[\s\-_]?SERVICE|STAFF[\s\-_]?ONLY|STAFF[\s\-_]?LIFT|SERVICE[\s\-_]?LIFT|FREIGHT[\s\-_]?LIFT|GOODS[\s\-_]?LIFT|CARGO[\s\-_]?LIFT|LOADING[\s\-_]?DOCK|LOADING[\s\-_]?BAY|PLANT[\s\-_]?ROOM|BIOHAZARD|RADIATION|ISOLATION|AUTHORIZED[\s\-_]?ONLY)(?:$|[\s\-_:\/])/i;
+  const ACC_CONNECTOR_RESTRICT_RE = /(?:^|[\s\-_:\/])(UNAVAILABLE|BROKEN|CLOSED|STAFF|FREIGHT|GOODS|DOCK|CARGO|LOADING)(?:$|[\s\-_:\/])/i;
+  const ACC_RETAIL_SAFE_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1, health: 1, office: 1, hotel: 1, bar: 1, bakery: 1 };
+  const ACC_RETAIL_GOODS_RE = /\b(?:sporting|home|baked|dry|leather|canned|general|luxury|fashion|household|electrical|white|soft|vintage|handmade)\s+goods\b/i;
   const EMERGENCY_EXIT_RE = /(?:^|[\s\-_:\/])(FIRE[\s\-_]?EXIT|EMERGENCY[\s\-_]?EXIT|ALARMED[\s\-_]?EXIT|EMERGENCY[\s\-_]?DOOR|FIRE[\s\-_]?DOOR)(?:$|[\s\-_:\/])/i;
   const RESTRICTED_TIER_RE = /^(?:staff|courier|restricted|private|internal|security|admin|clinical|hazard|partner|delivery|service)$/i;
   function isEmergencyExitItem(obj) {
@@ -23044,6 +23047,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     if (text && ACC_HARD_RESTRICT_RE.test(text)) {
       return { state: "blocked", reason: "label-blocked", kind: "blocked", penalty: Infinity, trustPenalty: Infinity, badge: "🚫 Not Public Step-Free" };
     }
+    const isRetailDestCat = Boolean(ACC_RETAIL_SAFE_CATS[cat]);
+    if (text && !isRetailDestCat && ACC_CONNECTOR_RESTRICT_RE.test(text) && !ACC_RETAIL_GOODS_RE.test(text)) {
+      return { state: "blocked", reason: "label-blocked", kind: "blocked", penalty: Infinity, trustPenalty: Infinity, badge: "🚫 Not Public Step-Free" };
+    }
     const isTypedLift = cat === "lift" || accKind === "passenger_lift" || accKind === "platform_lift";
     if (text && ACC_STEP_RE.test(text) && !isTypedLift && !(acc && acc.stepFree === true && acc.publicAccess === true && acc.status !== "out_of_service" && isExplicitLift)) {
       return { state: "blocked", reason: "label-blocked", kind: "blocked", penalty: Infinity, trustPenalty: Infinity, badge: "🚫 Not Public Step-Free" };
@@ -23060,8 +23067,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const slopePen = (acc && isFinite(acc.maxSlopePct) && acc.maxSlopePct > 5.0) ? 10 : 0;
     const doorPen = (acc && acc.autoDoor === false) ? 12 : 0;
 
-    // 2. Explicit Structured Verified Step-Free
-    if (acc && acc.stepFree === true) {
+    // 2. Explicit Structured Verified Step-Free (never award on fabricated bridges or inferred lift shafts!)
+    const isSynthesizedUnverified = Boolean(obj.unverifiedBridge === true || obj.inferredShaft === true || (acc && acc.stepFree === "unknown"));
+    if (acc && acc.stepFree === true && !isSynthesizedUnverified) {
       const kind = acc.kind || (cat === "ramp" ? "ramp" : (cat === "lift" ? "passenger_lift" : "level_door"));
       const basePen = calcKindPen(kind) + slopePen + doorPen;
       if (isOfficial) {
@@ -23078,8 +23086,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       };
     }
 
-    // Official Venue Graph edges (corridor / ramp / lift) when accessibility.stepFree is not "unknown"
-    if (isGraphEdge && isOfficial && !(acc && acc.stepFree === "unknown")) {
+    // Official Venue Graph edges (corridor / ramp / lift) when accessibility.stepFree is not "unknown" and not fabricated/inferred
+    if (isGraphEdge && isOfficial && !isSynthesizedUnverified) {
       if (cat === "ramp" || cat === "lift" || cat === "corridor") {
         const kind = (acc && acc.kind) || (cat === "ramp" ? "ramp" : (cat === "lift" ? "passenger_lift" : "corridor"));
         const basePen = calcKindPen(kind) + slopePen + doorPen;
@@ -23167,42 +23175,75 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const stripFloorParen = function (val) {
       return String(val || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
     };
-    const blockedSet = Object.create(null);
+    const normConnectorBaseName = function (val) {
+      const s = String(val || "")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+        .replace(/\b(?:ground|basement|mezzanine|upper|lower)\b/gi, " ")
+        .replace(/\b(?:u\d+(?:\.\d+)?|d\d+(?:\.\d+)?|b\d+|l\d+)\b/gi, " ")
+        .replace(/[^a-z0-9]+/gi, " ")
+        .trim()
+        .toLowerCase();
+      if (!s || /^(?:(?:passenger|public|main)\s+)?(?:lifts?|elevators?|escalators?|stairs?|staircases?|stairwells?|stairways?|ramps?)$/.test(s)) return "";
+      return s;
+    };
+    const ignoreStaticBlocks = Boolean(opts.ignoreStaticBlocks);
+    let hasStaticBlock = false;
+    const blockedExactSet = Object.create(null);
+    const blockedNamedSet = Object.create(null);
     const addBlockedKey = function (val) {
       const s = String(val || "").trim();
       if (!s) return;
-      blockedSet[s] = true;
-      blockedSet[s.toLowerCase()] = true;
+      blockedExactSet[s] = true;
+      blockedExactSet[s.toLowerCase()] = true;
       const base = stripFloorParen(s);
-      if (base && base.length >= 3) blockedSet[base.toLowerCase()] = true;
+      const baseClean = normConnectorBaseName(s);
+      if (base && base.length >= 3 && baseClean) {
+        blockedNamedSet[base.toLowerCase()] = true;
+        blockedNamedSet[baseClean] = true;
+      }
     };
     if (Array.isArray(opts.avoidNodes)) opts.avoidNodes.forEach(addBlockedKey);
     if (Array.isArray(opts.avoidCodes)) opts.avoidCodes.forEach(addBlockedKey);
     const isInBlockedSet = function (nd) {
       if (!nd) return false;
-      const ks = [nd.id, nd.code, nd.origCode, nd.label, nd.dec && nd.dec.spot];
-      for (let ki = 0; ki < ks.length; ki++) {
-        const v = ks[ki];
+      const exactKs = [nd.id, nd.code, nd.origCode];
+      for (let ki = 0; ki < exactKs.length; ki++) {
+        const v = exactKs[ki];
         if (!v) continue;
         const s = String(v).trim();
-        if (blockedSet[s] || blockedSet[s.toLowerCase()]) return true;
-        const base = stripFloorParen(s);
-        if (base && base.length >= 3 && blockedSet[base.toLowerCase()]) return true;
+        if (blockedExactSet[s] || blockedExactSet[s.toLowerCase()]) return true;
+      }
+      const labelKs = [nd.label, nd.dec && nd.dec.spot];
+      for (let ki = 0; ki < labelKs.length; ki++) {
+        const v = labelKs[ki];
+        if (!v) continue;
+        const s = String(v).trim();
+        const baseClean = normConnectorBaseName(s);
+        if (baseClean && (blockedExactSet[s] || blockedExactSet[s.toLowerCase()] || blockedNamedSet[stripFloorParen(s).toLowerCase()] || blockedNamedSet[baseClean])) {
+          return true;
+        }
       }
       return false;
     };
     const isHardBlockedItem = function (obj) {
-      if (!obj) return false;
-      if (obj.blocked === true || obj.publicAccess === false) return true;
+      if (!obj || ignoreStaticBlocks) return false;
+      if (obj.blocked === true || obj.publicAccess === false) { hasStaticBlock = true; return true; }
       const stTop = String(obj.status || "").toLowerCase();
-      if (stTop === "out_of_service" || stTop === "closed" || stTop === "restricted" || stTop === "unavailable" || stTop === "broken") return true;
+      if (stTop === "out_of_service" || stTop === "closed" || stTop === "restricted" || stTop === "unavailable" || stTop === "broken") { hasStaticBlock = true; return true; }
       const a = obj.accessibility;
       if (a && typeof a === "object") {
         const st = String(a.status || "").toLowerCase();
-        if (st === "out_of_service" || st === "closed" || st === "restricted" || st === "unavailable" || st === "broken") return true;
-        if (a.publicAccess === false) return true;
+        if (st === "out_of_service" || st === "closed" || st === "restricted" || st === "unavailable" || st === "broken") { hasStaticBlock = true; return true; }
+        if (a.publicAccess === false) { hasStaticBlock = true; return true; }
       }
       return false;
+    };
+    // The closure probe asks "is there a route once the closures end?", so a closure must not count as a step-free barrier there
+    const withoutStaticBlock = function (obj) {
+      const acc = (obj.accessibility && typeof obj.accessibility === "object") ? Object.assign({}, obj.accessibility) : obj.accessibility;
+      if (acc && typeof acc === "object") { delete acc.status; delete acc.publicAccess; }
+      return Object.assign({}, obj, { blocked: false, accessibility: acc });
     };
     const isLiftLikeNode = function (nd) {
       if (!nd) return false;
@@ -23219,7 +23260,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     });
     const isEdgeBlocked = function (e) {
       if (!e) return true;
-      if (e.blocked || isHardBlockedItem(e)) return true;
+      if (!ignoreStaticBlocks && (e.blocked || isHardBlockedItem(e))) { hasStaticBlock = true; return true; }
       if (e.id && (blockedEdgeSet[e.id] || blockedEdgeSet[String(e.id).toLowerCase()])) return true;
       const fwd = String(e.from || "") + "->" + String(e.to || "");
       const rev = String(e.to || "") + "->" + String(e.from || "");
@@ -23245,7 +23286,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       try { dec = decode(nodeCode); } catch (err) {
         return { ok: false, error: "Invalid IndoorStep on venue node '" + n.id + "': " + err.message };
       }
-      const nAcc = classifyAccessibility(n, { isOfficial: graphOfficial });
+      const nAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(n) : n, { isOfficial: graphOfficial });
       const entry = Object.assign({}, n, { code: nodeCode, dec: dec, lat: dec.lat, lon: dec.lon, floor: dec.floor || n.floor || "U0", _acc: nAcc });
       nodeMap[n.id] = entry;
       decodedNodes.push(entry);
@@ -23297,12 +23338,21 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           seedQueue.push(nodeMap[nid]);
         }
       }
-      // Also catch co-located duplicate shaft nodes (e.g. vl_U1_0 & n_U1_lift within <= 6 m horizontally)
+      // Also catch co-located duplicate shaft nodes (e.g. vl_U1_0 & n_U1_lift within <= 6 m horizontally),
+      // WITHOUT closing distinct adjacent lifts/escalators in a bank (e.g. Lift A vs Lift B sitting 3 m apart!).
+      const curBaseName = normConnectorBaseName(cur.label);
+      const curIsDup = Boolean(cur.synthetic || /^vl_/i.test(String(cur.id || "")));
       for (let j = 0; j < decodedNodes.length; j++) {
         const o = decodedNodes[j];
         if (shaftBlockedIds[o.id]) continue;
         if (!curK || normShaftKind(o) !== curK) continue;
-        if (haversineMeters(cur.lat, cur.lon, o.lat, o.lon) <= 6) {
+        const oBaseName = normConnectorBaseName(o.label);
+        if (curBaseName && oBaseName && curBaseName !== oBaseName) continue;
+        const oIsDup = Boolean(o.synthetic || /^vl_/i.test(String(o.id || "")));
+        const sameExplicitName = Boolean(curBaseName && oBaseName && curBaseName === oBaseName);
+        if (!sameExplicitName && !curIsDup && !oIsDup) continue;
+        const maxDupM = sameExplicitName ? 6 : 3.5;
+        if (haversineMeters(cur.lat, cur.lon, o.lat, o.lon) <= maxDupM) {
           shaftBlockedIds[o.id] = true;
           addBlockedKey(o.id);
           seedQueue.push(o);
@@ -23355,8 +23405,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           fallbackD = d; fallback = nd;
         }
       }
-      if (best) return { node: best, snapMeters: bestD, dec: dec };
-      if (fallback) return { node: fallback, snapMeters: fallbackD, dec: dec };
+      if (best) return { node: best, snapMeters: bestD, dec: dec, wrongFloor: false, requestedFloor: fl };
+      if (fallback) return { node: fallback, snapMeters: fallbackD, dec: dec, wrongFloor: false, requestedFloor: fl };
       for (let i = 0; i < decodedNodes.length; i++) {
         const nd = decodedNodes[i];
         const d = haversineMeters(dec.lat, dec.lon, nd.lat, nd.lon);
@@ -23368,7 +23418,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
       const picked = best || fallback;
       const pickedD = best ? bestD : fallbackD;
-      return picked ? { node: picked, snapMeters: pickedD, dec: dec } : null;
+      return picked ? { node: picked, snapMeters: pickedD, dec: dec, wrongFloor: Boolean(picked.floor !== fl), requestedFloor: fl } : null;
     }
 
     const startSnap = snapToNode(fromCode);
@@ -23472,6 +23522,27 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
       }
       return inside;
+    };
+    // True when the straight segment p -> q runs through a room for 5 m or more, or for about half of its length
+    const segCutsRoom = function (p, q, ring, lenM) {
+      const dx = q.lon - p.lon, dy = q.lat - p.lat;
+      const ts = [0, 1];
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const ex = ring[i][0] - ring[j][0], ey = ring[i][1] - ring[j][1];
+        const den = dx * ey - dy * ex;
+        if (!den) continue;
+        const wx = ring[j][0] - p.lon, wy = ring[j][1] - p.lat;
+        const t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+        if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+      }
+      if (ts.length === 2) return false;
+      ts.sort(function (x, y) { return x - y; });
+      let inside = 0;
+      for (let i = 1; i < ts.length; i++) {
+        const mid = (ts[i - 1] + ts[i]) / 2;
+        if (ts[i] > ts[i - 1] && ptInPolyRing(p.lon + dx * mid, p.lat + dy * mid, ring)) inside += ts[i] - ts[i - 1];
+      }
+      return inside * lenM >= 5 || inside >= 0.45;
     };
     const segsCross2D = function (ax, ay, bx, by, cx, cy, dx, dy) {
       const ccw = function (p1x, p1y, p2x, p2y, p3x, p3y) {
@@ -23624,7 +23695,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const ekind = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
       const etype = rawEtype || (ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift" ? "lift" : (ekind === "escalator" || ekind === "stairs" || ekind === "ramp" ? ekind : "corridor"));
       if (skipLifts && (etype === "lift" || etype === "elevator" || ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift")) continue;
-      const eAcc = classifyAccessibility(e, { isOfficial: graphOfficial, isGraphEdge: true });
+      const eAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
       const crossesFloor = a.floor !== b.floor;
       if (crossesFloor) {
         const vCat = classifyVertType(e);
@@ -23648,7 +23719,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         if (crossesFloor && ((etype !== "lift" && etype !== "ramp" && etype !== "skybridge" && ekind !== "skybridge") || endpointIsNonSfVert)) continue;
       }
       const rawH = haversineMeters(a.lat, a.lon, b.lat, b.lon);
-      const distM = (isFinite(e.meters) && e.meters >= 0) ? e.meters : (crossesFloor ? Math.max(3, rawH) : rawH);
+      const rawMetersNum = (typeof e.meters === "number" && isFinite(e.meters))
+        ? e.meters
+        : ((typeof e.meters === "string" && e.meters.trim() !== "" && isFinite(Number(e.meters))) ? Number(e.meters) : NaN);
+      const distM = (isFinite(rawMetersNum) && rawMetersNum > 0) ? rawMetersNum : (crossesFloor ? Math.max(3, rawH) : rawH);
       const floorBandNum = function (flStr) {
         const vi = parseVerticalInfo(flStr || "U0");
         if (vi && vi.kind === "floor") return vi.signedValue;
@@ -23675,7 +23749,22 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         ? rawEnv
         : (isOutdoorEdge ? "outdoor" : ((ekind === "skybridge" || etype === "skybridge") ? "indoor" : ""));
       const isShellCut = e.cutsOutsideShell === true;
-      const isWallCut = e.piercesWall === true;
+      let isWallCut = e.piercesWall === true;
+      // Detect unflagged same-floor indoor edges cutting directly across third-party mapped room polygons (e.g. shops/restaurants)
+      if (!isWallCut && !crossesFloor && !isOutdoorEdge && distM >= 6 && geomByFl[a.floor] && geomByFl[a.floor].walls.length) {
+        const flWList = geomByFl[a.floor].walls;
+        const eMinX = Math.min(a.lon, b.lon), eMaxX = Math.max(a.lon, b.lon);
+        const eMinY = Math.min(a.lat, b.lat), eMaxY = Math.max(a.lat, b.lat);
+        for (let wi = 0; wi < flWList.length; wi++) {
+          if (startEndOwnWalls[a.floor + "|" + wi]) continue;
+          const w = flWList[wi];
+          if (eMaxX < w.minX || eMinX > w.maxX || eMaxY < w.minY || eMinY > w.maxY) continue;
+          const aInW = a.lon >= w.minX && a.lon <= w.maxX && a.lat >= w.minY && a.lat <= w.maxY && ptInPolyRing(a.lon, a.lat, w.poly);
+          const bInW = b.lon >= w.minX && b.lon <= w.maxX && b.lat >= w.minY && b.lat <= w.maxY && ptInPolyRing(b.lon, b.lat, w.poly);
+          if (aInW || bInW) continue;
+          if (segCutsRoom(a, b, w.poly, distM)) { isWallCut = true; break; }
+        }
+      }
       const outdoorEffPen = isOutdoorEdge ? ROUTING_CONFIG.outdoorDetourEquivM : 0;
       const outdoorPen = isOutdoorEdge ? ROUTING_CONFIG.outdoorDetourEquivM : (isShellCut ? 25000 : 0);
       const wallPiercePen = isWallCut ? 50000 : 0;
@@ -23694,7 +23783,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           !/\b(?:caf[eé]|coffee|bar|restaurant|kitchen|bistro|bakery|optician|jewel|boutique|store|shop|salon|clinic|bank|cinema)\b/i.test(String(dstNode.label || ""));
         return !isPassThroughRoom;
       };
+      const isUnvBridge = Boolean(e.unverifiedBridge === true);
+      const isInfShaft = Boolean(e.inferredShaft === true);
       const isUnvEdge = Boolean(e.unverifiedConnector || ekind === "unverified_connector");
+      const unvBridgePen = (isUnvBridge ? 90 : 0) + (isInfShaft ? 45 : 0);
       const calcCostTo = function (srcNode, dstNode) {
         // Lexicographic tuple components: [hardDelta, unvDelta, offBandDelta, effCost]
         // Prevents flat-scalar penalty collisions on large venues (>500 m airports/campuses) while keeping
@@ -23715,8 +23807,16 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         const unvDelta = isUnvEdge ? 1 : 0;
         const offBandDelta = isOffBand ? 1 : 0;
         if (stepFree) {
-          const nodePen = ((dstNode.kind === "entrance" || dstNode.kind === "gate" || dstNode.kind === "lift" || dstNode.kind === "ramp") && dstNode._acc)
-            ? (dstNode._acc.trustPenalty + (dstNode._acc.autoDoor === false ? 12 : 0))
+          // Avoid double-charging trustPenalty on lift exit landings (already charged on the lift edge) and
+          // avoid adding redundant entrance trustPenalty on unofficial packs where every node shares the same baseline status.
+          const isLiftArrival = Boolean(crossesFloor && (etype === "lift" || etype === "ramp"));
+          const isEntPass = dstNode.kind === "entrance" || dstNode.kind === "gate";
+          const isVertNode = dstNode.kind === "lift" || dstNode.kind === "ramp";
+          const nodeTrustPen = (isVertNode && !isLiftArrival)
+            ? (dstNode._acc ? dstNode._acc.trustPenalty : 0)
+            : (isEntPass && graphOfficial && dstNode._acc ? dstNode._acc.trustPenalty : 0);
+          const nodePen = ((isEntPass || isVertNode) && dstNode._acc)
+            ? (nodeTrustPen + (dstNode._acc.autoDoor === false ? 12 : 0))
             : 0;
           const rampPen = etype === "ramp" ? 8 : 0;
           // NEVER route wheelchair/step-free users horizontally through a staircase or escalator landing when a public corridor exists!
@@ -23727,26 +23827,26 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           const effEdgeAccPen = (!crossesFloor && etype === "corridor")
             ? Math.min(4, isFinite(eAcc.penalty) ? Math.max(0, eAcc.penalty - (eAcc.trustPenalty || 0)) : 0)
             : (isFinite(eAcc.penalty) ? eAcc.penalty : 0);
-          const effCost = distM + effEdgeAccPen + rampPen + nodePen + landingAvoidPen + wrongDirVertPen + outdoorEffPen + softRoomPen;
+          const effCost = distM + effEdgeAccPen + rampPen + nodePen + landingAvoidPen + wrongDirVertPen + outdoorEffPen + softRoomPen + unvBridgePen;
           return {
             hardDelta: sfHardDelta, unvDelta: unvDelta, offBandDelta: offBandDelta, effCost: effCost,
-            scalarCost: distM + effEdgeAccPen + rampPen + nodePen + landingAvoidPen + (isMidNonSfLanding && hasCorridorByFl[dstNode.floor] ? 20000 : 0) + offBandPen + wrongDirVertPen + outdoorPen + wallPiercePen + roomTransitPen
+            scalarCost: distM + effEdgeAccPen + rampPen + nodePen + landingAvoidPen + (isMidNonSfLanding && hasCorridorByFl[dstNode.floor] ? 20000 : 0) + offBandPen + wrongDirVertPen + outdoorPen + wallPiercePen + roomTransitPen + unvBridgePen
           };
         }
         const perFloorPen = etype === "lift" ? ROUTING_CONFIG.perFloorLiftM : (etype === "stairs" ? ROUTING_CONFIG.perFloorStairsM : (etype === "escalator" ? ROUTING_CONFIG.perFloorEscalatorM : 0));
         const unverifiedVertPen = (e.unverifiedConnector || ekind === "unverified_connector") ? 900 : 0;
-        const effCost = distM + perFloorPen + wrongDirVertPen + outdoorEffPen + softRoomPen;
+        const effCost = distM + perFloorPen + wrongDirVertPen + outdoorEffPen + softRoomPen + unvBridgePen;
         return {
           hardDelta: hardDelta, unvDelta: unvDelta, offBandDelta: offBandDelta, effCost: effCost,
-          scalarCost: distM + perFloorPen + unverifiedVertPen + offBandPen + wrongDirVertPen + outdoorPen + wallPiercePen + roomTransitPen
+          scalarCost: distM + perFloorPen + unverifiedVertPen + offBandPen + wrongDirVertPen + outdoorPen + wallPiercePen + roomTransitPen + unvBridgePen
         };
       };
       const costAB = calcCostTo(a, b);
       const costBA = calcCostTo(b, a);
       const strictAvoidAB = costAB.hardDelta > 0;
       const strictAvoidBA = costBA.hardDelta > 0;
-      adj[e.from].push({ to: e.to, type: etype, kind: ekind, environment: edgeEnv, crossesFloor: crossesFloor, meters: distM, cost: costAB.scalarCost, effCost: costAB.effCost, hardDelta: costAB.hardDelta, unvDelta: costAB.unvDelta, offBandDelta: costAB.offBandDelta, label: e.label || "", unverifiedConnector: isUnvEdge, acc: eAcc, strictAvoid: strictAvoidAB });
-      if (!e.oneWay && e.bidirectional !== false) adj[e.to].push({ to: e.from, type: etype, kind: ekind, environment: edgeEnv, crossesFloor: crossesFloor, meters: distM, cost: costBA.scalarCost, effCost: costBA.effCost, hardDelta: costBA.hardDelta, unvDelta: costBA.unvDelta, offBandDelta: costBA.offBandDelta, label: e.label || "", unverifiedConnector: isUnvEdge, acc: eAcc, strictAvoid: strictAvoidBA });
+      adj[e.from].push({ to: e.to, type: etype, kind: ekind, environment: edgeEnv, crossesFloor: crossesFloor, meters: distM, cost: costAB.scalarCost, effCost: costAB.effCost, hardDelta: costAB.hardDelta, unvDelta: costAB.unvDelta, offBandDelta: costAB.offBandDelta, label: e.label || "", unverifiedConnector: Boolean(e.unverifiedConnector || ekind === "unverified_connector"), unverifiedBridge: isUnvBridge, inferredShaft: isInfShaft, acc: eAcc, strictAvoid: strictAvoidAB });
+      if (!e.oneWay && e.bidirectional !== false) adj[e.to].push({ to: e.from, type: etype, kind: ekind, environment: edgeEnv, crossesFloor: crossesFloor, meters: distM, cost: costBA.scalarCost, effCost: costBA.effCost, hardDelta: costBA.hardDelta, unvDelta: costBA.unvDelta, offBandDelta: costBA.offBandDelta, label: e.label || "", unverifiedConnector: Boolean(e.unverifiedConnector || ekind === "unverified_connector"), unverifiedBridge: isUnvBridge, inferredShaft: isInfShaft, acc: eAcc, strictAvoid: strictAvoidBA });
     }
 
     // Runtime Wall-Free Nearest-Doorway Attachment for badly-wired indoor endpoints (e.g. L-shaped corner stores like Ibox
@@ -23903,13 +24003,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       if (isFinite(m2) && m2 > 1) return m2;
       return 1;
     };
+    // Search and shorten the path between two nodes. Returns null when they are not connected.
+    const findMazePath = function (sNode, eNode, links) {
     const runMazeDijkstra = function (strictCleanOnly) {
       const dist = Object.create(null), prevState = Object.create(null), prevEdgeState = Object.create(null), prevNodeOf = Object.create(null);
-      const startKey = startSnap.node.id + "|walk|";
+      const startKey = sNode.id + "|walk|";
       const zeroTuple = [0, 0, 0, 0];
       dist[startKey] = zeroTuple;
       prevNodeOf[startKey] = null;
-      const heap = [[zeroTuple, startKey, startSnap.node.id, "walk", ""]];
+      const heap = [[zeroTuple, startKey, sNode.id, "walk", ""]];
       const heapPush = function (item) {
         heap.push(item);
         let ci = heap.length - 1;
@@ -23943,11 +24045,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         const curTuple = curItem[0], curKey = curItem[1], u = curItem[2], curMode = curItem[3], curVert = curItem[4];
         const curBest = dist[curKey];
         if (curBest && cmpCostTuple(curTuple, curBest) > 0) continue;
-        if (u === endSnap.node.id) { bestEndKey = curKey; bestEndTuple = curTuple; break; }
+        if (u === eNode.id) { bestEndKey = curKey; bestEndTuple = curTuple; break; }
         const prevU = prevNodeOf[curKey];
         const pNd = prevU ? nodeMap[prevU] : null;
         const uNd = nodeMap[u];
-        const nbrs = adj[u] || [];
+        const nbrs = links[u] || [];
         for (let i = 0; i < nbrs.length; i++) {
           const nb = nbrs[i];
           if (strictCleanOnly && nb.strictAvoid) continue;
@@ -24007,13 +24109,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const prevEdgeState = searchRes.prevEdgeState;
 
     if (!bestEndKey || !isFinite(bestEndCost)) {
-      return {
-        ok: false,
-        stepFree: stepFree,
-        error: stepFree
-          ? "No accessible step-free path available (check if a lift is blocked or out of service)."
-          : "No walkable corridor path connects these two venue nodes."
-      };
+      return null;
     }
 
     const pathIds = [];
@@ -24041,6 +24137,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
     // Preserve the raw graph node chain before string-pulling so penalty-based K-shortest alternates can penalize exact graph edges!
     const rawPathIds = pathIds.slice();
+    const rawMeters = pathEdges.reduce(function (t, ed) { return t + ed.meters; }, 0);
 
     // Wall- & shell-safe string-pulling across synthetic hubs, sharp hairpins & multi-hop pretzel loops:
     // eliminates artificial V-detours, 150° hairpins & start/end loops without ever cutting real shop walls or leaving concave building shells!
@@ -24168,9 +24265,30 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
         return true;
       };
+      const accRank = function (a) {
+        if (!a || !a.state) return 1;
+        if (a.state === "blocked") return 0;
+        if (a.state === "unknown") return 1;
+        if (a.state === "inferred_step_free") return 2;
+        if (a.state === "verified_step_free") return 3;
+        return 1;
+      };
+      const weakestAcc = function (list) {
+        let best = null, bestR = Infinity;
+        for (let ai = 0; ai < list.length; ai++) {
+          const item = list[ai];
+          if (!item) continue;
+          const r = accRank(item);
+          if (r < bestR) { bestR = r; best = item; }
+        }
+        return best;
+      };
+      // Direction-symmetric single-hop pulling: always collapse the highest-saving shortcut first
+      // so A->B and B->A collapse nodes in the exact same order (eliminates Doha 126 m vs 41 m U-turn asymmetry!).
       let pulled = true, pullGuard = 24;
       while (pulled && pullGuard-- > 0 && pathIds.length >= 3) {
         pulled = false;
+        let bestPull = null;
         for (let k = 1; k < pathIds.length - 1; k++) {
           const aNd = nodeMap[pathIds[k - 1]], cNd = nodeMap[pathIds[k]], bNd = nodeMap[pathIds[k + 1]];
           const e1 = pathEdges[k - 1], e2 = pathEdges[k];
@@ -24198,36 +24316,47 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           const isEndHairpin = Boolean(isSharpHairpin && turnAbsVal >= 135 && isFloorEndK && dVia > dDirect * 1.32);
           const isBoomerang = Boolean(turnAbsVal >= 145 && dVia >= dDirect * 1.55);
           if (dDirect <= 115 && dDirect <= dVia + 0.5 && canShortcutSynCorr(aNd, bNd, cNd, isEndHairpin, isBoomerang)) {
-            pathIds.splice(k, 1);
-            pathEdges.splice(k - 1, 2, Object.assign({}, e1, {
-              to: bNd.id,
-              meters: dDirect,
-              acc: (e1.acc && e2.acc && e1.acc.state === "verified_step_free" && e2.acc.state === "verified_step_free") ? e1.acc : (e1.acc || e2.acc)
-            }));
-            pulled = true;
-            break;
+            const saving = dVia - dDirect;
+            const tieKey = aNd.id < bNd.id ? (aNd.id + "|" + cNd.id + "|" + bNd.id) : (bNd.id + "|" + cNd.id + "|" + aNd.id);
+            if (!bestPull || saving > bestPull.saving + 0.05 || (Math.abs(saving - bestPull.saving) <= 0.05 && tieKey < bestPull.tieKey)) {
+              bestPull = { k: k, bNd: bNd, e1: e1, e2: e2, dDirect: dDirect, saving: saving, tieKey: tieKey };
+            }
           }
         }
+        if (bestPull) {
+          pathIds.splice(bestPull.k, 1);
+          pathEdges.splice(bestPull.k - 1, 2, Object.assign({}, bestPull.e1, {
+            to: bestPull.bNd.id,
+            meters: bestPull.dDirect,
+            unverifiedBridge: Boolean(bestPull.e1.unverifiedBridge || bestPull.e2.unverifiedBridge),
+            inferredShaft: Boolean(bestPull.e1.inferredShaft || bestPull.e2.inferredShaft),
+            acc: weakestAcc([bestPull.e1.acc, bestPull.e2.acc])
+          }));
+          pulled = true;
+        }
       }
-      // Multi-hop wall- & shell-safe loop/pretzel pulling (span 2..5): removes triangular/pretzel corridor loops
-      // (such as SMB Bekasi Lobby Atrium 5-node start pretzel) while strictly preserving every wall & shell boundary!
+      // Multi-hop wall- & shell-safe loop/pretzel pulling (span 2..5), also direction-symmetric by largest saving:
       let multiPulled = true, multiGuard = 12;
       while (multiPulled && multiGuard-- > 0 && pathIds.length >= 4) {
         multiPulled = false;
-        for (let i = 0; i < pathIds.length - 3 && !multiPulled; i++) {
+        let bestMulti = null;
+        for (let i = 0; i < pathIds.length - 3; i++) {
           const aNd = nodeMap[pathIds[i]];
           if (!aNd) continue;
           const maxJ = Math.min(pathIds.length - 1, i + 5);
           for (let j = maxJ; j >= i + 2; j--) {
             const bNd = nodeMap[pathIds[j]];
             if (!bNd || aNd.floor !== bNd.floor) continue;
-            let allCleanCorr = true, dVia = 0, allVerifiedSf = true, maxTurnAbs = 0, cumTurnAbs = 0;
+            let allCleanCorr = true, dVia = 0, maxTurnAbs = 0, cumTurnAbs = 0, anyUnvBridge = false, anyInfShaft = false;
+            const sliceAccs = [];
             for (let m = i; m < j; m++) {
               const nm = nodeMap[pathIds[m]], nm2 = nodeMap[pathIds[m + 1]], em = pathEdges[m];
               if (!nm || !nm2 || !em || nm.floor !== aNd.floor || nm2.floor !== aNd.floor) { allCleanCorr = false; break; }
               if (m > i && nm.kind !== "corridor") { allCleanCorr = false; break; }
               if (em.type !== "corridor" || em.kind === "skybridge" || em.unverifiedConnector || em.environment === "outdoor") { allCleanCorr = false; break; }
-              if (!em.acc || em.acc.state !== "verified_step_free") allVerifiedSf = false;
+              if (em.acc) sliceAccs.push(em.acc);
+              if (em.unverifiedBridge) anyUnvBridge = true;
+              if (em.inferredShaft) anyInfShaft = true;
               dVia += haversineMeters(nm.lat, nm.lon, nm2.lat, nm2.lon);
               if (m > i) {
                 const nmPrev = nodeMap[pathIds[m - 1]];
@@ -24242,23 +24371,75 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // Only collapse genuine pretzel/triangle/hairpin loops (sharp >=95° bend or >=155° cumulative turn), preserving smooth curved corridor skeletons!
             const dDirect = haversineMeters(aNd.lat, aNd.lon, bNd.lat, bNd.lon);
             if (dDirect <= 75 && (maxTurnAbs >= 95 || cumTurnAbs >= 155) && dVia > dDirect * 1.25 && (dVia - dDirect) >= 7) {
-              const relaxEnd = Boolean((i === 0 || j === pathIds.length - 1) && dDirect <= 24 && dVia > dDirect * 1.32);
+              const isSegBoundary = Boolean(
+                i === 0 || (i > 0 && pathEdges[i - 1] && pathEdges[i - 1].crossesFloor) ||
+                j === pathIds.length - 1 || (j < pathEdges.length && pathEdges[j] && pathEdges[j].crossesFloor)
+              );
+              const relaxEnd = Boolean(isSegBoundary && dDirect <= 24 && dVia > dDirect * 1.32);
               if (canShortcutSynCorr(aNd, bNd, nodeMap[pathIds[i + 1]], relaxEnd, false, nodeMap[pathIds[j - 1]])) {
-                const eFirst = pathEdges[i];
-                pathIds.splice(i + 1, j - i - 1);
-                pathEdges.splice(i, j - i, Object.assign({}, eFirst, {
-                  to: bNd.id,
-                  meters: dDirect,
-                  acc: allVerifiedSf ? eFirst.acc : (eFirst.acc || pathEdges[j - 1].acc)
-                }));
-                multiPulled = true;
-                break;
+                const saving = dVia - dDirect;
+                const tieKey = aNd.id < bNd.id ? (aNd.id + "|" + bNd.id) : (bNd.id + "|" + aNd.id);
+                if (!bestMulti || saving > bestMulti.saving + 0.05 || (Math.abs(saving - bestMulti.saving) <= 0.05 && tieKey < bestMulti.tieKey)) {
+                  bestMulti = { i: i, j: j, bNd: bNd, dDirect: dDirect, saving: saving, tieKey: tieKey, acc: weakestAcc(sliceAccs), anyUnvBridge: anyUnvBridge, anyInfShaft: anyInfShaft };
+                }
               }
             }
           }
         }
+        if (bestMulti) {
+          const eFirst = pathEdges[bestMulti.i];
+          pathIds.splice(bestMulti.i + 1, bestMulti.j - bestMulti.i - 1);
+          pathEdges.splice(bestMulti.i, bestMulti.j - bestMulti.i, Object.assign({}, eFirst, {
+            to: bestMulti.bNd.id,
+            meters: bestMulti.dDirect,
+            unverifiedBridge: bestMulti.anyUnvBridge,
+            inferredShaft: bestMulti.anyInfShaft,
+            acc: bestMulti.acc || eFirst.acc
+          }));
+          multiPulled = true;
+        }
       }
     }
+
+    const pulledMeters = pathEdges.reduce(function (t, ed) { return t + ed.meters; }, 0);
+    return {
+      pathIds: pathIds, pathEdges: pathEdges, rawPathIds: rawPathIds, usedWallFallback: usedWallFallback, bestEndCost: bestEndCost, tuple: bestEndTuple,
+      rank: [bestEndTuple[0], bestEndTuple[1], bestEndTuple[2], bestEndTuple[3] - rawMeters + pulledMeters]
+    };
+    };
+    let found = findMazePath(startSnap.node, endSnap.node, adj);
+    if (!found) {
+      return {
+        ok: false,
+        stepFree: stepFree,
+        hasStaticBlock: hasStaticBlock,
+        error: stepFree
+          ? "No accessible step-free path available (check if a lift is blocked or out of service)."
+          : "No walkable corridor path connects these two venue nodes."
+      };
+    }
+    // Turn costs and path shortening depend on the order in which the graph is explored, so also search backwards from the
+    // destination and keep the better path. A -> B and B -> A then compare the same candidates. The backward search follows
+    // every link against its direction, at the cost of the forward direction, so one-way links stay valid.
+    if (found.pathIds.length >= 3) {
+      const adjBack = Object.create(null);
+      for (const id in adj) {
+        for (let ai = 0; ai < adj[id].length; ai++) {
+          const lk = adj[id][ai];
+          (adjBack[lk.to] || (adjBack[lk.to] = [])).push(Object.assign({}, lk, { to: id }));
+        }
+      }
+      const back = findMazePath(endSnap.node, startSnap.node, adjBack);
+      if (back && cmpCostTuple(back.rank, found.rank) < 0) {
+        const revIds = back.pathIds.slice().reverse();
+        back.pathEdges = back.pathEdges.slice().reverse().map(function (ed, ei) { return Object.assign({}, ed, { to: revIds[ei + 1] }); });
+        back.pathIds = revIds;
+        back.rawPathIds = back.rawPathIds.slice().reverse();
+        found = back;
+      }
+    }
+    const pathIds = found.pathIds, pathEdges = found.pathEdges, rawPathIds = found.rawPathIds, bestEndCost = found.bestEndCost;
+    let usedWallFallback = found.usedWallFallback;
 
     const customFloorShortMap = Object.create(null);
     if (Array.isArray(opts.indoorFloors)) {
@@ -24351,11 +24532,33 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
       }
     }
+    let usedUnverifiedBridge = false;
+    let usedInferredShaft = false;
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i];
       const ed = pathEdges[i];
       const aNd = nodeMap[pathIds[i]], bNd = nodeMap[pathIds[i + 1]];
       if (ed && ed.type === "ramp") hasRamp = true;
+      if (ed && ed.unverifiedBridge) usedUnverifiedBridge = true;
+      if (ed && ed.inferredShaft) usedInferredShaft = true;
+      // Post-check: if any remaining same-floor indoor segment crosses an intermediate mapped room polygon, flag approximate path
+      if (!usedWallFallback && aNd && bNd && ed && aNd.floor === bNd.floor && ed.environment !== "outdoor" && geomByFl[aNd.floor] && geomByFl[aNd.floor].walls.length) {
+        const segD = haversineMeters(aNd.lat, aNd.lon, bNd.lat, bNd.lon);
+        if (segD >= 6) {
+          const flW = geomByFl[aNd.floor].walls;
+          const sMinX = Math.min(aNd.lon, bNd.lon), sMaxX = Math.max(aNd.lon, bNd.lon);
+          const sMinY = Math.min(aNd.lat, bNd.lat), sMaxY = Math.max(aNd.lat, bNd.lat);
+          for (let wi = 0; wi < flW.length; wi++) {
+            if (startEndOwnWalls[aNd.floor + "|" + wi]) continue;
+            const w = flW[wi];
+            if (sMaxX < w.minX || sMinX > w.maxX || sMaxY < w.minY || sMinY > w.maxY) continue;
+            const aIn = aNd.lon >= w.minX && aNd.lon <= w.maxX && aNd.lat >= w.minY && aNd.lat <= w.maxY && ptInPolyRing(aNd.lon, aNd.lat, w.poly);
+            const bIn = bNd.lon >= w.minX && bNd.lon <= w.maxX && bNd.lat >= w.minY && bNd.lat <= w.maxY && ptInPolyRing(bNd.lon, bNd.lat, w.poly);
+            if (aIn || bIn) continue;
+            if (segCutsRoom(aNd, bNd, w.poly, segD)) { usedWallFallback = true; break; }
+          }
+        }
+      }
       // Only record lifts/escalators that were ACTUALLY traversed via vertical edges (never flat corridor pass-throughs)
       if (st.edgeType === "lift") {
         [aNd, bNd].forEach(function (vNd) {
@@ -24372,17 +24575,38 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           if (baseLbl && usedEscalatorLabels.indexOf(baseLbl) < 0) usedEscalatorLabels.push(baseLbl);
         });
       }
-      if (stepFree && ed && ed.acc && ed.acc.state !== "verified_step_free") {
-        const lb = ed.label || steps[i].toLabel;
+      if (stepFree && ed && ((ed.acc && ed.acc.state !== "verified_step_free") || ed.unverifiedBridge || ed.inferredShaft)) {
+        const lb = ed.label || steps[i].toLabel || (ed.unverifiedBridge ? "Unverified walkway" : "Lift");
         if (lb && unconfirmedStops.indexOf(lb) < 0) unconfirmedStops.push(lb);
       }
     }
-    // Also check if the destination itself is not step-free (never award "Verified Step-Free" to a stepped destination!)
+    // Check BOTH start and destination for non-step-free status (never award "Verified Step-Free" if either endpoint has steps!)
+    let startNotStepFreeWarn = "";
+    if (stepFree && startSnap && startSnap.node && startSnap.node._acc && startSnap.node._acc.state === "blocked") {
+      const startLb = startSnap.node.label || startSnap.node.id;
+      if (startLb && unconfirmedStops.indexOf(startLb) < 0) unconfirmedStops.push(startLb);
+      startNotStepFreeWarn = "⚠ Starting point (" + startLb + ") is marked not step-free.";
+    }
     let endNotStepFreeWarn = "";
     if (stepFree && endSnap && endSnap.node && endSnap.node._acc && endSnap.node._acc.state === "blocked") {
       const endLb = endSnap.node.label || endSnap.node.id;
       if (endLb && unconfirmedStops.indexOf(endLb) < 0) unconfirmedStops.push(endLb);
       endNotStepFreeWarn = "⚠ Destination (" + endLb + ") is marked not step-free.";
+    }
+    let wrongFloorWarn = "";
+    if (endSnap && endSnap.wrongFloor) {
+      wrongFloorWarn = "⚠ Destination floor (" + shortFloorDisp(endSnap.requestedFloor) + ") is not mapped on this indoor graph — route ends on floor " + shortFloorDisp(endSnap.node.floor) + ".";
+      if (stepFree && unconfirmedStops.indexOf("Unmapped floor " + shortFloorDisp(endSnap.requestedFloor)) < 0) {
+        unconfirmedStops.push("Unmapped floor " + shortFloorDisp(endSnap.requestedFloor));
+      }
+    } else if (startSnap && startSnap.wrongFloor) {
+      wrongFloorWarn = "⚠ Starting floor (" + shortFloorDisp(startSnap.requestedFloor) + ") is not mapped on this indoor graph — route starts on floor " + shortFloorDisp(startSnap.node.floor) + ".";
+      if (stepFree && unconfirmedStops.indexOf("Unmapped floor " + shortFloorDisp(startSnap.requestedFloor)) < 0) {
+        unconfirmedStops.push("Unmapped floor " + shortFloorDisp(startSnap.requestedFloor));
+      }
+    }
+    if (stepFree && usedWallFallback && unconfirmedStops.indexOf("Approximate indoor path") < 0) {
+      unconfirmedStops.push("Approximate indoor path");
     }
     const emergExitWarn = targetIsEmergencyExit
       ? "⚠ Alarmed emergency exit — emergency use only. In an emergency, follow physical illuminated exit signs & alarms; do NOT use lifts."
@@ -24398,11 +24622,14 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       mazeWarnings.push("⚠ All lifts are currently disabled venue-wide.");
     }
     if (emergExitWarn) mazeWarnings.push(emergExitWarn);
+    if (startNotStepFreeWarn) mazeWarnings.push(startNotStepFreeWarn);
     if (endNotStepFreeWarn) mazeWarnings.push(endNotStepFreeWarn);
+    if (wrongFloorWarn) mazeWarnings.push(wrongFloorWarn);
+    if (usedUnverifiedBridge) mazeWarnings.push("⚠ Route includes an unverified walkway — follow on-site signs.");
     if (usedWallFallback) mazeWarnings.push("Approximate indoor path — follow on-site corridor signs.");
-    const accStatus = !stepFree ? "standard" : (unconfirmedStops.length ? "partial_unconfirmed" : "verified_step_free");
-    const accBadge = !stepFree ? "" : (unconfirmedStops.length
-      ? ("⚠ Step-Free Unconfirmed at " + unconfirmedStops[0] + " — verify on arrival")
+    const accStatus = !stepFree ? "standard" : ((unconfirmedStops.length || usedWallFallback || usedUnverifiedBridge || usedInferredShaft || (endSnap && endSnap.wrongFloor) || (startSnap && startSnap.wrongFloor)) ? "partial_unconfirmed" : "verified_step_free");
+    const accBadge = !stepFree ? "" : (accStatus !== "verified_step_free"
+      ? ("⚠ Step-Free Unconfirmed at " + (unconfirmedStops[0] || "route") + " — verify on arrival")
       : "✓ Verified Step-Free");
 
     return {
@@ -24415,11 +24642,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       steps: steps,
       totalMeters: totalMeters,
       totalSteps: totalSteps,
-      costTuple: bestEndTuple ? bestEndTuple.slice() : null,
+      costTuple: found.tuple.slice(),
       effectiveCost: Math.round(bestEndCost),
       spokenSummary: spokenSummary,
       startSnapMeters: Math.round(startSnap.snapMeters),
       endSnapMeters: Math.round(endSnap.snapMeters),
+      startWrongFloor: Boolean(startSnap && startSnap.wrongFloor),
+      endWrongFloor: Boolean(endSnap && endSnap.wrongFloor),
+      requestedStartFloor: startSnap ? startSnap.requestedFloor : "",
+      requestedEndFloor: endSnap ? endSnap.requestedFloor : "",
       accessibilityStatus: accStatus,
       accessibilityBadge: accBadge,
       unconfirmedStops: unconfirmedStops,
@@ -24429,6 +24660,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       usedEscalatorLabels: usedEscalatorLabels,
       usesRamp: hasRamp,
       usedWallFallback: usedWallFallback,
+      usedUnverifiedBridge: usedUnverifiedBridge,
+      usedInferredShaft: usedInferredShaft,
+      hasStaticBlock: hasStaticBlock,
       warning: mazeWarnings.join(" ")
     };
   }
@@ -24683,6 +24917,18 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         });
       }
       const isVertType = function (et) { return et === "lift" || et === "stairs" || et === "escalator"; };
+      const vertBaseLbl = function (raw) {
+        return String(raw || "")
+          .replace(/\s*\([^)]*\)\s*/g, " ")
+          .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+          .replace(/[^a-z0-9]+/gi, " ")
+          .trim()
+          .toLowerCase();
+      };
+      const vertFlNum = function (flStr) {
+        const vi = parseVerticalInfo(flStr || "U0");
+        return (vi && vi.kind === "floor") ? vi.signedValue : 0;
+      };
       const keptNodeIdx = [0];
       const mergedSteps = [];
       let si = 0;
@@ -24690,7 +24936,19 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         const st = res.steps[si];
         if (isVertType(st.edgeType)) {
           let sj = si;
-          while (sj + 1 < res.steps.length && res.steps[sj + 1].edgeType === st.edgeType) sj++;
+          const baseLbl0 = vertBaseLbl(st.label || st.fromLabel);
+          const dir0 = Math.sign(vertFlNum(st.toFloor) - vertFlNum(st.fromFloor));
+          const anchorNd0 = res.nodes[si];
+          while (sj + 1 < res.steps.length && res.steps[sj + 1].edgeType === st.edgeType) {
+            const nxtSt = res.steps[sj + 1];
+            const dirN = Math.sign(vertFlNum(nxtSt.toFloor) - vertFlNum(nxtSt.fromFloor));
+            if (dir0 !== 0 && dirN !== 0 && dirN !== dir0) break;
+            const nxtLbl = vertBaseLbl(nxtSt.label || nxtSt.fromLabel);
+            if (baseLbl0 && nxtLbl && baseLbl0 !== nxtLbl) break;
+            const nxtFromNd = res.nodes[sj + 1];
+            if (anchorNd0 && nxtFromNd && haversineMeters(anchorNd0.lat, anchorNd0.lon, nxtFromNd.lat, nxtFromNd.lon) > 8) break;
+            sj++;
+          }
           const endSt = res.steps[sj];
           const fromNd = res.nodes[si], toNd = res.nodes[sj + 1];
           const fromDecFl = Object.assign({}, decode(fromNd.code), { floor: fromNd.floor || "U0" });
@@ -24748,7 +25006,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       for (let i = 0; i < mergedSteps.length; i++) {
         gSteps.push(Object.assign({}, mergedSteps[i], { index: gSteps.length + 1 }));
       }
-      if (isTwoPhaseExit || (targetObj.code !== lastNode.code && res.endSnapMeters > 6)) {
+      if (isTwoPhaseExit || (!res.endWrongFloor && targetObj.code !== lastNode.code && res.endSnapMeters > 6)) {
         const navOut = navigate3D(decode(lastNode.code), targetObj.dec, { units: units });
         gStops.push({ code: targetObj.code, label: targetObj.label, floor: isTwoPhaseExit ? "" : targetObj.floor, lat: targetObj.lat, lon: targetObj.lon, category: targetObj.category, role: "target" });
         gSteps.push({
@@ -24771,6 +25029,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         venueName: g.name || "Campus Venue",
         startSnapMeters: res.startSnapMeters,
         endSnapMeters: res.endSnapMeters,
+        unmappedTargetFloor: Boolean(res.endWrongFloor),
+        unmappedStartFloor: Boolean(res.startWrongFloor),
         accessibilityStatus: res.accessibilityStatus || (stepFree ? "verified_step_free" : "standard"),
         accessibilityBadge: res.accessibilityBadge || "",
         unconfirmedStops: res.unconfirmedStops || [],
@@ -25076,8 +25336,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           const probe = solveVenueMaze(g, fromObj.code, targetObj.code, Object.assign({}, mazeExtraOpts, { stepFree: false }));
           if (probe.ok && probe.endSnapMeters <= effSnapMax) graphStepFreeBlocked = true;
         }
-        if (avoidNodes.length || avoidCodes.length || (Array.isArray(opts.avoidEdges) && opts.avoidEdges.length) || disableAllLifts || emergencyMode === "lockdown") {
-          const probeClean = solveVenueMaze(g, fromObj.code, targetObj.code, { stepFree: stepFree, units: units, allowClosedEndpoint: allowClosedEndpoint, allowedTiers: opts.allowedTiers });
+        if (avoidNodes.length || avoidCodes.length || (Array.isArray(opts.avoidEdges) && opts.avoidEdges.length) || disableAllLifts || emergencyMode === "lockdown" || res.hasStaticBlock) {
+          const probeClean = solveVenueMaze(g, fromObj.code, targetObj.code, { stepFree: stepFree, units: units, allowClosedEndpoint: allowClosedEndpoint, allowedTiers: opts.allowedTiers, ignoreStaticBlocks: Boolean(res.hasStaticBlock) });
           if (probeClean.ok && probeClean.startSnapMeters <= effSnapMax && probeClean.endSnapMeters <= effSnapMax) graphOutageBlocked = true;
         }
       }
@@ -25688,18 +25948,96 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const skipTier2DueToBlock = Boolean(graphOutageBlocked || graphStepFreeBlocked || opts.skipTier2Connectors);
     const targetBldg = normBldg(targetObj.building);
     const fromBldg = normBldg(fromObj.building);
+    const packHasUnofficialGraph = graphs.some(function (g) { return g && String(g.status || "").toLowerCase() === "unofficial"; });
+    const normT2VertBase = function (raw) {
+      const s = String(raw || "")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+        .replace(/\b(?:ground|basement|mezzanine|upper|lower)\b/gi, " ")
+        .replace(/\b(?:u\d+(?:\.\d+)?|d\d+(?:\.\d+)?|b\d+|l\d+)\b/gi, " ")
+        .replace(/[^a-z0-9]+/gi, " ")
+        .trim()
+        .toLowerCase();
+      if (!s || /^(?:(?:passenger|public|main)\s+)?(?:lifts?|elevators?|escalators?|stairs?|staircases?|stairwells?|stairways?|ramps?)$/.test(s)) return "";
+      return s;
+    };
+    const t2VertKindOf = function (sp) {
+      const cat = String((sp && sp.category) || "").toLowerCase();
+      const lbl = String(((sp && sp.label) || "") + " " + ((sp && sp.spot) || "")).toLowerCase();
+      if (cat === "lift" || cat === "elevator" || ACC_LIFT_ALLOW_RE.test(lbl)) return "lift";
+      if (cat === "escalator" || /\bescalators?\b/.test(lbl)) return "escalator";
+      if (cat === "stairs" || /\b(?:stairs?|stairwell|stairway|staircase)\b/.test(lbl)) return "stairs";
+      if (cat === "ramp" || /\bramp\b/.test(lbl)) return "ramp";
+      return "";
+    };
+    // Propagate lift/vertical closures across EVERY floor listing of the same shaft (fixes closing U0 pin still allowing U1 pin)
+    const t2BlockedVertCoords = [];
+    const t2BlockedVertNames = Object.create(null);
+    for (let i = 0; i < decodedDir.length; i++) {
+      const sp = decodedDir[i];
+      const vk = t2VertKindOf(sp);
+      if (!vk) continue;
+      const rawItem = spots.find(function (x) { return x && (x.code === sp.code || (sp.origCode && x.code === sp.origCode) || (x.origCode && x.origCode === sp.code)); }) || sp;
+      const isClosed = isItemInAvoidSet(sp) || isItemInAvoidSet(rawItem) || rawItem.blocked === true || rawItem.publicAccess === false ||
+        /^(?:out_of_service|closed|restricted|unavailable|broken)$/i.test(String(rawItem.status || "")) ||
+        (rawItem.accessibility && (rawItem.accessibility.publicAccess === false || /^(?:out_of_service|closed|restricted|unavailable|broken)$/i.test(String(rawItem.accessibility.status || ""))));
+      if (!isClosed) continue;
+      const bn = normT2VertBase(sp.label);
+      if (bn) t2BlockedVertNames[vk + "|" + bn] = true;
+      t2BlockedVertCoords.push({ kind: vk, lat: sp.lat, lon: sp.lon, base: bn });
+    }
+    const isT2ShaftBlocked = function (sp) {
+      const vk = t2VertKindOf(sp);
+      if (!vk) return false;
+      const bn = normT2VertBase(sp.label);
+      if (bn && t2BlockedVertNames[vk + "|" + bn]) return true;
+      for (let bi = 0; bi < t2BlockedVertCoords.length; bi++) {
+        const b = t2BlockedVertCoords[bi];
+        if (b.kind !== vk) continue;
+        if (bn && b.base && bn !== b.base) continue;
+        if (haversineMeters(sp.lat, sp.lon, b.lat, b.lon) <= 5) return true;
+      }
+      return false;
+    };
+    // Build served floor sets per vertical shaft across directory spots so a lift listed only for U0 & U1 is never assumed to reach U3
+    const t2ShaftFloorsByKey = Object.create(null);
+    const t2ShaftExplicitByKey = Object.create(null);
+    const t2ShaftKeyOf = function (sp, vk) {
+      const bn = normT2VertBase(sp.label);
+      if (bn) return vk + "|n:" + bn + "|" + (sp.bldgNorm || "");
+      return vk + "|g:" + Math.round(sp.lat * 20000) + "," + Math.round(sp.lon * 20000);
+    };
+    for (let i = 0; i < decodedDir.length; i++) {
+      const sp = decodedDir[i];
+      const vk = t2VertKindOf(sp);
+      if (!vk) continue;
+      const rawItem = spots.find(function (x) { return x && (x.code === sp.code || (sp.origCode && x.code === sp.origCode) || (x.origCode && x.origCode === sp.code)); }) || sp;
+      const sk = t2ShaftKeyOf(sp, vk);
+      if (!t2ShaftFloorsByKey[sk]) t2ShaftFloorsByKey[sk] = Object.create(null);
+      if (sp.floor) t2ShaftFloorsByKey[sk][String(sp.floor).toUpperCase()] = true;
+      const explicitFls = Array.isArray(rawItem.servedFloors) ? rawItem.servedFloors : (Array.isArray(rawItem.floors) ? rawItem.floors : null);
+      if (explicitFls && explicitFls.length) {
+        t2ShaftExplicitByKey[sk] = true;
+        for (let fi = 0; fi < explicitFls.length; fi++) {
+          const fk = String(explicitFls[fi] || "").trim().toUpperCase();
+          if (fk) t2ShaftFloorsByKey[sk][fk] = true;
+        }
+      }
+    }
+    const NON_ENTRANCE_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, restroom: 1, toilet: 1, accessible_toilet: 1, parking: 1, car_park: 1, office: 1, cinema: 1, bank: 1, pharmacy: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1, room: 1, aed: 1, hotel: 1, bar: 1, bakery: 1, lecture: 1 };
     const candidates = [];
     for (let i = 0; !skipTier2DueToBlock && i < decodedDir.length; i++) {
       const sp = decodedDir[i];
       if (sp.code === fromObj.code || sp.code === targetObj.code) continue;
-      if (isItemInAvoidSet(sp) || isEmergencyExitItem(sp)) continue;
+      if (isItemInAvoidSet(sp) || isT2ShaftBlocked(sp) || isEmergencyExitItem(sp)) continue;
       if (!sp.isOfficial && !includeUnreviewed) continue;
       const rawDirItem = spots.find(function (x) { return x && (x.code === sp.code || (sp.origCode && x.code === sp.origCode) || (x.origCode && x.origCode === sp.code)); }) || sp;
       if (isEmergencyExitItem(rawDirItem)) continue;
       const rawTier = String(rawDirItem.accessTier || sp.accessTier || "public").toLowerCase();
       if (RESTRICTED_TIER_RE.test(rawTier) && !(Array.isArray(opts.allowedTiers) && opts.allowedTiers.indexOf(rawTier) >= 0)) continue;
       if (rawDirItem.blocked === true || rawDirItem.publicAccess === false || /^(?:out_of_service|closed|restricted|unavailable|broken)$/i.test(String(rawDirItem.status || "")) || (rawDirItem.accessibility && (rawDirItem.accessibility.publicAccess === false || /^(?:out_of_service|closed|restricted|unavailable|broken)$/i.test(String(rawDirItem.accessibility.status || ""))))) continue;
-      const acc = classifyAccessibility(rawDirItem, { isOfficial: sp.isOfficial });
+      const effOfficial = sp.isOfficial && !packHasUnofficialGraph;
+      const acc = classifyAccessibility(rawDirItem, { isOfficial: effOfficial });
       const lblLow = (sp.label + " " + sp.spot).toLowerCase();
       const isRamp = sp.category === "ramp" || acc.kind === "ramp";
       const isEscExplicit = sp.category === "escalator" || acc.kind === "escalator" || acc.reason === "escalator";
@@ -25709,10 +26047,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const isLift = !skipLifts && isLiftCandidate;
       const isEscalator = !isLift && !isRamp && (isEscExplicit || /\bescalators?\b/.test(lblLow));
       const isStairs = !isLift && !isRamp && !isEscalator && (isStairExplicit || /\b(stairs?|stairwell|stairway|staircase)\b/.test(lblLow));
-      const isEntrance = emergencyMode !== "lockdown" && !isLift && !isLiftCandidate && !isRamp && !isEscalator && !isStairs && (sp.category === "entrance" || (/\b(entrance|gate|door|lobby|reception)\b/.test(lblLow) && !ACC_HARD_RESTRICT_RE.test(sp.label + " " + sp.spot) && !EMERGENCY_EXIT_RE.test(sp.label + " " + sp.spot)));
+      const canMatchEntLabel = !NON_ENTRANCE_CATS[sp.category];
+      const isEntrance = emergencyMode !== "lockdown" && !isLift && !isLiftCandidate && !isRamp && !isEscalator && !isStairs && (sp.category === "entrance" || (canMatchEntLabel && /\b(entrance|gate|door|lobby|reception)\b/.test(lblLow) && !ACC_HARD_RESTRICT_RE.test(sp.label + " " + sp.spot) && !ACC_CONNECTOR_RESTRICT_RE.test(sp.label + " " + sp.spot) && !EMERGENCY_EXIT_RE.test(sp.label + " " + sp.spot)));
       if (!isLift && !isRamp && !isEscalator && !isStairs && !isEntrance) continue;
+      const vkC = t2VertKindOf(sp);
+      const skC = vkC ? t2ShaftKeyOf(sp, vkC) : "";
       candidates.push(Object.assign({}, sp, {
         acc: acc,
+        servedFloors: skC ? t2ShaftFloorsByKey[skC] : null,
+        hasExplicitFloors: Boolean(skC && t2ShaftExplicitByKey[skC]),
         isLift: isLift, isRamp: isRamp, isEscalator: isEscalator, isStairs: isStairs, isEntrance: isEntrance,
         sameTargetBldg: Boolean(targetBldg && sp.bldgNorm === targetBldg),
         sameFromBldg: Boolean(fromBldg && sp.bldgNorm === fromBldg)
@@ -25801,9 +26144,19 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const pool = bldgVerts.length ? bldgVerts : allVerts.filter(function (c) {
         return haversineMeters(c.lat, c.lon, targetObj.lat, targetObj.lon) <= Math.max(150, directNav.horizontalMeters * 1.5);
       });
+      const fFlReq = String(fromObj.floor || "U0").toUpperCase();
+      const tFlReq = String(targetObj.floor || "U0").toUpperCase();
       const allowedVerts = pool.filter(function (c) {
-        if (stepFree) return (c.isLift || c.isRamp) && !c.isEscalator && !c.isStairs && c.acc.state !== "blocked";
-        return c.isLift || c.isRamp || c.isEscalator || c.isStairs;
+        if (stepFree && !((c.isLift || c.isRamp) && !c.isEscalator && !c.isStairs && c.acc.state !== "blocked")) return false;
+        if (!stepFree && !(c.isLift || c.isRamp || c.isEscalator || c.isStairs)) return false;
+        // If this lift/shaft has explicit servedFloors or >= 2 floor listings in the directory, only use it if it actually serves BOTH floors!
+        if (c.servedFloors) {
+          const flKeys = Object.keys(c.servedFloors);
+          if ((c.hasExplicitFloors || flKeys.length >= 2) && (!c.servedFloors[fFlReq] || !c.servedFloors[tFlReq])) {
+            return false;
+          }
+        }
+        return true;
       });
       let bestV = null, bestVScore = Infinity;
       const maxDetourM = Math.max(160, directNav.horizontalMeters * 2.6 + 80);
@@ -25872,12 +26225,27 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         chain.slice(1, -1).forEach(function (s) {
           if (s.label && viaLblParts[viaLblParts.length - 1] !== s.label) viaLblParts.push(s.label);
         });
+        // Tier-2 spot-list fallback has NO connected indoor corridor graph: check endpoint accessibility and NEVER award "verified_step_free"!
+        const fromDirSp = spots.find(function (x) { return x && (x.code === fromObj.code || x.origCode === fromObj.code); });
+        const targetDirSp = spots.find(function (x) { return x && (x.code === targetObj.code || x.origCode === targetObj.code); });
+        let t2EndpointWarn = "";
+        if (stepFree) {
+          if (fromDirSp && classifyAccessibility(fromDirSp, { isOfficial: !packHasUnofficialGraph }).state === "blocked") {
+            unconf.push(fromObj.label);
+            t2EndpointWarn = mergeWarnings(t2EndpointWarn, "⚠ Starting point (" + fromObj.label + ") is marked not step-free.");
+          }
+          if (targetDirSp && classifyAccessibility(targetDirSp, { isOfficial: !packHasUnofficialGraph }).state === "blocked") {
+            unconf.push(targetObj.label);
+            t2EndpointWarn = mergeWarnings(t2EndpointWarn, "⚠ Destination (" + targetObj.label + ") is marked not step-free.");
+          }
+          if (!unconf.length) unconf.push(bestV.label || "Unmapped indoor corridor");
+        }
         const viaLbl = viaLblParts.join(" → ");
-        const accStatus = !stepFree ? "standard" : (unconf.length ? "partial_unconfirmed" : "verified_step_free");
-        const accBadge = !stepFree ? "" : (unconf.length ? ("⚠ Step-Free Unconfirmed at " + unconf[0] + " — verify on arrival") : "✓ Verified Step-Free");
+        const accStatus = !stepFree ? "standard" : "partial_unconfirmed";
+        const accBadge = !stepFree ? "" : ("⚠ Step-Free Unconfirmed (no mapped indoor corridor path) — verify at " + (unconf[0] || bestV.label));
         const outdoorM = pickedEnt ? Math.round(haversineMeters(fromObj.lat, fromObj.lon, pickedEnt.lat, pickedEnt.lon)) : 0;
         const primaryT2 = finalizeRoute(2, "smart-connector", "Smart Area Route · via " + viaLbl, chain, buildConnectorSteps(chain), {
-          warning: stepFreeWarning,
+          warning: mergeWarnings(stepFreeWarning, t2EndpointWarn),
           originClosed: originClosed,
           targetClosed: targetClosed,
           accessibilityStatus: accStatus,
@@ -25943,14 +26311,25 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             { code: bestE.code, label: bestE.label, floor: bestE.floor, lat: bestE.lat, lon: bestE.lon, category: "entrance", role: "entrance", accState: bestE.acc.state },
             { code: targetObj.code, label: targetObj.label, floor: targetObj.floor, lat: targetObj.lat, lon: targetObj.lon, category: targetObj.category, role: "target" }
           ];
-          const unconf = (stepFree && bestE.acc.state !== "verified_step_free") ? [bestE.label] : [];
+          const unconf = stepFree ? [bestE.label || "Unmapped indoor corridor"] : [];
+          let t2SameWarn = "";
+          if (stepFree) {
+            const fromDirSp2 = spots.find(function (x) { return x && (x.code === fromObj.code || x.origCode === fromObj.code); });
+            const targetDirSp2 = spots.find(function (x) { return x && (x.code === targetObj.code || x.origCode === targetObj.code); });
+            if (fromDirSp2 && classifyAccessibility(fromDirSp2, { isOfficial: !packHasUnofficialGraph }).state === "blocked") {
+              t2SameWarn = mergeWarnings(t2SameWarn, "⚠ Starting point (" + fromObj.label + ") is marked not step-free.");
+            }
+            if (targetDirSp2 && classifyAccessibility(targetDirSp2, { isOfficial: !packHasUnofficialGraph }).state === "blocked") {
+              t2SameWarn = mergeWarnings(t2SameWarn, "⚠ Destination (" + targetObj.label + ") is marked not step-free.");
+            }
+          }
           const outM = Math.round(haversineMeters(fromObj.lat, fromObj.lon, bestE.lat, bestE.lon));
           return finalizeRoute(2, "smart-connector", "Smart Area Route · via " + bestE.label, chain, buildConnectorSteps(chain), {
-            warning: stepFreeWarning,
+            warning: mergeWarnings(stepFreeWarning, t2SameWarn),
             originClosed: originClosed,
             targetClosed: targetClosed,
-            accessibilityStatus: !stepFree ? "standard" : (unconf.length ? "partial_unconfirmed" : "verified_step_free"),
-            accessibilityBadge: !stepFree ? "" : (unconf.length ? ("⚠ Step-Free Unconfirmed at " + bestE.label + " — verify on arrival") : "✓ Verified Step-Free"),
+            accessibilityStatus: !stepFree ? "standard" : "partial_unconfirmed",
+            accessibilityBadge: !stepFree ? "" : ("⚠ Step-Free Unconfirmed (no mapped indoor corridor path) — verify at " + bestE.label),
             unconfirmedStops: unconf,
             usedLiftIds: [], usedLiftLabels: [], usedEscalatorIds: [], usedEscalatorLabels: [], usesRamp: false,
             twoPhase: outM > 220, outdoorMeters: outM, indoorEntryIdx: 1, alternatives: []
@@ -30348,7 +30727,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   const MAX_PACK_SPOTS = 10000;
   const MAX_PACK_GRAPHS = 20;
   const MAX_STORED_PACKS = 24;
-  const GRAPH_HEAL_REV = 33;
+  const GRAPH_HEAL_REV = 35;
   const PBKDF2_ITERATIONS = 120000;
   const VALID_TIERS = new Set(["public", "courier", "staff"]);
   const VALID_CATS = new Set([
@@ -31352,6 +31731,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
       const gEdges = [];
       const edgeKeySet = new Set();
+      const savedHealRev = Number(rawObj.graphHealRev || 0);
+      const builtByAi = Boolean(rawObj.aiGenerated || rawObj.aiProvenance);
+      const mayHoldInventedLinks = savedHealRev < 35 && (savedHealRev > 0 || builtByAi);
       const pushCleanEdge = (e) => {
         const aId = String(e.from), bId = String(e.to);
         const et = String(e.type || (e.kind === "passenger_lift" ? "lift" : e.kind) || "corridor").toLowerCase();
@@ -31367,7 +31749,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       };
       for (const e of g.edges) {
         if (!e || !gNodeIds.has(String(e.from)) || !gNodeIds.has(String(e.to))) continue;
-        pushCleanEdge(e);
+        const mA = nodeMetaMap.get(String(e.from)), mB = nodeMetaMap.get(String(e.to));
+        pushCleanEdge(mayHoldInventedLinks && mA && mB
+          ? markInventedLink(e, mA, mB, CP.haversineMeters(mA.lat, mA.lon, mB.lat, mB.lon), builtByAi)
+          : e);
       }
       // Pre-healed fast-path: server-published packs already healed at GRAPH_HEAL_REV across all floors
       // skip the 2,188-line geometric Pass A–H healer (cutting 200-660 ms Mac / 1-3 s mobile down to ~5-15 ms!).
@@ -31378,10 +31763,18 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       );
       // Heal legacy synthesized lifts that were attached ONLY to an escalator landing or split across floors via escalator hops!
       if (gNodes.length >= 2 && gEdges.length >= 1 && !skipAlreadyPreHealed && typeof healVenueGraphGeometry === "function") {
+        const savedPairs = new Set(gEdges.filter(e => !e.unverifiedBridge && !e.inferredShaft).map(e => e.from + "|" + e.to));
         healVenueGraphGeometry({
           CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
-          pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+          pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel, normLiftShaftName
         });
+        // Long links that the repair has just added, or added again, are guesses as well
+        for (let ei = 0; ei < gEdges.length; ei++) {
+          const e = gEdges[ei];
+          if (savedPairs.has(e.from + "|" + e.to) || savedPairs.has(e.to + "|" + e.from)) continue;
+          const mA = nodeMetaMap.get(String(e.from)), mB = nodeMetaMap.get(String(e.to));
+          if (mA && mB) gEdges[ei] = markInventedLink(e, mA, mB, CP.haversineMeters(mA.lat, mA.lon, mB.lat, mB.lon), false);
+        }
       }
       if (gNodes.length >= 2 && gEdges.length >= 1) {
         const gStatusSan = g.status
@@ -32343,13 +32736,48 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     return { packs, spots, venueGraphs: graphs, indoorFloors };
   }
 
+  const normLiftShaftName = (raw) => {
+    const s = String(raw || "")
+      .replace(/\s*\([^)]*\)\s*/g, " ")
+      .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+      .replace(/\b(?:ground|basement|mezzanine|upper|lower)\b/gi, " ")
+      .replace(/\b(?:u\d+(?:\.\d+)?|d\d+(?:\.\d+)?|b\d+|l\d+)\b/gi, " ")
+      .replace(/[^a-z0-9]+/gi, " ")
+      .trim()
+      .toLowerCase();
+    if (!s || /^(?:passenger\s+)?(?:lifts?|elevators?|vertical\s+lift)$/.test(s)) return "";
+    return s;
+  };
+
+  // Links that the graph repair or the map builder invented before GRAPH_HEAL_REV 35 were saved as step-free, although nobody
+  // checked them. Returns a copy marked as unverified, or the same edge when it does not look invented.
+  // Repairs up to 38 m only close gaps inside a mapped corridor, so they keep their status.
+  function markInventedLink(e, a, b, distM, builtByAi) {
+    if (e.stepFreeConfirmed === true || e.unverifiedBridge || e.inferredShaft || e.unverifiedConnector || e.stepFree === false) return e;
+    const type = String(e.type || e.kind || "corridor").toLowerCase();
+    const unverified = { stepFree: undefined, accessibility: Object.assign({}, e.accessibility, { stepFree: "unknown" }) };
+    if (type === "corridor") {
+      const label = String(e.label || "");
+      const invented = label === "Outdoor Walkway" ||
+        ((label === "Walkway" || label === "Lift Lobby" || label === "Car Park Walkway") && distM > 38) ||
+        (builtByAi && / Walkway$/.test(label) && label !== "Interior Walkway" && distM > 38) ||
+        (builtByAi && (label === "Pedestrian Link" || label === "Car Park Pedestrian Exit"));
+      return invented ? Object.assign({}, e, unverified, { unverifiedBridge: true }) : e;
+    }
+    if ((type === "lift" || type === "passenger_lift") && a.kind === "lift" && b.kind === "lift" && a.floor !== b.floor) {
+      const nameA = normLiftShaftName(a.node.label), nameB = normLiftShaftName(b.node.label);
+      if (nameA !== nameB && (nameA && nameB || distM > 4.5)) return Object.assign({}, e, unverified, { inferredShaft: true });
+    }
+    return e;
+  }
+
   // === INDOORSTEP_HEALER_SPLIT_START ===
   // Geometric wall-aware graph healer (Pass A-H, ~139 KB raw). Code-split into bundles/pack-healer.<hash>.min.js
   // on production /app so server-published pre-healed packs never download or parse it on mobile!
   function healVenueGraphGeometry(ctx) {
     const {
       CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
-      pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+      pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel, normLiftShaftName
     } = ctx;
         const sameFlAdj = new Map();
         for (const nid of nodeMetaMap.keys()) sameFlAdj.set(nid, []);
@@ -32423,7 +32851,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             }
           }
         }
-        // Connect co-located lift landings across consecutive floors directly (prevents exiting lift on mid-floors to cross escalators!)
+        // Connect co-located lift landings across consecutive floors directly (prevents exiting lift on mid-floors to cross escalators!),
+        // ONLY when lifts share the same explicit name (<= 15 m) OR at least one is generic/unnamed and directly stacked (<= 4.5 m),
+        // and always mark inferred shafts unverified so they are never falsely stamped "Verified Step-Free".
         for (let i = 0; i < liftMetas.length; i++) {
           for (let j = i + 1; j < liftMetas.length; j++) {
             const a = liftMetas[i], b = liftMetas[j];
@@ -32433,8 +32863,22 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             const bTier = normalizeAccessTier(b.node && b.node.accessTier);
             if (aTier !== bTier) continue;
             const dM = CP.haversineMeters ? CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) : 999;
-            if (dM <= 15) {
-              pushCleanEdge({ from: a.order < b.order ? a.id : b.id, to: a.order < b.order ? b.id : a.id, type: "lift", label: a.node.label.replace(/\s*\([^)]*\)\s*$/, "") || "Passenger Lift", stepFree: true, kind: "passenger_lift", accessTier: aTier });
+            const nameA = normLiftShaftName(a.node && a.node.label);
+            const nameB = normLiftShaftName(b.node && b.node.label);
+            const bothNamed = Boolean(nameA && nameB);
+            if (bothNamed && nameA !== nameB) continue;
+            const maxShaftM = (bothNamed && nameA === nameB) ? 15 : 4.5;
+            if (dM <= maxShaftM) {
+              pushCleanEdge({
+                from: a.order < b.order ? a.id : b.id,
+                to: a.order < b.order ? b.id : a.id,
+                type: "lift",
+                label: (a.node.label || "").replace(/\s*\([^)]*\)\s*$/, "") || "Passenger Lift",
+                kind: "passenger_lift",
+                inferredShaft: true,
+                accessibility: { stepFree: "unknown", kind: "passenger_lift" },
+                accessTier: aTier
+              });
             }
           }
         }
@@ -33243,7 +33687,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                         ((u.shellIdx === 0 && (v.kind === "parking" || /\b(?:car\s*park|parking|garage|deck)\b/i.test(String((v.node && v.node.label) || "")))) ||
                          (v.shellIdx === 0 && (u.kind === "parking" || /\b(?:car\s*park|parking|garage|deck)\b/i.test(String((u.node && u.node.label) || "")))))
                       );
-                      const maxBridgeM = sameShell ? 240 : (isDeckAttach ? 140 : 45);
+                      const maxBridgeM = sameShell ? 120 : (isDeckAttach ? 65 : 35);
                       if (d > maxBridgeM) continue;
                       let pen = 0;
                       if (sameShell && flShells[u.shellIdx]) {
@@ -33272,7 +33716,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 }
               }
               if (!bestPair) break;
-              const bEdgeObj = { from: bestPair.u.id, to: bestPair.v.id, type: "corridor", label: "Walkway", stepFree: true, kind: "corridor", accessTier: bestPair.u.node.accessTier || "public" };
+              const bEdgeObj = { from: bestPair.u.id, to: bestPair.v.id, type: "corridor", label: "Walkway", kind: "corridor", unverifiedBridge: true, accessibility: { stepFree: "unknown", kind: "corridor" }, accessTier: bestPair.u.node.accessTier || "public" };
               if (bestPair.hitWall) bEdgeObj.piercesWall = true;
               pushCleanEdge(bEdgeObj);
               sameFlAdj.get(bestPair.u.id).push(bestPair.v.id);
@@ -34323,7 +34767,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                   if (u.shellIdx >= 0 && v.shellIdx >= 0 && u.shellIdx !== v.shellIdx) continue;
                 }
                 const d = distNodesM(u, v);
-                const maxD = u.floor === "U0" ? 450 : ((u.shellIdx >= 0 && u.shellIdx === v.shellIdx) ? 240 : 35);
+                const maxD = u.floor === "U0" ? 180 : ((u.shellIdx >= 0 && u.shellIdx === v.shellIdx) ? 120 : 30);
                 if (d > maxD) continue;
                 const hitWallD = flWallsD.length > 0 && segCrossesWallPolys(u, v, flWallsD, u.kind === "corridor" ? null : u.roomPoly, v.kind === "corridor" ? null : v.roomPoly);
                 const kindPenD = (u.kind === "corridor" || u.kind === "entrance" ? 0 : (isNonSfVertKind(u.kind) ? 60 : 50)) +
@@ -34335,7 +34779,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (bestSame) {
               const crossShellU0 = bestSame.u.floor === "U0" && (bestSame.u.shellIdx !== bestSame.v.shellIdx || bestSame.u.shellIdx < 0 || bestSame.v.shellIdx < 0);
               const lbl = crossShellU0 ? "Outdoor Walkway" : (bestSame.u.floor === "U0" ? "Walkway" : "Lift Lobby");
-              const dEdge = { from: bestSame.u.id, to: bestSame.v.id, type: "corridor", label: lbl, stepFree: true, kind: "corridor", accessTier: bestSame.u.node.accessTier || "public" };
+              const dEdge = { from: bestSame.u.id, to: bestSame.v.id, type: "corridor", label: lbl, kind: "corridor", unverifiedBridge: true, accessibility: { stepFree: "unknown", kind: "corridor" }, accessTier: bestSame.u.node.accessTier || "public" };
               if (crossShellU0 && bestSame.d > 25) dEdge.outdoor = true;
               if (bestSame.hitWall) dEdge.piercesWall = true;
               pushCleanEdge(dEdge);
@@ -45019,20 +45463,32 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         } else {
           newMap[firstP._origIdx] = optPts.length - 1;
         }
-        for (let k = 1; k < smoothDetailed.length - 1; k++){
+        // Place each original stop where the smoothed path passes closest to it, so a step starts and ends at the right point
+        const placed = placeStopsOnPath(sub.slice(1, -1), smoothDetailed.map(it => it.coord));
+        let nextStop = 0;
+        for (let k = 0; k < smoothDetailed.length - 1; k++){
           const item = smoothDetailed[k];
-          optPts.push({
-            code: firstP.code + "_c" + k, lat: item.coord[1], lon: item.coord[0],
-            floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
-          });
+          if (k > 0){
+            optPts.push({
+              code: firstP.code + "_c" + k, lat: item.coord[1], lon: item.coord[0],
+              floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
+            });
+          }
+          for (; nextStop < placed.length && placed[nextStop].seg === k; nextStop++){
+            const at = placed[nextStop];
+            const near = optPts[optPts.length - 1];
+            if (CP.haversineMeters(near.lat, near.lon, at.lat, at.lon) > 2){
+              optPts.push({
+                code: firstP.code + "_s" + nextStop, lat: at.lat, lon: at.lon,
+                floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
+              });
+            }
+            newMap[sub[nextStop + 1]._origIdx] = optPts.length - 1;
+          }
         }
         optPts.push(lastP);
         const endOptIdx = optPts.length - 1;
         newMap[lastP._origIdx] = endOptIdx;
-        for (let k = 1; k < sub.length - 1; k++){
-          const frac = k / Math.max(1, sub.length - 1);
-          newMap[sub[k]._origIdx] = Math.round(newMap[firstP._origIdx] + frac * (endOptIdx - newMap[firstP._origIdx]));
-        }
       };
       for (let i = 1; i < rawPts.length; i++){
         const prev = rawPts[i - 1], cur = rawPts[i];
@@ -47443,6 +47899,30 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
   }
 
+  // For each stop, the closest point on the path [lon, lat] that is not before the previous stop: { seg, lat, lon }
+  function placeStopsOnPath(stops, path){
+    if (!Array.isArray(stops) || !stops.length || !Array.isArray(path) || path.length < 2) return [];
+    const mLon = Math.cos(path[0][1] * Math.PI / 180);
+    let fromSeg = 0, fromT = 0;
+    return stops.map(st => {
+      let best = null;
+      for (let k = fromSeg; k < path.length - 1; k++){
+        const ax = path[k][0], ay = path[k][1];
+        const dx = path[k + 1][0] - ax, dy = path[k + 1][1] - ay;
+        const len2 = dx * dx * mLon * mLon + dy * dy;
+        let t = len2 ? ((st.lon - ax) * dx * mLon * mLon + (st.lat - ay) * dy) / len2 : 0;
+        t = Math.max(k === fromSeg ? fromT : 0, Math.min(1, t));
+        const lat = ay + dy * t, lon = ax + dx * t;
+        const d = CP.haversineMeters(st.lat, st.lon, lat, lon);
+        if (!best || d < best.d - 0.01) best = { seg: k, t, lat, lon, d };
+      }
+      if (!best) best = { seg: fromSeg, t: fromT, lat: path[fromSeg][1], lon: path[fromSeg][0], d: 0 };
+      fromSeg = best.seg;
+      fromT = best.t;
+      return best;
+    });
+  }
+
   function getWf2dStepBearing(step, stops){
     const calcBrg = (a, b) => {
       if (!a || !b || !isFinite(a.lat) || !isFinite(a.lon) || !isFinite(b.lat) || !isFinite(b.lon)) return null;
@@ -47460,9 +47940,14 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const s1 = Math.max(s0, Math.min(stops.length - 1, isFinite(st.endStopIdx) ? st.endStopIdx : s0));
       const p0 = stops[s0], pEnd = stops[s1];
       // Prefer the dominant step vector (start -> end of step) so 2D Heading-Up puts A at bottom and step target straight UP!
+      // unless the walk sets off in a clearly different direction: then the first direction counts.
       if (p0 && pEnd && CP.haversineMeters(p0.lat, p0.lon, pEnd.lat, pEnd.lon) >= 8){
         const bDom = calcBrg(p0, pEnd);
-        if (bDom !== null) return bDom;
+        let bFirst = null;
+        for (let k = s0 + 1; k < s1 && bFirst === null; k++){
+          if (CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon) >= 12) bFirst = calcBrg(p0, stops[k]);
+        }
+        if (bDom !== null) return (bFirst !== null && Math.abs(((bFirst - bDom + 540) % 360) - 180) > 60) ? bFirst : bDom;
       }
       for (let k = s0 + 1; k <= s1; k++){
         const d = CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon);
@@ -50871,7 +51356,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       packHasInstalledPlaques, parseFloorNumeric, parseScopedRouteCombinations,
       persistLastScan, persistTarget, prettyFloorName, refreshIndoorThemePaint,
       renderEmergencyFastPathBannerHtml, renderOpenBadgeHtml, renderRouteComboRowsHtml,
-      renderTargetBar, renderVenuesPanel, resolveEffectiveWingForPoint, resolveHealedPackSpot,
+      renderTargetBar, renderVenuesPanel, resolveContainingPackForSegment, resolveEffectiveWingForPoint, resolveHealedPackSpot,
       resolveRoomIndoorStep, resolveStopDisplayNote, scheduleNavHistorySync, scoreSearchMatch,
       selectDirectionRouteOption, sendVenueTelemetry, setDestinationFromItem, setIndoorFloor, shortFloorPill, shortFloorTag,
       shortVenueLabel, stitchOutdoorFootRoutesForChain, stripLegacyStepPrefix,
@@ -51198,10 +51683,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     let toObj = makeStandardPoint(toRaw);
     if (!fromObj || !toObj) return false;
     syncAutoUnitsForLocation(fromObj.lat, fromObj.lon, { rerender: false });
-    const pack = getActiveIndoorPack();
+    const currentPack = () => getActiveIndoorPack() || resolveContainingPackForSegment(fromObj, toObj);
+    const pack = currentPack();
     if (pack && pack.lazyGraph && (!Array.isArray(pack.venueGraphs) || !pack.venueGraphs.length) && typeof ensurePackGraphLoaded === "function" && !o._afterGraphHydrate){
       ensurePackGraphLoaded(pack).then(loaded => {
-        if (loaded && getActiveIndoorPack() === pack){
+        if (loaded && currentPack() === pack){
           computeDirectionsBetween(fromRaw, toRaw, Object.assign({}, o, { _afterGraphHydrate: true }));
         }
       });
@@ -52085,7 +52571,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
         pushWalkLeg(segM, segSec, true, "U0", b.lat, b.lon, (foot && foot.ok) ? "Via OpenStreetMap footpaths" : "Outdoor walk", Boolean(foot && foot.ok));
         if (foot && foot.ok && Array.isArray(foot.steps) && foot.steps.length){
-          foot.steps.slice(0, 8).forEach(st => {
+          foot.steps.forEach(st => {
             const stTxt = st && (st.instruction || st.text);
             if (stTxt) details.push({ text: localizeDistText(stTxt), floor: "U0", lat: st.lat || b.lat, lon: st.lon || b.lon });
           });
@@ -52935,7 +53421,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         }
         if (chips.length) extraHtml += '<div class="dt-extra">' + chips.join("") + '</div>';
         if (st.osmSnapped && Array.isArray(st.osmSteps) && st.osmSteps.length){
-          const maxOsm = (isSel || state.dirShowDetails) ? 12 : 4;
+          const maxOsm = (isSel || state.dirShowDetails) ? st.osmSteps.length : 4;
           const visOsm = st.osmSteps.slice(0, maxOsm);
           const moreCnt = Math.max(0, st.osmSteps.length - visOsm.length);
           extraHtml += '<div class="dt-osm-list">' +
@@ -57760,6 +58246,7 @@ return maplibregl$1;
       ...(st.edgeType ? { edgeType: st.edgeType } : {}),
       ...(st.edgeKind ? { edgeKind: st.edgeKind } : {}),
       ...(st.edgeEnv ? { edgeEnv: st.edgeEnv } : {}),
+      ...(st.accState ? { accState: st.accState } : {}),
       ...(st.unverifiedConnector ? { unverifiedConnector: true } : {})
     });
     rawList.forEach(st => {
@@ -57805,12 +58292,38 @@ return maplibregl$1;
     renderHistoryDrawer();
     renderScanStackBar();
   }
+  // Each stop describes the link that leaves it. When the next stop changes, that description no longer applies.
+  function resetRouteLink(stops, idx){
+    const st = stops[idx], next = stops[idx + 1];
+    if (!st) return;
+    const copy = Object.assign({}, st);
+    delete copy.edgeType;
+    delete copy.edgeKind;
+    delete copy.edgeEnv;
+    delete copy.unverifiedConnector;
+    if (next && String(st.floor || "U0").toUpperCase() !== String(next.floor || "U0").toUpperCase()){
+      // The way between the two floors is not known any more: never name a lift or stairs here
+      copy.edgeKind = "unverified_connector";
+      copy.unverifiedConnector = true;
+    }
+    stops[idx] = copy;
+  }
+  function takeOutRouteStop(stops, idx){
+    stops.splice(idx, 1);
+    resetRouteLink(stops, idx - 1);
+  }
+  // Stops that the visitor chose between the start and the destination, without the points that the route calculation added
+  function getVisitorAddedStops(stops){
+    const chosen = new Set((state.dirViaStops || []).map(v => v && v.code).filter(Boolean));
+    if (state.savedTarget && state.savedTarget.smartRoute) return state.dirViaStops ? state.dirViaStops.filter(v => v && v.code) : [];
+    return stops.slice(1, -1).filter(st => st && (chosen.has(st.code) || !/^(?:waypoint|connector|entrance)$/.test(st.role || "")));
+  }
   function toggleStopInRoute(item){
     if (!item) return;
     const stops = getEditableRouteStops();
     const existIdx = stops.findIndex(s => s.code === item.code);
     if (existIdx >= 0){
-      stops.splice(existIdx, 1);
+      takeOutRouteStop(stops, existIdx);
       commitRouteStops(stops);
       toast("Removed from route: " + (item.note || item.spot || item.code));
     } else {
@@ -57824,18 +58337,55 @@ return maplibregl$1;
     const to = idx + delta;
     if (idx < 0 || to < 0 || idx >= stops.length || to >= stops.length) return;
     const tmp = stops[idx]; stops[idx] = stops[to]; stops[to] = tmp;
+    for (let k = Math.max(0, Math.min(idx, to) - 1); k <= Math.max(idx, to); k++) resetRouteLink(stops, k);
     commitRouteStops(stops);
   }
   function removeRouteStopAt(idx){
     const stops = getEditableRouteStops();
     if (idx < 0 || idx >= stops.length) return;
-    stops.splice(idx, 1);
+    takeOutRouteStop(stops, idx);
     commitRouteStops(stops);
   }
   function reverseActiveRoute(){
     const stops = getEditableRouteStops();
     if (stops.length < 2) return;
-    const rev = stops.slice().reverse();
+    const oldStart = stops[0];
+    const oldEnd = stops[stops.length - 1];
+    // Re-route cleanly when inside an area/venue pack so one-way escalators, one-way doors, and outdoor edge tags are recalculated accurately
+    const hadSmart = Boolean(state.savedTarget && state.savedTarget.smartRoute);
+    const hasActiveVenue = Boolean(getActiveIndoorPack() || (typeof getAllActiveAreaGraphs === "function" && getAllActiveAreaGraphs().length));
+    if ((hadSmart || hasActiveVenue) && oldStart && oldEnd && typeof applyOptimalAreaRoute === "function"){
+      const cleanEp = (ep) => Object.assign({}, ep, { edgeType: "", edgeKind: "", edgeEnv: "", unverifiedConnector: false, role: "" });
+      const newFrom = cleanEp(oldEnd);
+      const newTo = cleanEp(oldStart);
+      const added = getVisitorAddedStops(stops).filter(v => v.code !== newFrom.code && v.code !== newTo.code);
+      if (added.length && added.length <= 5 && typeof computeDirectionsBetween === "function"){
+        state.dirViaStops = added.map(cleanEp).reverse();
+        computeDirectionsBetween(newFrom, newTo, { openPanel: false, preserveAvoid: true });
+        toast("⇄ Recalculated reversed route!");
+        return;
+      }
+      if (!added.length && applyOptimalAreaRoute(newFrom, newTo, false, true)){
+        if (state.dirFrom && state.dirTo){
+          const tmpDir = state.dirFrom;
+          state.dirFrom = state.dirTo;
+          state.dirTo = tmpDir;
+          if (typeof renderDirectionsPanel === "function") renderDirectionsPanel();
+        }
+        toast("⇄ Recalculated reversed route!");
+        return;
+      }
+    }
+    // Manual multi-stop chain fallback: reverse order and strip stale arriving-edge directional metadata (e.g. edgeEnv:"outdoor")
+    // so outdoor/indoor leg classification recomputes freshly from actual reversed segment geometry.
+    const rev = stops.slice().reverse().map((st) => {
+      const copy = Object.assign({}, st);
+      delete copy.edgeType;
+      delete copy.edgeKind;
+      delete copy.edgeEnv;
+      delete copy.unverifiedConnector;
+      return copy;
+    });
     commitRouteStops(rev, { originMode: state.savedTarget && state.savedTarget.originMode === "step1" ? "step1" : "gps" });
     toast("⇄ Reversed route order!");
   }
@@ -59217,6 +59767,7 @@ return maplibregl$1;
           ...(isLast && isCarTargetItem ? { _isSavedCarDest: true } : {}),
           role: st.role || "",
           category: st.category || "",
+          accState: st.accState || "",
           edgeType: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeType) || "",
           edgeKind: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeKind) || "",
           edgeEnv: (Array.isArray(rawSteps) && rawSteps[idx] && rawSteps[idx].edgeEnv) || "",
@@ -59690,9 +60241,10 @@ return maplibregl$1;
           const vIc = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "→"));
           deltaTxt = vIc + " " + n.verticalHeadline + " · " + n.horizontalHeadline;
           if (CP.computeOptimalAreaRoute){
-            const safetyPreview = getEffectiveRoutingSafetyOpts();
+            const previewPack = getActiveIndoorPack() || resolveContainingPackForSegment(orientPt, e);
+            const safetyPreview = getEffectiveRoutingSafetyOpts(previewPack);
             const opt = CP.computeOptimalAreaRoute(orientPt, e, allSpotsForPreview, Object.assign({
-              venueGraphs: allGraphsForPreview, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
+              venueGraphs: allGraphsForPreview, indoorFloors: previewPack && previewPack.indoorFloors, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
               skipAlternatives: true
             }, safetyPreview));
             if (opt && opt.ok && opt.tier <= 2 && opt.viaConnectors && opt.viaConnectors.length){
@@ -62458,9 +63010,8 @@ return maplibregl$1;
 
   function resolveContainingPackForSegment(a, b){
     if (!a || !b || !isFinite(a.lat) || !isFinite(a.lon) || !isFinite(b.lat) || !isFinite(b.lon)) return null;
-    if (!PACKS || typeof PACKS.getStoredPacks !== "function") return null;
-    const list = PACKS.getStoredPacks();
-    if (!Array.isArray(list) || !list.length) return null;
+    // The open venue comes first: it also counts when the visitor plans a route from far away
+    const list = (state.indoorPack ? [state.indoorPack] : []).concat(PACKS && PACKS.loadStoredPacks ? PACKS.loadStoredPacks() : []);
     let best = null, bestSpan = Infinity;
     for (const p of list){
       if (!p || !p.bounds || p.sector === "personal_arrival") continue;
@@ -70460,7 +71011,7 @@ return maplibregl$1;
       const stops = getEditableRouteStops();
       const sIdx = stops.findIndex(s => s.code === item.code);
       if (sIdx >= 0){
-        stops.splice(sIdx, 1);
+        takeOutRouteStop(stops, sIdx);
         commitRouteStops(stops);
       } else if (state.savedTarget && state.savedTarget.code === item.code){
         clearSavedTarget();
@@ -71857,15 +72408,36 @@ return maplibregl$1;
     };
   }
 
+  // One entry for each pair of neighbouring stops. Short pieces of an outdoor path are too short to be recognized on their own.
+  // They belong to the outdoor walk next to them when the map says so, or when both ends lie outside every building.
+  function findOutdoorSegments(stops, pack){
+    const segs = [];
+    for (let k = 0; k + 1 < stops.length; k++) segs.push(isOutdoorSegment(stops[k], stops[k + 1], pack));
+    if (!pack || pack.sector === "personal_arrival" || isLandmarkOnlyPack(pack) || !segs.includes(true)) return segs;
+    const inOpenAir = (pt) => !findWingForPoint(pt.lat, pt.lon, pack, 1);
+    const extend = (k, neighbour) => {
+      if (segs[k] || !segs[neighbour]) return;
+      const a = stops[k], b = stops[k + 1];
+      if (isSkybridgeStop(a) || isSkybridgeStop(b)) return;
+      const onGround = [a, b].every(pt => String(pt.floor || "U0").toUpperCase() === "U0");
+      if (!onGround || CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) >= 45) return;
+      if (a.edgeEnv === "outdoor" || (inOpenAir(a) && inOpenAir(b))) segs[k] = true;
+    };
+    for (let k = 1; k < segs.length; k++) extend(k, k - 1);
+    for (let k = segs.length - 2; k >= 0; k--) extend(k, k + 1);
+    return segs;
+  }
+
   function buildGoogleMapsNavSteps(stops, finalTarget){
     const steps = [];
     if (!Array.isArray(stops) || stops.length < 2) return steps;
-    const pack = getActiveIndoorPack();
+    const pack = getActiveIndoorPack() || resolveContainingPackForSegment(stops[0], stops[stops.length - 1]);
     const destPt = finalTarget || stops[stops.length - 1];
     const destFl = String(destPt.floor || "").toUpperCase();
     const destFlNum = parseFloorNumeric(destFl || "U0");
     const destName = cleanLandmarkName(destPt, "Destination");
     const n = stops.length;
+    const outdoorSegs = findOutdoorSegments(stops, pack);
     let i = 0;
 
     while (i < n - 1){
@@ -71914,6 +72486,14 @@ return maplibregl$1;
           });
         }
         const baseVertType = String(a.edgeType || a.edgeKind || a.category || "").toLowerCase();
+        const normStepVertLbl = (pt) => String(cleanLandmarkName(pt, "") || "")
+          .replace(/\s*\([^)]*\)\s*/g, " ")
+          .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+          .replace(/[^a-z0-9]+/gi, " ")
+          .trim()
+          .toLowerCase();
+        const baseVertLbl = normStepVertLbl(a);
+        const baseVertDir = Math.sign(parseFloorNumeric(fb) - parseFloorNumeric(fa));
         let endIdx = i + 1;
         while (endIdx < n - 1){
           const c1 = stops[endIdx], c2 = stops[endIdx + 1];
@@ -71921,7 +72501,14 @@ return maplibregl$1;
           const fc2 = String(c2.floor || "U0").toUpperCase();
           const nxtVertType = String(c1.edgeType || c1.edgeKind || c1.category || "").toLowerCase();
           const sameVertType = baseVertType ? (nxtVertType === baseVertType) : !nxtVertType;
-          if (sameVertType && fc1 !== fc2 && CP.haversineMeters(c1.lat, c1.lon, c2.lat, c2.lon) < 42 && !isSkybridgeStop(c1) && !isSkybridgeStop(c2)){
+          const nxtVertDir = Math.sign(parseFloorNumeric(fc2) - parseFloorNumeric(fc1));
+          const sameVertDir = !baseVertDir || !nxtVertDir || nxtVertDir === baseVertDir;
+          const nxtVertLbl = normStepVertLbl(c1);
+          // The landing after next can belong to another lift that starts where this one ends (Lifts A to G, then Lifts B to B1)
+          const farVertLbl = String(c2.category || "").toLowerCase() === String(c1.category || "").toLowerCase() ? normStepVertLbl(c2) : "";
+          const sameVertLbl = !baseVertLbl || [nxtVertLbl, farVertLbl].every(l => !l || l === baseVertLbl);
+          const sameShaftPos = CP.haversineMeters(a.lat, a.lon, c1.lat, c1.lon) <= 8;
+          if (sameVertType && sameVertDir && sameVertLbl && sameShaftPos && fc1 !== fc2 && CP.haversineMeters(c1.lat, c1.lon, c2.lat, c2.lon) < 42 && !isSkybridgeStop(c1) && !isSkybridgeStop(c2)){
             endIdx++;
           } else break;
         }
@@ -71964,8 +72551,11 @@ return maplibregl$1;
         // Default untagged vertical transitions to Stairs (never assume a Lift unless explicitly tagged!)
         const isStairExplicit = !isUnverified && !isRamp && !isLiftExplicit && !isEscalator && (resolvedKind === "stairs" || /\bstairs?\b|\bsteps?\b(?!\s*-?\s*free)/i.test(rawVertTxt));
         const isStair = isUnverified || (!isRamp && !isLiftExplicit && !isEscalator);
-        const rawConnA = cleanLandmarkName(a, "");
         const rawConnB = cleanLandmarkName(endPt, "");
+        const prevRide = steps[steps.length - 1];
+        const changesLift = Boolean(isLiftExplicit && prevRide && prevRide.kind === "lift" && prevRide.endStopIdx === i &&
+          baseVertLbl && normStepVertLbl(endPt) && normStepVertLbl(endPt) !== baseVertLbl && /\b(?:lifts?|elevators?)\b/i.test(rawConnB));
+        const rawConnA = changesLift ? rawConnB : cleanLandmarkName(a, "");
         const safeEscName = (raw) => (raw && !/\bstairs?\b/i.test(raw)) ? raw : "";
         const safeLiftName = (raw) => (raw && !/\b(stairs?|escalators?)\b/i.test(raw)) ? raw : "";
         const safeStairName = (raw) => (raw && /\b(stairs?|stairwell|stairway|staircase|steps?)\b/i.test(raw) && !/\b(lift|elevator|escalator)\b/i.test(raw)) ? raw : "";
@@ -71991,17 +72581,32 @@ return maplibregl$1;
             : ((isFinalStep && !/lift|stair|elev|escalat|ramp/i.test(connName))
               ? ((flDiff > 0 ? "Go UP " : "Go DOWN ") + absFlDisp + " " + flWord + " to " + destName)
               : ("Take " + connName + " " + dirWord + " " + absFlDisp + " " + flWord + finalDestSuffix)));
+        const activeSr = (state.savedTarget && state.savedTarget.smartRoute) || null;
+        const routeUnconfList = (activeSr && Array.isArray(activeSr.unconfirmedStops)) ? activeSr.unconfirmedStops.map(x => String(x || "").toLowerCase()) : [];
+        const connLow = String(connName || "").toLowerCase();
+        const connListedUnconf = Boolean(connLow && routeUnconfList.some(u => u && (u === connLow || u.includes(connLow) || connLow.includes(u))));
+        const hasExplicitAccState = Boolean(a.accState || endPt.accState);
+        const packIsOfficial = Boolean(pack && String(pack.trustStatus || "").toLowerCase() === "official");
+        const stepFreeVerified = Boolean(
+          !isUnverified &&
+          !connListedUnconf &&
+          (isLiftExplicit || isRamp) &&
+          (hasExplicitAccState
+            ? (a.accState === "verified_step_free" && (!endPt.accState || endPt.accState === "verified_step_free"))
+            : Boolean(activeSr ? activeSr.accessibilityStatus === "verified_step_free" : packIsOfficial))
+        );
         const sub = prettyFloorName(fa) + " → " + prettyFloorName(fEnd) + (
           isUnverified ? " · Follow on-site signs for stairs, escalator, or lift"
-          : (isRamp ? " · Step-Free Ramp\u00A0✓"
+          : (isRamp ? (stepFreeVerified ? " · Step-Free Ramp\u00A0✓" : " · Ramp (Verify step-free on arrival)")
             : (isEscalator ? " · Escalator (Not Step-Free)"
               : (isStair ? (isStairExplicit ? " · Stairs (Not Step-Free)" : " · Stairs")
-                : (isLiftExplicit ? " · Step-Free\u00A0✓" : " · Floor change"))))
+                : (isLiftExplicit ? (stepFreeVerified ? " · Step-Free\u00A0✓" : " · Lift (Verify step-free on arrival)") : " · Floor change"))))
         );
         steps.push({
           kind: isRamp ? "ramp" : (isEscalator ? "escalator" : (isStair ? "stairs" : "lift")),
           connName,
           unverifiedConnector: isUnverified,
+          stepFreeVerified,
           icon: isRamp ? "♿" : (isEscalator ? "↕️" : (isStair ? "🪜" : "🛗")),
           bannerCls: flDiff > 0 ? "up" : "down",
           startStopIdx: i,
@@ -72037,7 +72642,7 @@ return maplibregl$1;
       const osmSteps = [];
       let crossedSkybridge = false;
       let skyName = "";
-      const firstOutdoor = isOutdoorSegment(a, b, pack);
+      const firstOutdoor = outdoorSegs[i];
 
       while (endIdx < n){
         const pPrev = stops[endIdx - 1];
@@ -72048,7 +72653,7 @@ return maplibregl$1;
           endIdx--;
           break;
         }
-        const segOutdoor = isOutdoorSegment(pPrev, pCur, pack);
+        const segOutdoor = outdoorSegs[endIdx - 1];
         if (endIdx > i + 1 && segOutdoor !== firstOutdoor){
           endIdx--;
           break;
@@ -72064,7 +72669,7 @@ return maplibregl$1;
             osmSnapped = true;
             if (Array.isArray(foot.steps)) {
               for (const ost of foot.steps) {
-                if (ost && ost.instruction && osmSteps.length < 14){
+                if (ost && ost.instruction){
                   osmSteps.push(Object.assign({}, ost, { instruction: localizeDistText(ost.instruction) }));
                 }
               }
@@ -72091,7 +72696,7 @@ return maplibregl$1;
           const pNextMicro = stops[endIdx + 1];
           const fNextMicro = String((pNextMicro && pNextMicro.floor) || "U0").toUpperCase();
           const nextIsVertMicro = Boolean(pNextMicro && fNextMicro !== fCur && CP.haversineMeters(pCur.lat, pCur.lon, pNextMicro.lat, pNextMicro.lon) < 42);
-          if (pNextMicro && !nextIsVertMicro && fNextMicro === fCur && !isOutdoorSegment(pCur, pNextMicro, pack)){
+          if (pNextMicro && !nextIsVertMicro && fNextMicro === fCur && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
@@ -72108,7 +72713,7 @@ return maplibregl$1;
           if (isPassThroughConn){
             const pNextConn = stops[endIdx + 1];
             const fNextConn = String((pNextConn && pNextConn.floor) || "U0").toUpperCase();
-            if (pNextConn && fNextConn === fCur && !isOutdoorSegment(pCur, pNextConn, pack)){
+            if (pNextConn && fNextConn === fCur && !outdoorSegs[endIdx]){
               endIdx++;
               continue;
             }
@@ -72120,12 +72725,12 @@ return maplibregl$1;
           const fNext = String((pNext && pNext.floor) || "U0").toUpperCase();
           const curNm = cleanLandmarkName(pCur, "").toLowerCase();
           const nxtNm = cleanLandmarkName(pNext, "").toLowerCase();
-          if (pNext && fNext === fCur && isWalkwayWaypoint(pNext) && curNm && curNm === nxtNm && !isOutdoorSegment(pCur, pNext, pack)){
+          if (pNext && fNext === fCur && isWalkwayWaypoint(pNext) && curNm && curNm === nxtNm && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
           // Also merge immediately following unnamed internal corridors onto the same named walkway leg
-          if (pNext && fNext === fCur && isInternalCorridorStop(pNext, endIdx + 1 === n - 1) && !isOutdoorSegment(pCur, pNext, pack)){
+          if (pNext && fNext === fCur && isInternalCorridorStop(pNext, endIdx + 1 === n - 1) && !outdoorSegs[endIdx]){
             endIdx++;
             continue;
           }
@@ -72339,7 +72944,11 @@ return maplibregl$1;
       const pill = $("wf-align-pill");
       pill.style.display = "";
       pill.classList.add("aligned");
-      pill.textContent = curStep.kind === "lift" ? "Step-Free Lift ✓" : (curStep.kind === "escalator" ? "Escalator" : "Stairs");
+      pill.textContent = curStep.kind === "lift"
+        ? (curStep.stepFreeVerified ? "Step-Free Lift ✓" : "Lift · Verify on arrival")
+        : (curStep.kind === "ramp"
+          ? (curStep.stepFreeVerified ? "Step-Free Ramp ✓" : "Ramp · Verify on arrival")
+          : (curStep.kind === "escalator" ? "Escalator" : "Stairs"));
       return;
     }
     const nav = state.currentNav;
@@ -72491,8 +73100,8 @@ return maplibregl$1;
           ? (tWf("wf_step_lbl", "STEP") + " " + (showIdx + 1) + " " + tWf("wf_of_lbl", "OF") + " " + steps.length)
           : (step.kind === "arrive" ? trRoute("FINAL APPROACH") : (tWf("wf_step_lbl", "STEP") + " 1 " + tWf("wf_of_lbl", "OF") + " 1"));
         const semTag = step.kind === "lift"
-          ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Lift")) + '</span>')
-          : (step.kind === "ramp" ? ('<span class="wf-step-tag is-sf">' + escapeHtml(trRoute("Step-Free Ramp")) + '</span>')
+          ? ('<span class="wf-step-tag' + (step.stepFreeVerified ? ' is-sf' : '') + '">' + escapeHtml(trRoute(step.stepFreeVerified ? "Step-Free Lift" : "Lift")) + '</span>')
+          : (step.kind === "ramp" ? ('<span class="wf-step-tag' + (step.stepFreeVerified ? ' is-sf' : '') + '">' + escapeHtml(trRoute(step.stepFreeVerified ? "Step-Free Ramp" : "Ramp")) + '</span>')
             : (step.kind === "escalator" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Escalator")) + '</span>')
               : (step.kind === "stairs" ? ('<span class="wf-step-tag">' + escapeHtml(trRoute("Stairs")) + '</span>')
                 : (step.floorPill ? ('<span class="wf-step-tag">' + escapeHtml(trRoute(step.floorPill)) + '</span>') : ""))));
@@ -74904,6 +75513,7 @@ return maplibregl$1;
     renderRouteComboRowsHtml: (...a) => renderRouteComboRowsHtml(...a),
     renderTargetBar: (...a) => renderTargetBar(...a),
     renderVenuesPanel: (...a) => renderVenuesPanel(...a),
+    resolveContainingPackForSegment: (...a) => resolveContainingPackForSegment(...a),
     resolveEffectiveWingForPoint: (...a) => resolveEffectiveWingForPoint(...a),
     resolveHealedPackSpot: (...a) => resolveHealedPackSpot(...a),
     resolveRoomIndoorStep: (...a) => resolveRoomIndoorStep(...a),

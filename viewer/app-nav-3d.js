@@ -242,20 +242,32 @@
         } else {
           newMap[firstP._origIdx] = optPts.length - 1;
         }
-        for (let k = 1; k < smoothDetailed.length - 1; k++){
+        // Place each original stop where the smoothed path passes closest to it, so a step starts and ends at the right point
+        const placed = placeStopsOnPath(sub.slice(1, -1), smoothDetailed.map(it => it.coord));
+        let nextStop = 0;
+        for (let k = 0; k < smoothDetailed.length - 1; k++){
           const item = smoothDetailed[k];
-          optPts.push({
-            code: firstP.code + "_c" + k, lat: item.coord[1], lon: item.coord[0],
-            floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
-          });
+          if (k > 0){
+            optPts.push({
+              code: firstP.code + "_c" + k, lat: item.coord[1], lon: item.coord[0],
+              floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
+            });
+          }
+          for (; nextStop < placed.length && placed[nextStop].seg === k; nextStop++){
+            const at = placed[nextStop];
+            const near = optPts[optPts.length - 1];
+            if (CP.haversineMeters(near.lat, near.lon, at.lat, at.lon) > 2){
+              optPts.push({
+                code: firstP.code + "_s" + nextStop, lat: at.lat, lon: at.lon,
+                floor: firstP.floor, _role: "via", _lbl: "", _isCorridor: true, _isFillet: Boolean(item.isFillet)
+              });
+            }
+            newMap[sub[nextStop + 1]._origIdx] = optPts.length - 1;
+          }
         }
         optPts.push(lastP);
         const endOptIdx = optPts.length - 1;
         newMap[lastP._origIdx] = endOptIdx;
-        for (let k = 1; k < sub.length - 1; k++){
-          const frac = k / Math.max(1, sub.length - 1);
-          newMap[sub[k]._origIdx] = Math.round(newMap[firstP._origIdx] + frac * (endOptIdx - newMap[firstP._origIdx]));
-        }
       };
       for (let i = 1; i < rawPts.length; i++){
         const prev = rawPts[i - 1], cur = rawPts[i];
@@ -2666,6 +2678,30 @@
     }
   }
 
+  // For each stop, the closest point on the path [lon, lat] that is not before the previous stop: { seg, lat, lon }
+  function placeStopsOnPath(stops, path){
+    if (!Array.isArray(stops) || !stops.length || !Array.isArray(path) || path.length < 2) return [];
+    const mLon = Math.cos(path[0][1] * Math.PI / 180);
+    let fromSeg = 0, fromT = 0;
+    return stops.map(st => {
+      let best = null;
+      for (let k = fromSeg; k < path.length - 1; k++){
+        const ax = path[k][0], ay = path[k][1];
+        const dx = path[k + 1][0] - ax, dy = path[k + 1][1] - ay;
+        const len2 = dx * dx * mLon * mLon + dy * dy;
+        let t = len2 ? ((st.lon - ax) * dx * mLon * mLon + (st.lat - ay) * dy) / len2 : 0;
+        t = Math.max(k === fromSeg ? fromT : 0, Math.min(1, t));
+        const lat = ay + dy * t, lon = ax + dx * t;
+        const d = CP.haversineMeters(st.lat, st.lon, lat, lon);
+        if (!best || d < best.d - 0.01) best = { seg: k, t, lat, lon, d };
+      }
+      if (!best) best = { seg: fromSeg, t: fromT, lat: path[fromSeg][1], lon: path[fromSeg][0], d: 0 };
+      fromSeg = best.seg;
+      fromT = best.t;
+      return best;
+    });
+  }
+
   function getWf2dStepBearing(step, stops){
     const calcBrg = (a, b) => {
       if (!a || !b || !isFinite(a.lat) || !isFinite(a.lon) || !isFinite(b.lat) || !isFinite(b.lon)) return null;
@@ -2683,9 +2719,14 @@
       const s1 = Math.max(s0, Math.min(stops.length - 1, isFinite(st.endStopIdx) ? st.endStopIdx : s0));
       const p0 = stops[s0], pEnd = stops[s1];
       // Prefer the dominant step vector (start -> end of step) so 2D Heading-Up puts A at bottom and step target straight UP!
+      // unless the walk sets off in a clearly different direction: then the first direction counts.
       if (p0 && pEnd && CP.haversineMeters(p0.lat, p0.lon, pEnd.lat, pEnd.lon) >= 8){
         const bDom = calcBrg(p0, pEnd);
-        if (bDom !== null) return bDom;
+        let bFirst = null;
+        for (let k = s0 + 1; k < s1 && bFirst === null; k++){
+          if (CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon) >= 12) bFirst = calcBrg(p0, stops[k]);
+        }
+        if (bDom !== null) return (bFirst !== null && Math.abs(((bFirst - bDom + 540) % 360) - 180) > 60) ? bFirst : bDom;
       }
       for (let k = s0 + 1; k <= s1; k++){
         const d = CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon);

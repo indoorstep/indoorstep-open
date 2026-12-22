@@ -30,7 +30,7 @@
       packHasInstalledPlaques, parseFloorNumeric, parseScopedRouteCombinations,
       persistLastScan, persistTarget, prettyFloorName, refreshIndoorThemePaint,
       renderEmergencyFastPathBannerHtml, renderOpenBadgeHtml, renderRouteComboRowsHtml,
-      renderTargetBar, renderVenuesPanel, resolveEffectiveWingForPoint, resolveHealedPackSpot,
+      renderTargetBar, renderVenuesPanel, resolveContainingPackForSegment, resolveEffectiveWingForPoint, resolveHealedPackSpot,
       resolveRoomIndoorStep, resolveStopDisplayNote, scheduleNavHistorySync, scoreSearchMatch,
       selectDirectionRouteOption, sendVenueTelemetry, setDestinationFromItem, setIndoorFloor, shortFloorPill, shortFloorTag,
       shortVenueLabel, stitchOutdoorFootRoutesForChain, stripLegacyStepPrefix,
@@ -357,10 +357,11 @@
     let toObj = makeStandardPoint(toRaw);
     if (!fromObj || !toObj) return false;
     syncAutoUnitsForLocation(fromObj.lat, fromObj.lon, { rerender: false });
-    const pack = getActiveIndoorPack();
+    const currentPack = () => getActiveIndoorPack() || resolveContainingPackForSegment(fromObj, toObj);
+    const pack = currentPack();
     if (pack && pack.lazyGraph && (!Array.isArray(pack.venueGraphs) || !pack.venueGraphs.length) && typeof ensurePackGraphLoaded === "function" && !o._afterGraphHydrate){
       ensurePackGraphLoaded(pack).then(loaded => {
-        if (loaded && getActiveIndoorPack() === pack){
+        if (loaded && currentPack() === pack){
           computeDirectionsBetween(fromRaw, toRaw, Object.assign({}, o, { _afterGraphHydrate: true }));
         }
       });
@@ -1244,7 +1245,7 @@
         }
         pushWalkLeg(segM, segSec, true, "U0", b.lat, b.lon, (foot && foot.ok) ? "Via OpenStreetMap footpaths" : "Outdoor walk", Boolean(foot && foot.ok));
         if (foot && foot.ok && Array.isArray(foot.steps) && foot.steps.length){
-          foot.steps.slice(0, 8).forEach(st => {
+          foot.steps.forEach(st => {
             const stTxt = st && (st.instruction || st.text);
             if (stTxt) details.push({ text: localizeDistText(stTxt), floor: "U0", lat: st.lat || b.lat, lon: st.lon || b.lon });
           });
@@ -2094,7 +2095,7 @@
         }
         if (chips.length) extraHtml += '<div class="dt-extra">' + chips.join("") + '</div>';
         if (st.osmSnapped && Array.isArray(st.osmSteps) && st.osmSteps.length){
-          const maxOsm = (isSel || state.dirShowDetails) ? 12 : 4;
+          const maxOsm = (isSel || state.dirShowDetails) ? st.osmSteps.length : 4;
           const visOsm = st.osmSteps.slice(0, maxOsm);
           const moreCnt = Math.max(0, st.osmSteps.length - visOsm.length);
           extraHtml += '<div class="dt-osm-list">' +

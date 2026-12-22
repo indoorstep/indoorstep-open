@@ -22,7 +22,7 @@
   const MAX_PACK_SPOTS = 10000;
   const MAX_PACK_GRAPHS = 20;
   const MAX_STORED_PACKS = 24;
-  const GRAPH_HEAL_REV = 33;
+  const GRAPH_HEAL_REV = 35;
   const PBKDF2_ITERATIONS = 120000;
   const VALID_TIERS = new Set(["public", "courier", "staff"]);
   const VALID_CATS = new Set([
@@ -1026,6 +1026,9 @@
       }
       const gEdges = [];
       const edgeKeySet = new Set();
+      const savedHealRev = Number(rawObj.graphHealRev || 0);
+      const builtByAi = Boolean(rawObj.aiGenerated || rawObj.aiProvenance);
+      const mayHoldInventedLinks = savedHealRev < 35 && (savedHealRev > 0 || builtByAi);
       const pushCleanEdge = (e) => {
         const aId = String(e.from), bId = String(e.to);
         const et = String(e.type || (e.kind === "passenger_lift" ? "lift" : e.kind) || "corridor").toLowerCase();
@@ -1041,7 +1044,10 @@
       };
       for (const e of g.edges) {
         if (!e || !gNodeIds.has(String(e.from)) || !gNodeIds.has(String(e.to))) continue;
-        pushCleanEdge(e);
+        const mA = nodeMetaMap.get(String(e.from)), mB = nodeMetaMap.get(String(e.to));
+        pushCleanEdge(mayHoldInventedLinks && mA && mB
+          ? markInventedLink(e, mA, mB, CP.haversineMeters(mA.lat, mA.lon, mB.lat, mB.lon), builtByAi)
+          : e);
       }
       // Pre-healed fast-path: server-published packs already healed at GRAPH_HEAL_REV across all floors
       // skip the 2,188-line geometric Pass A–H healer (cutting 200-660 ms Mac / 1-3 s mobile down to ~5-15 ms!).
@@ -1052,10 +1058,18 @@
       );
       // Heal legacy synthesized lifts that were attached ONLY to an escalator landing or split across floors via escalator hops!
       if (gNodes.length >= 2 && gEdges.length >= 1 && !skipAlreadyPreHealed && typeof healVenueGraphGeometry === "function") {
+        const savedPairs = new Set(gEdges.filter(e => !e.unverifiedBridge && !e.inferredShaft).map(e => e.from + "|" + e.to));
         healVenueGraphGeometry({
           CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
-          pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+          pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel, normLiftShaftName
         });
+        // Long links that the repair has just added, or added again, are guesses as well
+        for (let ei = 0; ei < gEdges.length; ei++) {
+          const e = gEdges[ei];
+          if (savedPairs.has(e.from + "|" + e.to) || savedPairs.has(e.to + "|" + e.from)) continue;
+          const mA = nodeMetaMap.get(String(e.from)), mB = nodeMetaMap.get(String(e.to));
+          if (mA && mB) gEdges[ei] = markInventedLink(e, mA, mB, CP.haversineMeters(mA.lat, mA.lon, mB.lat, mB.lon), false);
+        }
       }
       if (gNodes.length >= 2 && gEdges.length >= 1) {
         const gStatusSan = g.status
@@ -2017,13 +2031,48 @@
     return { packs, spots, venueGraphs: graphs, indoorFloors };
   }
 
+  const normLiftShaftName = (raw) => {
+    const s = String(raw || "")
+      .replace(/\s*\([^)]*\)\s*/g, " ")
+      .replace(/\b(?:floor|fl\.?|level|lvl\.?)\s*[a-z0-9.\-]+\b/gi, " ")
+      .replace(/\b(?:ground|basement|mezzanine|upper|lower)\b/gi, " ")
+      .replace(/\b(?:u\d+(?:\.\d+)?|d\d+(?:\.\d+)?|b\d+|l\d+)\b/gi, " ")
+      .replace(/[^a-z0-9]+/gi, " ")
+      .trim()
+      .toLowerCase();
+    if (!s || /^(?:passenger\s+)?(?:lifts?|elevators?|vertical\s+lift)$/.test(s)) return "";
+    return s;
+  };
+
+  // Links that the graph repair or the map builder invented before GRAPH_HEAL_REV 35 were saved as step-free, although nobody
+  // checked them. Returns a copy marked as unverified, or the same edge when it does not look invented.
+  // Repairs up to 38 m only close gaps inside a mapped corridor, so they keep their status.
+  function markInventedLink(e, a, b, distM, builtByAi) {
+    if (e.stepFreeConfirmed === true || e.unverifiedBridge || e.inferredShaft || e.unverifiedConnector || e.stepFree === false) return e;
+    const type = String(e.type || e.kind || "corridor").toLowerCase();
+    const unverified = { stepFree: undefined, accessibility: Object.assign({}, e.accessibility, { stepFree: "unknown" }) };
+    if (type === "corridor") {
+      const label = String(e.label || "");
+      const invented = label === "Outdoor Walkway" ||
+        ((label === "Walkway" || label === "Lift Lobby" || label === "Car Park Walkway") && distM > 38) ||
+        (builtByAi && / Walkway$/.test(label) && label !== "Interior Walkway" && distM > 38) ||
+        (builtByAi && (label === "Pedestrian Link" || label === "Car Park Pedestrian Exit"));
+      return invented ? Object.assign({}, e, unverified, { unverifiedBridge: true }) : e;
+    }
+    if ((type === "lift" || type === "passenger_lift") && a.kind === "lift" && b.kind === "lift" && a.floor !== b.floor) {
+      const nameA = normLiftShaftName(a.node.label), nameB = normLiftShaftName(b.node.label);
+      if (nameA !== nameB && (nameA && nameB || distM > 4.5)) return Object.assign({}, e, unverified, { inferredShaft: true });
+    }
+    return e;
+  }
+
   // === INDOORSTEP_HEALER_SPLIT_START ===
   // Geometric wall-aware graph healer (Pass A-H, ~139 KB raw). Code-split into bundles/pack-healer.<hash>.min.js
   // on production /app so server-published pre-healed packs never download or parse it on mobile!
   function healVenueGraphGeometry(ctx) {
     const {
       CP, rawObj, indoorFloors, gNodes, gEdges, nodeMetaMap, edgeKeySet,
-      pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel
+      pushCleanEdge, normalizeAccessTier, parseFloorOrder, shortFloorLabel, normLiftShaftName
     } = ctx;
         const sameFlAdj = new Map();
         for (const nid of nodeMetaMap.keys()) sameFlAdj.set(nid, []);
@@ -2097,7 +2146,9 @@
             }
           }
         }
-        // Connect co-located lift landings across consecutive floors directly (prevents exiting lift on mid-floors to cross escalators!)
+        // Connect co-located lift landings across consecutive floors directly (prevents exiting lift on mid-floors to cross escalators!),
+        // ONLY when lifts share the same explicit name (<= 15 m) OR at least one is generic/unnamed and directly stacked (<= 4.5 m),
+        // and always mark inferred shafts unverified so they are never falsely stamped "Verified Step-Free".
         for (let i = 0; i < liftMetas.length; i++) {
           for (let j = i + 1; j < liftMetas.length; j++) {
             const a = liftMetas[i], b = liftMetas[j];
@@ -2107,8 +2158,22 @@
             const bTier = normalizeAccessTier(b.node && b.node.accessTier);
             if (aTier !== bTier) continue;
             const dM = CP.haversineMeters ? CP.haversineMeters(a.lat, a.lon, b.lat, b.lon) : 999;
-            if (dM <= 15) {
-              pushCleanEdge({ from: a.order < b.order ? a.id : b.id, to: a.order < b.order ? b.id : a.id, type: "lift", label: a.node.label.replace(/\s*\([^)]*\)\s*$/, "") || "Passenger Lift", stepFree: true, kind: "passenger_lift", accessTier: aTier });
+            const nameA = normLiftShaftName(a.node && a.node.label);
+            const nameB = normLiftShaftName(b.node && b.node.label);
+            const bothNamed = Boolean(nameA && nameB);
+            if (bothNamed && nameA !== nameB) continue;
+            const maxShaftM = (bothNamed && nameA === nameB) ? 15 : 4.5;
+            if (dM <= maxShaftM) {
+              pushCleanEdge({
+                from: a.order < b.order ? a.id : b.id,
+                to: a.order < b.order ? b.id : a.id,
+                type: "lift",
+                label: (a.node.label || "").replace(/\s*\([^)]*\)\s*$/, "") || "Passenger Lift",
+                kind: "passenger_lift",
+                inferredShaft: true,
+                accessibility: { stepFree: "unknown", kind: "passenger_lift" },
+                accessTier: aTier
+              });
             }
           }
         }
@@ -2917,7 +2982,7 @@
                         ((u.shellIdx === 0 && (v.kind === "parking" || /\b(?:car\s*park|parking|garage|deck)\b/i.test(String((v.node && v.node.label) || "")))) ||
                          (v.shellIdx === 0 && (u.kind === "parking" || /\b(?:car\s*park|parking|garage|deck)\b/i.test(String((u.node && u.node.label) || "")))))
                       );
-                      const maxBridgeM = sameShell ? 240 : (isDeckAttach ? 140 : 45);
+                      const maxBridgeM = sameShell ? 120 : (isDeckAttach ? 65 : 35);
                       if (d > maxBridgeM) continue;
                       let pen = 0;
                       if (sameShell && flShells[u.shellIdx]) {
@@ -2946,7 +3011,7 @@
                 }
               }
               if (!bestPair) break;
-              const bEdgeObj = { from: bestPair.u.id, to: bestPair.v.id, type: "corridor", label: "Walkway", stepFree: true, kind: "corridor", accessTier: bestPair.u.node.accessTier || "public" };
+              const bEdgeObj = { from: bestPair.u.id, to: bestPair.v.id, type: "corridor", label: "Walkway", kind: "corridor", unverifiedBridge: true, accessibility: { stepFree: "unknown", kind: "corridor" }, accessTier: bestPair.u.node.accessTier || "public" };
               if (bestPair.hitWall) bEdgeObj.piercesWall = true;
               pushCleanEdge(bEdgeObj);
               sameFlAdj.get(bestPair.u.id).push(bestPair.v.id);
@@ -3997,7 +4062,7 @@
                   if (u.shellIdx >= 0 && v.shellIdx >= 0 && u.shellIdx !== v.shellIdx) continue;
                 }
                 const d = distNodesM(u, v);
-                const maxD = u.floor === "U0" ? 450 : ((u.shellIdx >= 0 && u.shellIdx === v.shellIdx) ? 240 : 35);
+                const maxD = u.floor === "U0" ? 180 : ((u.shellIdx >= 0 && u.shellIdx === v.shellIdx) ? 120 : 30);
                 if (d > maxD) continue;
                 const hitWallD = flWallsD.length > 0 && segCrossesWallPolys(u, v, flWallsD, u.kind === "corridor" ? null : u.roomPoly, v.kind === "corridor" ? null : v.roomPoly);
                 const kindPenD = (u.kind === "corridor" || u.kind === "entrance" ? 0 : (isNonSfVertKind(u.kind) ? 60 : 50)) +
@@ -4009,7 +4074,7 @@
             if (bestSame) {
               const crossShellU0 = bestSame.u.floor === "U0" && (bestSame.u.shellIdx !== bestSame.v.shellIdx || bestSame.u.shellIdx < 0 || bestSame.v.shellIdx < 0);
               const lbl = crossShellU0 ? "Outdoor Walkway" : (bestSame.u.floor === "U0" ? "Walkway" : "Lift Lobby");
-              const dEdge = { from: bestSame.u.id, to: bestSame.v.id, type: "corridor", label: lbl, stepFree: true, kind: "corridor", accessTier: bestSame.u.node.accessTier || "public" };
+              const dEdge = { from: bestSame.u.id, to: bestSame.v.id, type: "corridor", label: lbl, kind: "corridor", unverifiedBridge: true, accessibility: { stepFree: "unknown", kind: "corridor" }, accessTier: bestSame.u.node.accessTier || "public" };
               if (crossShellU0 && bestSame.d > 25) dEdge.outdoor = true;
               if (bestSame.hitWall) dEdge.piercesWall = true;
               pushCleanEdge(dEdge);

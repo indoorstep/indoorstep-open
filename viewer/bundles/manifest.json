@@ -2,10 +2,10 @@
   "version": 2,
   "minifier": "esbuild@0.28.2",
   "cssFile": "bundles/app.b8d50907.min.css",
-  "jsFile": "bundles/app.a82d4f6b.min.js",
+  "jsFile": "bundles/app.d1cd2b96.min.js",
   "cssHash": "b8d50907",
-  "jsHash": "a82d4f6b",
-  "chunksHash": "6bfd5824",
+  "jsHash": "d1cd2b96",
+  "chunksHash": "1e22766d",
   "chunks": {
     "i18n": {
       "es": "bundles/i18n/es.a8d21149.min.js",
@@ -22,16 +22,16 @@
       "id": "bundles/i18n/id.1f3d3adc.min.js"
     },
     "demos": "bundles/demos.77935633.min.js",
-    "packHealer": "bundles/pack-healer.0098e263.min.js",
+    "packHealer": "bundles/pack-healer.55dfc8b3.min.js",
     "extras": "bundles/extras.ee3396dc.min.js",
-    "nav3d": "bundles/nav-3d.b716ef3d.min.js",
+    "nav3d": "bundles/nav-3d.df1dd7e3.min.js",
     "installerVerify": "bundles/installer-verify.57eeb79f.min.js"
   },
   "lazyChunkFiles": [
     "bundles/demos.77935633.min.js",
-    "bundles/pack-healer.0098e263.min.js",
+    "bundles/pack-healer.55dfc8b3.min.js",
     "bundles/extras.ee3396dc.min.js",
-    "bundles/nav-3d.b716ef3d.min.js",
+    "bundles/nav-3d.df1dd7e3.min.js",
     "bundles/installer-verify.57eeb79f.min.js",
     "bundles/i18n/es.a8d21149.min.js",
     "bundles/i18n/fr.3997d327.min.js",
@@ -50,8 +50,8 @@
   "minCssBytes": 527975,
   "brCssBytes": 68556,
   "gzCssBytes": 89327,
-  "rawJsBytes": 2437574,
-  "minJsBytes": 1357472,
-  "brJsBytes": 338681,
-  "gzJsBytes": 431625
+  "rawJsBytes": 2474209,
+  "minJsBytes": 1375640,
+  "brJsBytes": 343020,
+  "gzJsBytes": 437490
 }
