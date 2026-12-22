@@ -1474,6 +1474,22 @@
     if (typeof syncWfHudLayout === "function") requestAnimationFrame(syncWfHudLayout);
   }
 
+  // The stop a scanned code belongs to: the same code first (the next such stop when a route visits a place twice), then the nearest within 25 m
+  function findScannedStopIdx(target, code, lat, lon, floor){
+    const stops = target.routeStops;
+    const done = typeof target.arrivedIdx === "number" ? target.arrivedIdx : -1;
+    const ahead = stops.findIndex((st, i) => i > done && st.code === code);
+    if (ahead >= 0) return ahead;
+    const same = stops.findIndex(st => st.code === code);
+    if (same >= 0) return same;
+    let best = -1, bestD = 25;
+    stops.forEach((st, i) => {
+      if (st.floor && floor && st.floor !== floor) return;
+      const d = CP.haversineMeters(st.lat, st.lon, lat, lon);
+      if (d < bestD || (d === bestD && best < 0)){ bestD = d; best = i; }
+    });
+    return best;
+  }
   function markRouteStepArrived(stepIdx, viaMethod){
     const ch = getActiveRouteChain();
     if (!ch || !state.savedTarget) return;
@@ -2236,9 +2252,7 @@
       if (isDyn){
         recomputedSmart = applyOptimalAreaRoute(state.lastScan, state.savedTarget, false, true);
       } else if (Array.isArray(state.savedTarget.routeStops) && state.savedTarget.routeStops.length >= 2){
-        const matchIdx = state.savedTarget.routeStops.findIndex(st =>
-          st.code === item.code || (CP.haversineMeters(st.lat, st.lon, item.lat, item.lon) <= 25 && (!st.floor || !item.floor || st.floor === item.floor))
-        );
+        const matchIdx = findScannedStopIdx(state.savedTarget, item.code, item.lat, item.lon, item.floor);
         if (matchIdx >= 0){
           const isFinal = matchIdx === state.savedTarget.routeStops.length - 1;
           state.savedTarget.originMode = "step1";
@@ -15253,9 +15267,7 @@
     closeScanModal();
     // Mid-Route Auto-Snap: if scanned plaque matches ANY stop in our active route, advance silently (0 confirmation popups!)
     if (state.savedTarget && Array.isArray(state.savedTarget.routeStops) && state.savedTarget.routeStops.length >= 2){
-      const matchIdx = state.savedTarget.routeStops.findIndex(st =>
-        st.code === enc.code || (CP.haversineMeters(st.lat, st.lon, enc.center.lat, enc.center.lon) <= 25 && (!st.floor || !enc.floor || st.floor === enc.floor))
-      );
+      const matchIdx = findScannedStopIdx(state.savedTarget, enc.code, enc.center.lat, enc.center.lon, enc.floor);
       if (matchIdx >= 0){
         markRouteStepArrived(matchIdx, scanVia);
         return true;
@@ -23356,9 +23368,10 @@
   }
   function enqueueOfflineFeedback(endpoint, payload){
     const q = loadOfflineFeedbackQueue();
-    q.push({ endpoint, payload, queuedAt: Date.now() });
+    q.push({ endpoint, payload, queuedAt: Date.now(), qid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
     saveOfflineFeedbackQueue(q);
   }
+  function isTemporaryFeedbackError(status){ return status >= 500 || status === 429 || status === 408; }
   async function submitOrQueueFeedback(endpoint, payload){
     if (navigator.onLine === false){
       enqueueOfflineFeedback(endpoint, payload);
@@ -23371,7 +23384,7 @@
         body: JSON.stringify(payload)
       });
       const j = await resp.json().catch(() => null);
-      if (resp.status >= 500){
+      if (isTemporaryFeedbackError(resp.status)){
         enqueueOfflineFeedback(endpoint, payload);
         return { ok: true, queued: true };
       }
@@ -23390,8 +23403,10 @@
     const q = loadOfflineFeedbackQueue();
     if (!q.length) return;
     _flushingFeedbackQ = true;
-    let sent = 0;
-    const remain = [];
+    let sent = 0, refused = 0;
+    const idOf = (x) => x.qid || (x.queuedAt + "|" + JSON.stringify(x.payload));
+    // Take each finished report out of the list as stored now, because the visitor may add one while others are sent
+    const finish = (item) => saveOfflineFeedbackQueue(loadOfflineFeedbackQueue().filter(x => idOf(x) !== idOf(item)));
     try {
       for (const item of q){
         try {
@@ -23400,16 +23415,13 @@
             headers: { "Content-Type": "application/json", "Accept": "application/json" },
             body: JSON.stringify(item.payload)
           });
-          if (resp.ok || (resp.status >= 400 && resp.status < 500)) {
-            if (resp.ok) sent++;
-          } else {
-            remain.push(item);
-          }
-        } catch (_) {
-          remain.push(item);
-        }
+          if (resp.status === 429) break; // The rest would be refused too; they are sent next time
+          if (isTemporaryFeedbackError(resp.status)) continue;
+          finish(item);
+          if (resp.ok) sent++; else refused++;
+        } catch (_) { /* stays in the list */ }
       }
-      saveOfflineFeedbackQueue(remain);
+      if (refused > 0) toast(refused + " saved report" + (refused > 1 ? "s were" : " was") + " not accepted by the venue");
       if (sent > 0) toast("✓ Sent " + sent + " queued issue report" + (sent > 1 ? "s" : ""));
     } finally {
       _flushingFeedbackQ = false;
@@ -24634,14 +24646,27 @@
     actsEl.innerHTML = acts.join("");
     card.hidden = false;
   }
+  let liveMeetRetries = 0;
+  function retryLiveMeetLater(roomId){
+    if (liveMeetRetries++ >= 5) return;
+    setTimeout(() => { if (!liveMeetState.pollTimer) loadLiveMeetRoom(roomId, false); }, 20000);
+  }
   async function loadLiveMeetRoom(roomId, silent){
     if (!roomId) return;
     try {
       const resp = await fetch(appApiUrl("/v1/meet/" + encodeURIComponent(roomId)), { cache: "no-store" });
       const j = await resp.json().catch(() => null);
       if (!resp.ok || !j || !j.ok){
-        if (!silent) toast((j && j.error) || "Meet link expired (60-min auto-delete)");
+        const ended = resp.status === 404 || resp.status === 410;
+        if (!ended){
+          if (!silent && !liveMeetRetries) toast((j && j.error) || "Could not load Live Meet room");
+          if (!liveMeetState.pollTimer && !silent) retryLiveMeetLater(roomId);
+          return; // A temporary error: the next update tries again
+        }
         stopLiveMeetPoll();
+        const wasOpen = $("meet-live-card") && !$("meet-live-card").hidden;
+        if (wasOpen) $("meet-live-card").hidden = true;
+        if (!silent || wasOpen) toast((j && j.error) || "Meet link expired (60-min auto-delete)");
         return;
       }
       liveMeetState.roomId = roomId;
@@ -24670,7 +24695,8 @@
         }, 20000);
       }
     } catch (_) {
-      if (!silent) toast("Could not load Live Meet room");
+      if (!silent && !liveMeetRetries) toast("Could not load Live Meet room");
+      if (!liveMeetState.pollTimer && !silent) retryLiveMeetLater(roomId);
     }
   }
   async function createLiveMeetRoom(){
@@ -24807,7 +24833,7 @@
     }
     const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
     const qPack = (pk && pk.id) ? ("&packId=" + encodeURIComponent(pk.id)) : "";
-    const retUrl = location.origin + "/app.html?c=" + encodeURIComponent(ra.urlCode || ra.code) + qPack;
+    const retUrl = location.origin + "/app.html?pin=" + encodeURIComponent(ra.urlCode || ra.code) + qPack;
     const qrSvg = (typeof QR !== "undefined" && typeof QR.makeSvg === "function") ? QR.makeSvg(retUrl) : "";
     const photoObj = typeof VUX.loadCarPhoto === "function" ? VUX.loadCarPhoto() : null;
     try {

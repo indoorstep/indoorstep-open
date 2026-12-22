@@ -258,6 +258,30 @@
             rule.closedFirst = !hasSel(rule);
             last = null;
           } else if (tok.t === "allday" || (tok.t === "time" && pair)) {
+            if (rule.closed && !hasSel(rule)) {
+              // Lunch or mid-day break such as "Mon-Fri 9am-5pm (Closed 1-2pm)": carve out of the preceding rule instead of creating an open shift
+              if (tok.t === "time") {
+                const brk = resolveShift(tok, pair);
+                i += 2;
+                const prev = rules[rules.length - 1];
+                if (prev && prev.shifts.length && brk.openM < brk.closeM) {
+                  const carved = [];
+                  for (const sh of prev.shifts) {
+                    const effClose = sh.closeM <= sh.openM ? sh.closeM + 1440 : sh.closeM;
+                    if (brk.closeM <= sh.openM || brk.openM >= effClose) {
+                      carved.push(sh);
+                    } else {
+                      if (brk.openM > sh.openM) carved.push({ openM: sh.openM, closeM: brk.openM });
+                      if (brk.closeM < effClose) carved.push({ openM: brk.closeM, closeM: sh.closeM });
+                    }
+                  }
+                  prev.shifts = carved;
+                }
+              }
+              rule = fresh();
+              last = null;
+              continue;
+            }
             startHours();
             rule.shifts.push(tok.t === "allday" ? { openM: 0, closeM: 1440 } : resolveShift(tok, pair));
             if (tok.t === "time") i += 2;
@@ -347,6 +371,19 @@
     if (!todayPlan.known) return null;
 
     const buildOpenRes = (openM, closeM, effCloseM, curNow, curArr) => {
+      if (openM === 0 && closeM === 1440 && dayAt(1).shifts.some(s => s.openM === 0)) {
+        return {
+          status: "open",
+          tone: "open",
+          label: "Open 24h",
+          shortLabel: "24h",
+          closesAt: "",
+          opensAt: "",
+          closedBeforeArrival: false,
+          warnText: "",
+          raw
+        };
+      }
       const minsLeft = effCloseM - curNow;
       const closesAt = fmtHHMM(closeM);
       const closedBeforeArrival = Boolean(etaM > 0 && curArr >= effCloseM);

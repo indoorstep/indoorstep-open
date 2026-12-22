@@ -567,6 +567,14 @@
       if (typeof CP.isRouteInput === "function" && CP.isRouteInput(raw)) {
         var pr = CP.parseRoute(raw);
         if (pr && pr.ok) {
+          if (viaBad) {
+            this._elInput.classList.remove("is-ok");
+            this._detail = { valid: false, code: "", raw: raw, reason: "The parking or gate pin is not a valid IndoorStep Code." };
+            this._showStatus("err", this._detail.reason, "Correct it or clear the field.");
+            this._syncHiddenInputs();
+            this._emitChange();
+            return;
+          }
           var dest = pr.to;
           var preStops = (pr.waypoints && pr.waypoints.length) ? pr.waypoints : ((pr.stops && pr.stops.length > 1) ? pr.stops.slice(0, -1) : []);
           var firstStep = preStops[0] || pr.from;
