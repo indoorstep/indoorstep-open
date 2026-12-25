@@ -779,9 +779,11 @@ const megaGraph = {
 const trustGraph = Object.assign({}, megaGraph, { nodes: oxGraph.nodes.concat(megaGraph.nodes.slice(oxGraph.nodes.length)) });
 const sfTrust = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraphs: [trustGraph], stepFree: true });
 assert(sfTrust.ok && sfTrust.viaConnectors.some(v => v.includes("East Wing Lift")), "Verified Step-Free lift should outrank unverified inferred lift");
-const sfMega = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true });
+const sfMegaDefault = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true });
+assert(sfMegaDefault.ok && sfMegaDefault.tier === 1 && sfMegaDefault.routeOptions.length === 1, "Default distinct-type routing must not show duplicate same-mode lift routes");
+const sfMega = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true, allowSameModeAlternatives: true });
 assert(sfMega.ok && sfMega.tier === 1 && !sfMega.viaConnectors.some(v => v.includes("Staff")), "Staff Freight Lift must be excluded in Step-Free mode");
-assert(sfMega.alternatives && sfMega.alternatives.length >= 1 && sfMega.alternatives[0].tradeoffLabel.includes("East Wing Lift"), "Expected East Wing Lift runner-up alternative");
+assert(sfMega.alternatives && sfMega.alternatives.length >= 1 && sfMega.alternatives[0].tradeoffLabel.includes("East Wing Lift"), "Expected East Wing Lift runner-up alternative when allowSameModeAlternatives=true");
 const sfFailover = CP.computeOptimalAreaRoute(oxNorth, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true, avoidNodes: sfMega.usedLiftIds });
 assert(sfFailover.ok && sfFailover.viaConnectors.some(v => v.includes("East Wing Lift")), "Lift outage failover should reroute via East Wing Lift");
 const tpMega = CP.computeOptimalAreaRoute(oxParkW, oxLH204, [], { venueGraphs: [megaGraph], stepFree: true });
@@ -841,8 +843,10 @@ assert(tpMega.ok && tpMega.tier === 1 && tpMega.twoPhase && tpMega.outdoorMeters
       { from: "l2u", to: "t", type: "corridor", meters: 18 }
     ]
   };
-  const rDup = CP.computeOptimalAreaRoute(gDup.nodes[0].code, gDup.nodes[5].code, [], { venueGraph: gDup, stepFree: true });
-  assert(rDup.ok && rDup.routeOptions && rDup.routeOptions.length === 2, "Distinct generic-label backup lift must not be deduplicated");
+  const rDupDefault = CP.computeOptimalAreaRoute(gDup.nodes[0].code, gDup.nodes[5].code, [], { venueGraph: gDup, stepFree: true });
+  assert(rDupDefault.ok && rDupDefault.routeOptions && rDupDefault.routeOptions.length === 1, "Default distinct-type routing must suppress duplicate same-mode lift shaft");
+  const rDup = CP.computeOptimalAreaRoute(gDup.nodes[0].code, gDup.nodes[5].code, [], { venueGraph: gDup, stepFree: true, allowSameModeAlternatives: true });
+  assert(rDup.ok && rDup.routeOptions && rDup.routeOptions.length === 2, "Distinct generic-label backup lift must not be deduplicated when allowSameModeAlternatives=true");
   assert(rDup.routeOptions[0].subtitle !== rDup.routeOptions[1].subtitle, "Duplicate generic subtitles should be disambiguated");
 
   // (c) Security lockdown warning must appear once (no duplicate sentence)

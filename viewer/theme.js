@@ -172,7 +172,8 @@
     const aiBtn = document.createElement("a");
     aiBtn.className = "nav-cta-sec is-ai" + (/ai-planner/.test(pathNow) ? " is-current" : "");
     aiBtn.href = aiHref;
-    aiBtn.title = "Map any indoor building floorplan with AI";
+    aiBtn.setAttribute("data-admin-only", "inline-flex");
+    aiBtn.title = "Admin-only: Map indoor floorplans with AI";
     aiBtn.textContent = "✨ AI Planner";
     const slBtn = document.createElement("a");
     slBtn.className = "nav-cta-sec is-shortlink" + (/shortlink/.test(pathNow) ? " is-current" : "");
@@ -183,6 +184,17 @@
     grp.appendChild(aiBtn);
     grp.appendChild(slBtn);
     grp.appendChild(cta);
+  }
+  function hydrateAdminSessionIfHinted(){
+    try {
+      if (window.IndoorStepAdminSession || document.querySelector('script[src*="admin-session.js"]')) return;
+      if (Number(localStorage.getItem("indoorstep_admin_hint_v1") || 0) > Date.now() || /[?&]admin=1(?:&|$)/.test(location.search || "") || sessionStorage.getItem("indoorstep_admin_tok")) {
+        const s = document.createElement("script");
+        s.src = /^\/(venues|venue|pricing|onboarding|docs|developers|shortlink|ai-planner|runbooks|privacy|studio|tools|app)/.test((location.pathname || "").toLowerCase()) ? "/admin-session.js" : "./admin-session.js";
+        s.defer = true;
+        (document.head || document.documentElement).appendChild(s);
+      }
+    } catch (_e) {}
   }
   const mql = (typeof window !== "undefined" && window.matchMedia)
     ? window.matchMedia("(prefers-color-scheme: dark)")
@@ -267,6 +279,7 @@
     });
     applyTheme(getPref());
     mountQuickToolButtons();
+    hydrateAdminSessionIfHinted();
     mountLangControl();
   }
 

@@ -982,12 +982,12 @@ body.is-floor-focus .is-other-fl{display:none!important}
 body.is-floor-focus .istep-rmk.is-other-fl-pin{opacity:.24!important;filter:saturate(.25)!important}
 body.is-floor-focus .istep-rt-badge.is-other-fl-badge{opacity:.22!important;filter:saturate(.25)!important}
 
-.indoor-hud{position:absolute;bottom:12px;left:12px;transform:none;z-index:360;display:none;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(calc(100vw - 148px),370px);pointer-events:none}
+.indoor-hud{position:absolute;bottom:38px;left:12px;transform:none;z-index:360;display:none;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(calc(100vw - 148px),370px);pointer-events:none}
 .indoor-hud.show{display:flex}
-body.has-indoor-hud .toast{bottom:54px}
+body.has-indoor-hud .toast{bottom:70px}
 body.has-mm-panel .indoor-hud,body.has-route-docked .indoor-hud,body.has-wayfind .indoor-hud,body.has-pin-card .indoor-hud,body.has-nearest-cat .indoor-hud{display:none!important}
 @media(min-width:920px){
-  .indoor-hud{left:14px;bottom:14px;transform:none;max-width:370px}
+  .indoor-hud{left:14px;bottom:38px;transform:none;max-width:370px}
   html[dir="rtl"] .indoor-hud{left:auto;right:14px}
 }
 .indoor-pill{pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:7px 12px;border-radius:99px;background:rgba(24,26,23,.92);color:#fff;border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12.2px;font-weight:700;backdrop-filter:blur(8px)}
@@ -1633,11 +1633,14 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .istep-poi-ic.is-poi-hit{transform:scale(1.24);box-shadow:0 0 0 4px rgba(0,104,232,.42),0 4px 14px rgba(15,23,42,.4);z-index:30}
 .istep-poi-ic.is-sel{background:#C93B2B!important;transform:scale(1.22);z-index:32}
 
-.istep-rm-txt{cursor:pointer;user-select:none;contain:layout style;font-family:var(--map-sans);font-size:11px;font-weight:500;letter-spacing:.005em;color:#202124;-webkit-font-smoothing:antialiased;text-shadow:0.75px 0 0 #FFFFFF,-0.75px 0 0 #FFFFFF,0 0.75px 0 #FFFFFF,0 -0.75px 0 #FFFFFF;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;padding:2px 5px;border-radius:6px;transition:transform .12s,background .12s,color .12s}
-.istep-rm-txt:hover{background:rgba(255,255,255,.96);color:#1A73E8;font-weight:500;text-shadow:none!important;transform:scale(1.04);box-shadow:0 2px 6px rgba(15,23,42,.14);z-index:24}
-.istep-rm-txt.is-sel,.istep-rm-txt.is-point-pin.is-sel{background:#C93B2B!important;color:#fff!important;font-weight:500;text-shadow:none!important;box-shadow:0 2px 8px rgba(201,59,43,.38);border:1.5px solid #fff;padding:3px 8px;z-index:28}
+.istep-rm-txt{cursor:pointer;user-select:none;contain:layout style;display:inline-block;width:max-content;font-family:var(--map-sans);font-size:11px;font-weight:500;letter-spacing:.005em;color:#202124;-webkit-font-smoothing:antialiased;text-shadow:0.75px 0 0 #FFFFFF,-0.75px 0 0 #FFFFFF,0 0.75px 0 #FFFFFF,0 -0.75px 0 #FFFFFF;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;padding:2px 5px;border-radius:6px;transition:background .12s,color .12s,opacity .12s}
+.istep-rm-txt:hover{background:rgba(255,255,255,.96);color:#1A73E8;font-weight:500;text-shadow:none!important;box-shadow:0 2px 6px rgba(15,23,42,.14);z-index:24}
+.istep-rm-txt.is-sel{background:#C93B2B!important;color:#fff!important;font-weight:500;text-shadow:none!important;box-shadow:0 2px 8px rgba(201,59,43,.38);border:1.5px solid #fff;padding:3px 8px;z-index:28}
+.istep-rm-txt.is-point-pin.is-sel{background:#C93B2B!important;color:#fff!important;font-weight:500;text-shadow:none!important;box-shadow:0 2px 8px rgba(201,59,43,.38);border:1.5px solid #fff;padding:3px 8px 3px 16px;z-index:28}
+.istep-rm-txt.is-point-pin.is-sel::before,.istep-rm-txt.is-point-pin.is-poi-hit::before{background:#fff!important}
 .istep-rm-txt.is-sel.is-under-rt-pin,.istep-rm-txt.is-point-pin.is-sel.is-under-rt-pin{margin-top:20px}
-.istep-rm-txt.is-poi-hit,.istep-rm-txt.is-point-pin.is-poi-hit{background:#1A73E8!important;color:#fff!important;font-weight:500;text-shadow:none!important;border:1.5px solid #fff;padding:3px 8px;box-shadow:0 0 0 3px rgba(26,115,232,.26);z-index:29}
+.istep-rm-txt.is-poi-hit{background:#1A73E8!important;color:#fff!important;font-weight:500;text-shadow:none!important;border:1.5px solid #fff;padding:3px 8px;box-shadow:0 0 0 3px rgba(26,115,232,.26);z-index:29}
+.istep-rm-txt.is-point-pin.is-poi-hit{background:#1A73E8!important;color:#fff!important;font-weight:500;text-shadow:none!important;border:1.5px solid #fff;padding:3px 8px 3px 16px;box-shadow:0 0 0 3px rgba(26,115,232,.26);z-index:29}
 .istep-rm-txt.is-sky{color:#0F766E;font-size:10.4px;font-weight:500;letter-spacing:.015em;background:rgba(240,253,250,.96);border:1px solid #99F6E4;text-shadow:none!important;padding:2px 6px}
 .istep-rm-txt.is-point-pin{display:inline-block;position:relative;max-width:176px;background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.15);box-shadow:0 1px 3px rgba(15,23,42,.14);text-shadow:none!important;padding:2px 8px 2px 16px;border-radius:99px;font-size:11px;font-weight:500;color:#1F2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-font-smoothing:antialiased}
 .istep-rm-txt.is-point-pin::before{content:"";position:absolute;left:6px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:#1A73E8}
@@ -1675,8 +1678,22 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .istep-rm-txt.is-point-pin.cat-prayer::before{background:#0F766E}
 :root[data-theme="dark"] .istep-rm-txt.is-point-pin{background:#171D1A;border-color:rgba(255,255,255,.22);color:#F8FAFC;text-shadow:none!important;box-shadow:0 1px 4px rgba(0,0,0,.38)}
 
-.istep-wing-lbl{cursor:pointer;user-select:none;contain:layout style;font-family:var(--map-sans);font-size:12px;font-weight:500;letter-spacing:.01em;color:#202124;background:rgba(255,255,255,.94);border:1px solid rgba(20,83,60,.28);padding:4px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(15,23,42,.16);white-space:nowrap}
-body.is-map-dragging .istep-rm-txt,body.is-map-dragging .istep-poi-ic,body.is-map-dragging .istep-arrival-pin,body.is-map-dragging .istep-wing-lbl{pointer-events:none!important}
+.istep-wing-lbl{cursor:pointer;user-select:none;contain:layout style;display:inline-block;width:max-content;font-family:var(--map-sans);font-size:12px;font-weight:500;letter-spacing:.01em;color:#202124;background:rgba(255,255,255,.94);border:1px solid rgba(20,83,60,.28);padding:4px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(15,23,42,.16);white-space:nowrap}
+.istep-rm-micro{cursor:pointer;user-select:none;contain:layout style;display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--map-sans);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:#1E293B;background:rgba(255,255,255,.94);border:1.5px solid var(--z-col,#475569);border-radius:5px;padding:2px 4.5px;box-shadow:0 1px 2px rgba(15,23,42,.16);transition:background .12s,color .12s,opacity .12s}
+.istep-rm-micro:hover{background:var(--z-col,#1A73E8);color:#fff;z-index:26}
+.istep-rm-micro.is-route-quiet{opacity:.38}
+:root[data-theme="dark"] .istep-rm-micro{background:rgba(20,27,24,.94);color:#F1F5F9;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.istep-zone-pill{cursor:pointer;user-select:none;contain:layout style;display:inline-flex;align-items:center;gap:6px;width:max-content;font-family:var(--map-sans);font-size:11px;font-weight:600;color:#111827;background:rgba(255,255,255,.96);border:1.5px solid var(--z-col,#475569);border-radius:99px;padding:3px 10px 3px 8px;box-shadow:0 2px 6px rgba(15,23,42,.18);white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis;transition:box-shadow .12s,opacity .12s}
+.istep-zone-pill::before{content:"";width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--z-col,#475569)}
+.istep-zone-pill:hover{box-shadow:0 3px 10px rgba(15,23,42,.24);z-index:26}
+:root[data-theme="dark"] .istep-zone-pill{background:rgba(22,28,24,.96);color:#F8FAFC;box-shadow:0 2px 8px rgba(0,0,0,.44)}
+.pc-zone-dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.dir-zone-grp{margin:4px 0;border:1px solid var(--border,rgba(15,23,42,.1));border-radius:10px;overflow:hidden}
+.dir-zone-grp>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12.5px;font-weight:600;background:var(--surface-2,rgba(15,23,42,.03));user-select:none}
+.dir-zone-grp>summary::-webkit-details-marker{display:none}
+.dir-zone-grp>summary .dz-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dir-zone-grp>summary .dz-cnt{margin-inline-start:auto;font-size:11px;font-weight:500;color:var(--muted)}
+body.is-map-dragging .istep-rm-txt,body.is-map-dragging .istep-rm-micro,body.is-map-dragging .istep-zone-pill,body.is-map-dragging .istep-poi-ic,body.is-map-dragging .istep-arrival-pin,body.is-map-dragging .istep-wing-lbl{pointer-events:none!important}
 .istep-wing-lbl:hover{border-color:#0068E8;color:#0068E8}
 
 /* INLINE ROUTE TRANSITION CALLOUT PILLS (DOOR / LIFT / ESCALATOR / STAIRS / SKYBRIDGE)
@@ -1870,7 +1887,7 @@ body.has-pin-card .indoor-hud{display:none!important}
   .top-bar{position:fixed;top:14px;left:14px;right:auto;width:auto;max-width:656px;margin:0;z-index:460}
   .mm-bar{width:min(646px,calc(100vw - 84px))}
   .mm-panel{max-width:420px}
-  .indoor-hud{left:12px!important;right:auto!important;transform:none!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 110px)!important}
+  .indoor-hud{left:12px!important;right:auto!important;transform:none!important;bottom:calc(38px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 110px)!important}
   .toast{left:50%!important;bottom:auto!important;top:16px!important}
 }
 @media(max-width:919px){
@@ -2378,7 +2395,7 @@ html[dir="rtl"]:root[data-theme="dark"] .set-sel{background-position:left 12px c
   body.has-mm-panel .map-rail,body.has-wayfind .map-rail{opacity:0;pointer-events:none}
   /* Clean full-width mobile panels below search + chip bar (with sticky bottom Start CTA!) */
   .mm-panel{max-height:calc(100dvh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:16px!important}
-  .indoor-hud{left:12px!important;right:auto!important;transform:none!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 124px)!important}
+  .indoor-hud{left:12px!important;right:auto!important;transform:none!important;bottom:calc(38px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 124px)!important}
   body.has-active-route .indoor-hud{max-width:calc(100vw - 132px)!important}
   /* Mobile GPU Fast-Path: skip expensive backdrop-filter blur over live 60fps WebGL canvas while keeping crisp high-opacity surfaces */
   .mm-chip,.scope-cat-chip,.mob-fab,.rail-btn,.rail-pill-grp,.floor-dock,.featured-venues-strip,
@@ -2772,11 +2789,11 @@ html[dir="rtl"] body.is-embed:not(.is-kiosk):has(.maplibregl-ctrl-attrib.maplibr
   .mm-chip-strip .mm-chip,.mm-chip-strip .scope-cat-chip{height:33px!important;padding:0 9px!important;font-size:11.8px!important;flex-shrink:0!important}
   .mm-chip-strip #btn-directions{order:-2;padding:0 11px!important}
   .mm-chip-strip #btn-dir-clr{order:-1;width:28px;height:28px;padding:0;font-size:14px}
-  .mm-chip-strip #btn-venues{order:0}
-  .mm-chip-strip #btn-park-quick{order:1}
+  .mm-chip-strip .scope-cat-chip.ls-dir-chip{order:0}
+  .mm-chip-strip #btn-venues{order:1}
   .mm-chip-strip #btn-saved{order:2}
+  .mm-chip-strip #btn-park-quick{order:3}
   .mm-chip-strip .scope-cat-chip{order:10}
-  .mm-chip-strip .scope-cat-chip.ls-dir-chip{order:3}
   body.has-indoor-hud .map-rail,body.has-loc-scope .map-rail{top:calc(108px + env(safe-area-inset-top))!important}
   body.has-indoor-hud .search-area-pill,body.has-loc-scope .search-area-pill{top:calc(108px + env(safe-area-inset-top))!important}
   body.has-indoor-hud:not(.has-mm-panel) .toast,body.has-loc-scope:not(.has-mm-panel) .toast{top:calc(108px + env(safe-area-inset-top))!important;bottom:auto!important}
@@ -3125,7 +3142,11 @@ body.has-dir-picking .dp-top-card .dp-scope-bar.show,
   body.has-dir-mode:not(.has-dir-steps) .dp-route-sheet.has-route .dp-ropt-title,
   body.has-route-docked:not(.has-dir-steps) .dp-route-sheet.has-route .dp-ropt-title{font-size:11.8px}
   body.has-dir-mode:not(.has-dir-steps) .dp-route-sheet .dp-foot,
-  body.has-route-docked:not(.has-dir-steps) .dp-route-sheet .dp-foot{padding:4px 10px 8px;border-top:none;box-shadow:none}
+  body.has-route-docked:not(.has-dir-steps) .dp-route-sheet .dp-foot{padding:4px 10px 8px;border-top:none;box-shadow:none;flex-shrink:0}
+  body.has-dir-mode:not(.has-dir-steps) .dp-route-sheet .dp-sum-warn,
+  body.has-route-docked:not(.has-dir-steps) .dp-route-sheet .dp-sum-warn{font-size:11.2px;padding:5px 8px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.has-dir-mode:not(.has-dir-steps) .dp-route-sheet .dp-sum-warn[hidden],
+  body.has-route-docked:not(.has-dir-steps) .dp-route-sheet .dp-sum-warn[hidden]{display:none!important}
   /* Expanded steps mode: Show scrollable timeline & floor-leg strip cleanly */
   body.has-dir-mode.has-dir-steps .dp-route-sheet .dp-body,
   body.has-route-docked.has-dir-steps .dp-route-sheet .dp-body{overflow-y:auto;flex:1;min-height:0}
@@ -3138,13 +3159,19 @@ body.has-dir-picking .dp-top-card .dp-scope-bar.show,
   /* Hide MapLibre attribution button while Directions bottom sheet occupies bottom edge (avoids occlusion overlap) */
   body.has-dir-mode:not(.has-dir-picking) .maplibregl-ctrl-attrib,
   body.has-route-docked .maplibregl-ctrl-attrib{opacity:0!important;pointer-events:none!important}
-  /* Keep right-edge Floor Switcher interactive in the open map window during mobile Directions Peek! */
+  /* Keep right-edge Fullscreen/3D/Layers/Floor controls cleanly BELOW #dp-top-card (matches .top-right-utils on left) */
   body.has-dir-mode:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
     opacity:1!important;pointer-events:none!important;
-    top:calc(142px + env(safe-area-inset-top))!important;
+    top:calc(214px + env(safe-area-inset-top))!important;
+  }
+  body.has-dir-mode.has-dir-top-collapsed:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
+    top:calc(70px + env(safe-area-inset-top))!important;
+  }
+  body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
+    top:calc(268px + env(safe-area-inset-top))!important;
   }
   body.has-dir-mode .toast{
-    top:calc(144px + env(safe-area-inset-top))!important;bottom:auto!important;height:auto!important;
+    top:calc(214px + env(safe-area-inset-top))!important;bottom:auto!important;height:auto!important;
   }
 }
 .dp-sum-fl.is-lift{background:#DCFCE7;color:#166534}
@@ -3319,8 +3346,8 @@ html[dir="rtl"] .wf-3d-hud-tr{right:8px;left:auto;direction:ltr}
   }
   body.has-dir-mode .toast,
   body.has-route-docked .toast{
-    top:auto!important;
-    bottom:calc(148px + env(safe-area-inset-bottom))!important;
+    top:calc(244px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
     left:50%!important;
     transform:translateX(-50%)!important;
     max-width:calc(100vw - 28px)!important;
@@ -3363,9 +3390,9 @@ html[dir="rtl"] .wf-3d-hud-tr{right:8px;left:auto;direction:ltr}
   }
   /* Hide duplicate mobile red X FAB when Resume pill already provides a clear X */
   body.has-resume-bar #mob-fab-dir-clr{display:none!important}
-  /* RTL Mobile fixes: clear left-mirrored FAB stack & flip search input / arrows */
+  /* RTL Mobile fixes: clear left-mirrored FAB stack (Snap Sign width ~124px + 14px gap) & flip search input / arrows */
   html[dir="rtl"] .maplibregl-ctrl-attrib.maplibregl-compact{
-    margin:0 0 calc(10px + env(safe-area-inset-bottom)) 116px!important;
+    margin:0 0 calc(10px + env(safe-area-inset-bottom)) 142px!important;
   }
   html[dir="rtl"] .mob-fab.dir svg{transform:scaleX(-1)}
   html[dir="rtl"] .search-pill input{direction:rtl;text-align:right;unicode-bidi:plaintext}
@@ -3375,14 +3402,17 @@ html[dir="rtl"] .wf-3d-hud-tr{right:8px;left:auto;direction:ltr}
   }
   body.has-dir-mode:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
     opacity:1!important;pointer-events:none!important;
-    top:calc(176px + env(safe-area-inset-top))!important;
+    top:calc(214px + env(safe-area-inset-top))!important;
+  }
+  body.has-dir-mode.has-dir-top-collapsed:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
+    top:calc(70px + env(safe-area-inset-top))!important;
   }
   body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
-    top:calc(238px + env(safe-area-inset-top))!important;
+    top:calc(268px + env(safe-area-inset-top))!important;
   }
-  /* Keep MapLibre attribution icon cleanly left of the bottom-right blue Directions + clear FABs */
+  /* Keep MapLibre attribution icon cleanly left of the bottom-right Snap Sign FAB (~124px wide + 12px edge) */
   .maplibregl-ctrl-attrib.maplibregl-compact{
-    margin:0 116px calc(10px + env(safe-area-inset-bottom)) 0!important;
+    margin:0 142px calc(10px + env(safe-area-inset-bottom)) 0!important;
   }
   /* Lift attribution cleanly above outdoor Featured Venues strip (below elevated FAB stack) so zero overlap occurs */
   body:has(#featured-venues-strip.show) .maplibregl-ctrl-attrib.maplibregl-compact{
@@ -3666,8 +3696,8 @@ html[dir="rtl"] .dp-leg-card{text-align:right}
 /* Tablet Portrait (600px–919px, tall portrait only — never matches short landscape phones!): wrap chip strip cleanly without clipping & center bottom cards clear of corner attribution */
 @media (min-width:600px) and (max-width:919px) and (min-height:600px){
   .mm-chip-strip{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:6px!important}
-  .map-rail{top:calc(146px + env(safe-area-inset-top))!important}
-  body.has-indoor-hud .map-rail,body.has-loc-scope .map-rail{top:calc(154px + env(safe-area-inset-top))!important}
+  body:not(.has-dir-mode) .map-rail{top:calc(146px + env(safe-area-inset-top))!important}
+  body.has-indoor-hud:not(.has-dir-mode) .map-rail,body.has-loc-scope:not(.has-dir-mode) .map-rail{top:calc(154px + env(safe-area-inset-top))!important}
   body.has-indoor-hud .search-area-pill,body.has-loc-scope .search-area-pill{top:calc(154px + env(safe-area-inset-top))!important}
   .sheet{width:min(540px,calc(100vw - 28px))!important}
   body.has-dir-mode .dp-route-sheet,
@@ -4204,6 +4234,11 @@ body.is-sat-map .istep-alt-c-sub{color:#CBD5E1}
 }
 .wf-sf-pill.is-unavail{background:#DC2626!important;color:#FFFFFF!important;border-color:#FCA5A5!important}
 .wf-sf-pill.is-unconf{background:#D97706!important;color:#FFFFFF!important;border-color:#FDE68A!important}
+@media(max-width:520px){
+  .wf-head .wf-sf-pill{max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.8px!important;padding:3px 7px!important}
+  .wf-head:has(.wf-sf-pill:not([hidden])) .wf-hdr-from,
+  .wf-head:has(.wf-sf-pill:not([hidden])) .wf-hdr-arr{display:none!important}
+}
 
 /* Mobile Landscape & Short-Height Viewports (e.g. 844x390 rotated phone): eliminate right-rail vs FAB collisions */
 @media (max-width:919px) and (max-height:500px){
@@ -4891,3 +4926,15 @@ html[dir="rtl"] #venues-fl-pills.venues-fl-pills{
   html:root[dir="rtl"] #wayfind-modal .wf-3d-canvas{left:0!important;right:auto!important}
   html:root[dir="rtl"] .wf-nogps-coach,html:root[dir="rtl"] .wf-bottom-hud-bar{left:8px!important;right:calc(52% + 8px)!important}
 }
+
+/* Option B Admin-only Map Builder isolation (zero FOUC + overrides ?builder=1 / Owner Tools for non-admins) */
+[data-admin-only]{display:none!important}
+html:not(.is-admin-session) #top-ai-pill,
+html:not(.is-admin-session) #mob-ai-chip,
+html:not(.is-admin-session) #venues-ai-link,
+html:not(.is-admin-session) #set-ai-planner-link,
+html.admin-visitor-preview #top-ai-pill,
+html.admin-visitor-preview #mob-ai-chip,
+html.admin-visitor-preview #venues-ai-link,
+html.admin-visitor-preview #set-ai-planner-link{display:none!important}
+html.is-admin-session:not(.admin-visitor-preview) [data-non-admin-only]{display:none!important}

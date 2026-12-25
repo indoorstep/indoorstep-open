@@ -19,11 +19,11 @@
 <meta property="og:url" content="https://indoorstep.org/">
 <meta property="og:title" content="IndoorStep — AI Indoor Mapping &amp; Live Offline Map App">
 <meta property="og:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes — 100% offline.">
-<meta property="og:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=4">
+<meta property="og:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=5">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="IndoorStep — AI Indoor Mapping &amp; Live Offline Map App">
 <meta name="twitter:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes — 100% offline.">
-<meta name="twitter:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=4">
+<meta name="twitter:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=5">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./vendor/maplibre-gl.css">
 <link rel="stylesheet" href="./app.css">
@@ -39,7 +39,7 @@
 <div class="app">
   <h1 class="sr-only">IndoorStep — Live Offline Map App, 3D Indoor Wayfinding &amp; Delivery Pins</h1>
   <div class="map-wrap">
-    <!-- DUAL-LAYOUT FLOATING SEARCH & TOOLBAR (GOOGLE MAPS MOBILE / CLEAN 400px LAPTOP DOCK) -->
+    <!-- DUAL-LAYOUT FLOATING SEARCH -->
     <div class="top-bar">
       <div class="mm-bar">
         <form class="search-pill" id="search-form" autocomplete="off">
@@ -89,7 +89,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span class="mm-badge" id="saved-badge">0</span>
         </button>
-        <a class="mm-chip mob-ai-chip" id="mob-ai-chip" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="For venue owners &amp; contributors: build or edit indoor maps with AI" aria-label="Map Builder (Owner)"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5.5 9.5l5.1-1.9L12 3z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
+        <a class="mm-chip mob-ai-chip" id="mob-ai-chip" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="Admin-only: build or edit indoor maps with AI" aria-label="Map Builder (Admin)"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5.5 9.5l5.1-1.9L12 3z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
         <button class="mm-chip ic-only" id="btn-settings" type="button" title="Settings" aria-label="Settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -115,7 +115,7 @@
         <div class="typo-opts" id="typo-opts"></div>
       </div>
 
-      <!-- GOOGLE-MAPS MORPHED FROM -> TO DIRECTIONS HEADER + SPLIT-VIEW ROUTE SHEET -->
+      <!-- DIRECTIONS -->
       <div class="mm-panel" id="dir-panel" role="region" aria-label="Directions From and To">
         <div class="dp-top-card" id="dp-top-card">
           <div class="dp-nav-hdr" id="dp-nav-hdr">
@@ -281,7 +281,8 @@
         <div class="venues-foot" id="venues-foot">
           <div class="venues-foot-row">
             <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none">+ Import .isdir / URL</button>
-            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
+            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
+            <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim"><span aria-hidden="true">&#x2728;</span><span>Request a Venue Map (Free Trial)</span></a>
             <button type="button" class="info-ic-btn" id="venues-terms-line" data-info-toggle="venues-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety" style="display:none">&#x24D8;</button>
           </div>
           <div class="nav-disc-body nav-disc-drawer" id="venues-info-drawer" hidden>
@@ -303,7 +304,7 @@
       </div>
     </div>
 
-    <!-- MAPLIBRE VECTOR MAP, OPTIONAL GOOGLE MAPS & 100% OFFLINE RADAR CANVAS -->
+    <!-- MAP -->
     <div id="map"></div>
     <button type="button" class="search-area-pill" id="search-area-pill" aria-label="Search this map area">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -312,9 +313,9 @@
     <div id="gmap"></div>
     <canvas id="radar"></canvas>
 
-    <!-- SUBTLE TOP-RIGHT UTILITY CLUSTER (AI PLANNER SHORTCUT + 1-TAP GLOBE LANGUAGE SWITCHER) -->
+    <!-- TOP-RIGHT -->
     <div class="top-right-utils" id="top-right-utils">
-      <a class="top-ai-pill" id="top-ai-pill" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="For venue owners &amp; contributors: create or edit indoor floorplans with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
+      <a class="top-ai-pill" id="top-ai-pill" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="Admin-only: create or edit indoor floorplans with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
       <div class="top-lang-wrap" id="top-lang-wrap">
         <svg class="top-lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18 13.5 13.5 0 0 0 0-18Z"/></svg>
         <select class="top-lang-sel" id="top-lang-sel" aria-label="Language" title="Switch language (12 languages)"></select>
@@ -354,7 +355,7 @@
       </div>
     </div>
 
-    <!-- DEDICATED MOBILE BOTTOM-RIGHT THUMB-ZONE FABS (GPS, DEDICATED SCAN QR, DIRECTIONS) -->
+    <!-- MOBILE FABS -->
     <div class="mob-fab-stack" id="mob-fab-stack" aria-label="Quick actions">
       <button class="mob-fab gps" id="mob-fab-gps" type="button" title="My Current Location (GPS)" aria-label="Locate My GPS">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-opacity="0.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -424,7 +425,7 @@
     </div>
   </div>
 
-  <!-- AUTOMATIC FLOATING BOTTOM-CENTER PIN DIALOG (APPEARS AFTER PIN IS DROPPED) -->
+  <!-- PIN SHEET -->
   <div class="sheet" id="main-sheet" role="region" aria-label="Dropped IndoorStep details">
     <div class="sheet-in">
       <div class="arrival-bar arrival-card" id="arrival-bar">
@@ -506,8 +507,8 @@
         <input class="pc-spot-in" id="pc-spot-quick" type="text" maxlength="40" data-i18n-ph="spot_quick_ph" placeholder="Add gate, shop, or landmark (e.g. Gate C14)..." aria-label="Add gate, asset tag, room, or landmark label">
       </div>
       <div class="pc-spot-warn" id="pc-spot-warn" role="status"></div>
-      <a class="pc-unmapped-cta" id="pc-unmapped-cta" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener">
-        <span data-i18n="unmapped_cta">&#x2728; Map this building indoors (AI · 10s)</span>
+      <a class="pc-unmapped-cta" id="pc-unmapped-cta" href="/pricing#claim">
+        <span id="pc-unmapped-cta-txt">&#x2728; Request a 3D map for this building (Free 30-day trial)</span>
         <span class="pc-unmapped-arr" aria-hidden="true">&rarr;</span>
       </a>
       <a class="pc-sl-cta" id="pc-shortlink-cta" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener" hidden>
@@ -519,7 +520,7 @@
         <button type="button" class="pc-micro-chip is-meet" id="pc-meet-live-btn" title="Create 60-min zero-login Meet in the Middle link">&#x1F91D; <span data-i18n="pc_live_meet">Live Meet</span></button>
       </div>
 
-      <!-- CONTEXT-SMART INDOOR ACTIONS: [I'm Here / ✓ You're Here] + [Directions to/from Here] + [Copy][Share][Save] -->
+      <!-- ACTIONS -->
       <div class="pc-acts">
         <div class="pc-primary-row">
           <button class="pc-here-btn" id="act-here" type="button" title="Orient app to this spot (manual I'm Here)" aria-label="I'm Here">
@@ -563,7 +564,7 @@
   </div>
 </div>
 
-<!-- ONE UNIFIED MAZEMAP-STYLE TABBED SHARE MODAL (LINK · EMBED & CODE · QR CODE) -->
+<!-- SHARE MODAL -->
 <div class="modal" id="qr-modal" role="dialog" aria-modal="true" aria-label="Share IndoorStep">
   <div class="modal-card share-card">
     <div class="sh-top">
@@ -676,7 +677,7 @@
   </div>
 </div>
 
-<!-- ONE UNIFIED MAZEMAP-STYLE SETTINGS MODAL (SCREENSHOT 3) -->
+<!-- SETTINGS MODAL -->
 <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="modal-card set-card">
     <div class="set-head">
@@ -749,7 +750,7 @@
         <span id="area-dir-txt" data-i18n="set_area_dir">Area Directory</span>
         <span class="area-dir-cnt" id="area-dir-cnt" style="padding:1px 6px;font-size:10px" data-i18n="area_dir_open">Open</span>
       </button>
-      <a class="set-tool-btn is-ai owner-only-row" id="set-ai-planner-link" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder_ai">Map Builder (AI)</span></a>
+      <a class="set-tool-btn is-ai owner-only-row" id="set-ai-planner-link" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder_ai">Map Builder (AI)</span></a>
       <a class="set-tool-btn is-shortlink owner-only-row" id="set-shortlink-link" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener"><span aria-hidden="true">&#x1F517;</span><span>Short Link &amp; Arrival QR</span></a>
       <a class="set-tool-btn owner-only-row" data-site-href="studio.html" href="studio.html" data-i18n="nav_studio">QR Studio</a>
       <a class="set-tool-btn owner-only-row" data-site-href="arrival.html" href="arrival.html" data-i18n="nav_arrival">Arrival Kit</a>
@@ -841,7 +842,7 @@
   </div>
 </div>
 
-<!-- LIGHTWEIGHT 100%-OFFLINE TERMS OF SERVICE & NAVIGATION SAFETY MODAL -->
+<!-- TERMS MODAL -->
 <div class="modal" id="terms-modal" role="dialog" aria-modal="true" aria-label="Terms of Service and Navigation Safety Disclaimer">
   <div class="modal-card terms-card">
     <div class="set-head" style="margin-bottom:10px">
@@ -868,7 +869,7 @@
   </div>
 </div>
 
-<!-- INSTALLER LIVE COMPASS PLACEMENT VERIFICATION MODAL (?verify=1) -->
+<!-- INSTALLER MODAL -->
 <div class="modal" id="installer-verify-modal" role="dialog" aria-modal="true" aria-label="Installer Plaque Placement Verification">
   <div class="modal-card iv-card">
     <div class="iv-banner" id="iv-banner" style="background:#1E293B">
@@ -992,7 +993,7 @@
   </div>
 </div>
 
-<!-- LIVE 3D WAYFINDING HUD (GOOGLE MAPS–STYLE FULL-BLEED 3D POV + FLOATING HUD) -->
+<!-- WAYFIND HUD -->
 <div class="modal" id="wayfind-modal">
   <div class="modal-card wf-card" id="wf-card" tabindex="-1">
     <div class="wf-min-strip" id="wf-min-strip" title="Tap to expand 3D Guide">
@@ -1196,7 +1197,7 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           <span class="wf-btn-lbl" data-i18n="wf_exit">Exit</span>
         </button>
-        <button class="wf-btn wf-sec-act" id="wf-rescan" type="button" title="Snap a nearby sign to locate yourself (photo is never saved)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/><line x1="7" y1="12" x2="17" y2="12"/></svg><span data-i18n="wf_snap_sign">Snap Sign</span></button>
+        <button class="wf-btn wf-sec-act" id="wf-rescan" type="button" aria-label="Snap a nearby sign to locate yourself" title="Snap a nearby sign to locate yourself (photo is never saved)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/><line x1="7" y1="12" x2="17" y2="12"/></svg><span data-i18n="wf_snap_sign">Snap Sign</span></button>
         <button class="wf-btn wf-lost-btn" id="wf-lost-btn" type="button" data-i18n="wf_lost_btn" title="Lost or off-route? Tap a nearby landmark you can see to snap back on route">Lost?</button>
         <div class="wf-step-pair" id="wf-step-pair">
           <button class="wf-btn prev-step" id="wf-checkin-prev" type="button" title="Go back to previous step" aria-label="Previous step">&larr; <span class="wf-prev-lbl" data-i18n="wf_prev_step">Prev</span></button>
@@ -1208,7 +1209,7 @@
   </div>
 </div>
 
-<!-- SAVED FAVOURITES, PARKED CAR & RECENT SCANS DRAWER (REPLACES HISTORY-STACK TARGETTING) -->
+<!-- SAVED DRAWER -->
 <div class="modal modal-sheet" id="history-modal" role="dialog" aria-modal="true" aria-label="Saved Favourites and Recent Scans">
   <div class="off-card" id="hist-card">
     <div class="off-head drag-head" id="hist-drag-head" title="Drag header to move · Double-click to reset">
@@ -1580,7 +1581,7 @@
   <button type="button" class="fb-pick-cancel" id="fb-pick-cancel">Cancel</button>
 </div>
 <div class="toast" id="toast" dir="auto" role="status" aria-live="polite"></div>
-<!-- VISITOR FEEDBACK & ISSUE REPORTING MODAL (ZERO TRACKING / SENT TO VENUE OPERATOR INBOX) -->
+<!-- FEEDBACK MODAL -->
 <div class="modal" id="feedback-modal" role="dialog" aria-modal="true" aria-label="Send Feedback or Report Issue">
   <div class="modal-card fb-card">
     <div class="set-head">
@@ -1833,11 +1834,13 @@
 <script src="./geocode.js"></script>
 <script src="./google-maps-layer.js"></script>
 <script src="./search-scope.js"></script>
+<script src="./route-session.js"></script>
 <script src="./indoor-lod.js"></script>
 <script src="./curbside-ux.js"></script>
 <script src="./visitor-ux.js"></script>
 <script src="./app-venue-ux.js" defer></script>
 <script src="./app-storage-ui.js"></script>
+<script src="./app-secondary-ui.js"></script>
 <script src="./app-installer-verify.js"></script>
 <script src="./app-nav-3d.js"></script>
 <script src="./app-indoor-map.js"></script>

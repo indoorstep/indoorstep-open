@@ -25,7 +25,7 @@
       isExternalOutdoorSpot, isLandmarkOnlyPack, isLongDistanceRoutePts, isOutdoorSegment,
       isPointNearPack, isPublicSearchableRoomOrSpot, isShortlinkArrivalContext,
       isSkybridgeStop, isSpuriousTwoPhasePortalDetour, isUnofficialVenueMode,
-      locateMyGps, looksOutdoorPlaceQuery, matchesFeaturedSpot, matchesSavedCarQuery,
+      locateMyGps, maybeStartGrantedGpsWatch, looksOutdoorPlaceQuery, matchesFeaturedSpot, matchesSavedCarQuery,
       mergeRouteCombinations, openFeedbackModal, openPrepopulatedRoutePair, openScanModal, openShareModal, openWayfindModal,
       packHasInstalledPlaques, parseFloorNumeric, parseScopedRouteCombinations,
       persistLastScan, persistTarget, prettyFloorName, refreshIndoorThemePaint,
@@ -643,7 +643,7 @@
     }
     // Helper: pick nearest allowed Ground-floor building portal inside the active pack
     // Strictly honors portalDirection (entry_only / exit_only), fire exits, accessTier, pack.outages, and state.stepFree!
-    const findNearestPackEntrance = (refLat, refLon, preferWing, mode) => {
+    const findNearestPackEntrance = (refLat, refLon, preferWing, mode, insidePt) => {
       if (!pack) return null;
       const avoidSet = new Set(getEffectiveAvoidConnectors(pack).map(x => String(x || "").toLowerCase()));
       const candMap = new Map();
@@ -709,6 +709,19 @@
         }
       }
       if (wingEnt && wingD <= bestD + 85) return wingEnt;
+      // On multi-building campuses, NEVER hijack an entrance belonging to a completely different building!
+      const isMultiWingPack = Boolean(pack && Array.isArray(pack.indoorFloors) && pack.indoorFloors.some(f => Array.isArray(f && f.rooms) && f.rooms.filter(r => r && r.category === "shell").length >= 2));
+      if (isMultiWingPack && preferWing && !wingEnt) {
+        if (insidePt && isFinite(insidePt.lat) && isFinite(insidePt.lon)) {
+          let nearIn = null, nearInD = 32;
+          for (const ent of pool) {
+            const di = CP.haversineMeters(ent.lat, ent.lon, insidePt.lat, insidePt.lon);
+            if (di < nearInD) { nearInD = di; nearIn = ent; }
+          }
+          return nearIn;
+        }
+        return null;
+      }
       return bestEnt;
     };
     const mapResStop = (st, idx, firstOverride, resSteps) => {
@@ -727,64 +740,60 @@
       };
     };
 
+    const toRoutePt = (pt, fl) => ({ code: pt.code, lat: pt.lat, lon: pt.lon, floor: fl !== undefined ? fl : (pt.floor || ""), spot: pt.spot || "", label: pt.note || pt.label || pt.spot || pt.code });
+    const runPackRoute = (aPt, bPt, extra) => CP.computeOptimalAreaRoute(aPt, bPt, getAllActiveAreaSpots(), Object.assign({ venueGraphs: getAllActiveAreaGraphs(), indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree) }, getEffectiveRoutingSafetyOpts(pack), extra || {}));
+    const commitDirectOsmFallback = (label) => {
+      commitRouteStops([fromObj, toObj], { originMode: "step1" });
+      if (state.savedTarget){
+        state.savedTarget.smartRoute = { tier: 3, methodLabel: label || "OpenStreetMap Walking Route", twoPhase: false, stepFree: Boolean(state.stepFree), dynamicDirTarget: true };
+        persistTarget();
+      }
+      routed = true;
+    };
+    const commitTwoPhaseFallback = (stops, res, methodLabel) => {
+      commitRouteStops(stops, { originMode: "step1" });
+      if (state.savedTarget){
+        state.savedTarget.smartRoute = {
+          tier: res.tier || 1, methodLabel, twoPhase: true, stepFree: Boolean(state.stepFree),
+          warning: res.warning || "", accessibilityStatus: res.accessibilityStatus || "standard",
+          accessibilityBadge: res.accessibilityBadge || "",
+          usedLiftIds: res.usedLiftIds || [], usedLiftLabels: res.usedLiftLabels || [],
+          usedEscalatorIds: res.usedEscalatorIds || [], usedEscalatorLabels: res.usedEscalatorLabels || [],
+          dynamicDirTarget: true
+        };
+        persistTarget();
+      }
+      routed = true;
+    };
+
     // Case 1: BOTH endpoints outside active pack building shells -> prefer mapped campus footpaths (Tier 1 offline!) if tightly snapped, else direct OSM walking route
     if (!routed && pack && !fromWing && !toWing){
       if (CP.computeOptimalAreaRoute){
-        const allSpots1 = getAllActiveAreaSpots(), allGraphs1 = getAllActiveAreaGraphs();
-        const safetyOpts1 = getEffectiveRoutingSafetyOpts(pack);
-        const campProbe = CP.computeOptimalAreaRoute(
-          { code: fromObj.code, lat: fromObj.lat, lon: fromObj.lon, floor: "", spot: fromObj.spot || "", label: fromObj.note || fromObj.code },
-          { code: toObj.code, lat: toObj.lat, lon: toObj.lon, floor: "", spot: toObj.spot || "", label: toObj.note || toObj.code },
-          allSpots1,
-          Object.assign({ venueGraphs: allGraphs1, indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree), outsideStart: true, outsideEnd: true }, safetyOpts1)
-        );
+        const campProbe = runPackRoute(toRoutePt(fromObj, ""), toRoutePt(toObj, ""), { outsideStart: true, outsideEnd: true });
         if (campProbe && campProbe.ok && campProbe.tier === 1 && Array.isArray(campProbe.stops) && campProbe.stops.length >= 2){
           if (applyOptimalAreaRoute(fromObj, toObj, false, true, campProbe)) routed = true;
         }
       }
       if (!routed){
-        commitRouteStops([fromObj, toObj], { originMode: "step1" });
-        if (state.savedTarget){
-          const isPersDirect = Boolean(pack && (pack.sector === "personal_arrival" || isLandmarkOnlyPack(pack)));
-          state.savedTarget.smartRoute = { tier: 3, methodLabel: isPersDirect ? "Host Arrival Path" : "OpenStreetMap Walking Route", twoPhase: false, stepFree: Boolean(state.stepFree), dynamicDirTarget: true };
-          persistTarget();
-        }
-        routed = true;
+        const isPersDirect = Boolean(pack && (pack.sector === "personal_arrival" || isLandmarkOnlyPack(pack)));
+        commitDirectOsmFallback(isPersDirect ? "Host Arrival Path" : "OpenStreetMap Walking Route");
       }
     }
 
     // Case 2: Indoor Room -> Outdoor Place outside pack:
     // First run the full Two-Phase Portal Optimizer (honors portalDirection=exit_only/entry_only, outages & stepFree across ALL doors!)
     if (!routed && pack && fromWing && !toWing && CP.computeOptimalAreaRoute){
-      const allSpots = getAllActiveAreaSpots();
-      const allGraphs = getAllActiveAreaGraphs();
-      const safetyOptsExit = getEffectiveRoutingSafetyOpts(pack);
       const toEndFloorSafe = (!isExternalOutdoorSpot(toObj) && toObj.floor && String(toObj.floor).toUpperCase() !== "U0") ? toObj.floor : "";
-      const twoPhaseExit = CP.computeOptimalAreaRoute(
-        { code: fromObj.code, lat: fromObj.lat, lon: fromObj.lon, floor: fromObj.floor || "", spot: fromObj.spot || "", label: fromObj.note || fromObj.code },
-        { code: toObj.code, lat: toObj.lat, lon: toObj.lon, floor: toEndFloorSafe, spot: toObj.spot || "", label: toObj.note || toObj.code },
-        allSpots,
-        Object.assign({ venueGraphs: allGraphs, indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree), outsideStart: false, outsideEnd: !toEndFloorSafe }, safetyOptsExit)
-      );
+      const twoPhaseExit = runPackRoute(toRoutePt(fromObj), toRoutePt(toObj, toEndFloorSafe), { outsideStart: false, outsideEnd: !toEndFloorSafe });
       if (twoPhaseExit && twoPhaseExit.ok && twoPhaseExit.tier === 1 && Array.isArray(twoPhaseExit.stops) && twoPhaseExit.stops.length >= 2){
-        if (isSpuriousTwoPhasePortalDetour(twoPhaseExit.stops, fromObj, toObj, pack, "exit")){
-          commitRouteStops([fromObj, toObj], { originMode: "step1" });
-          if (state.savedTarget){
-            state.savedTarget.smartRoute = { tier: 3, methodLabel: "OpenStreetMap Walking Route", twoPhase: false, stepFree: Boolean(state.stepFree), dynamicDirTarget: true };
-            persistTarget();
-          }
-          routed = true;
+        if (twoPhaseExit.twoPhase && isSpuriousTwoPhasePortalDetour(twoPhaseExit.stops, fromObj, toObj, pack, "exit")){
+          commitDirectOsmFallback();
         } else if (applyOptimalAreaRoute(fromObj, toObj, false, true, twoPhaseExit)) routed = true;
       }
       if (!routed){
-        const bestEnt = findNearestPackEntrance(toObj.lat, toObj.lon, fromWing, "exit");
+        const bestEnt = findNearestPackEntrance(toObj.lat, toObj.lon, fromWing, "exit", fromObj);
         if (bestEnt && !isSpuriousTwoPhasePortalDetour([fromObj, bestEnt], fromObj, toObj, pack, "exit")){
-          const exitRes = CP.computeOptimalAreaRoute(
-            { code: fromObj.code, lat: fromObj.lat, lon: fromObj.lon, floor: fromObj.floor || "", spot: fromObj.spot || "", label: fromObj.note || fromObj.code },
-            { code: bestEnt.code, lat: bestEnt.lat, lon: bestEnt.lon, floor: bestEnt.floor || "U0", spot: bestEnt.spot || "", label: bestEnt.label || bestEnt.spot || "Entrance" },
-            allSpots,
-            Object.assign({ venueGraphs: allGraphs, indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree) }, safetyOptsExit)
-          );
+          const exitRes = runPackRoute(toRoutePt(fromObj), toRoutePt(bestEnt, bestEnt.floor || "U0"));
           if (exitRes && exitRes.ok && Array.isArray(exitRes.stops) && exitRes.stops.length >= 1){
             const exitStops = exitRes.stops.map((st, idx) => mapResStop(st, idx, fromObj.note, exitRes.steps));
             if (toObj.floor && String(toObj.floor).toUpperCase() !== "U0" && !isSavedCarAnchorPt(toObj) && !isExternalOutdoorSpot(toObj)){
@@ -799,12 +808,7 @@
               });
             }
             exitStops.push(toObj);
-            commitRouteStops(exitStops, { originMode: "step1" });
-            if (state.savedTarget){
-              state.savedTarget.smartRoute = { tier: exitRes.tier || 1, methodLabel: "Indoor Exit + OSM Walking Route", twoPhase: true, stepFree: Boolean(state.stepFree), warning: exitRes.warning || "", accessibilityStatus: exitRes.accessibilityStatus || "standard", accessibilityBadge: exitRes.accessibilityBadge || "", usedLiftIds: exitRes.usedLiftIds || [], usedLiftLabels: exitRes.usedLiftLabels || [], usedEscalatorIds: exitRes.usedEscalatorIds || [], usedEscalatorLabels: exitRes.usedEscalatorLabels || [], dynamicDirTarget: true };
-              persistTarget();
-            }
-            routed = true;
+            commitTwoPhaseFallback(exitStops, exitRes, "Indoor Exit + OSM Walking Route");
           }
         }
       }
@@ -813,45 +817,21 @@
     // Case 3: Outdoor Place outside pack (e.g. car park, street, station) -> Indoor Room inside pack:
     // First run the full Two-Phase Portal Optimizer (honors portalDirection=entry_only/exit_only, outages & stepFree across ALL doors!)
     if (!routed && pack && !fromWing && toWing && CP.computeOptimalAreaRoute){
-      const allSpots = getAllActiveAreaSpots();
-      const allGraphs = getAllActiveAreaGraphs();
-      const safetyOptsIn3 = getEffectiveRoutingSafetyOpts(pack);
       const fromStartFloorSafe = (!isExternalOutdoorSpot(fromObj) && fromObj.floor && String(fromObj.floor).toUpperCase() !== "U0") ? fromObj.floor : "";
-      const twoPhaseIn = CP.computeOptimalAreaRoute(
-        { code: fromObj.code, lat: fromObj.lat, lon: fromObj.lon, floor: fromStartFloorSafe, spot: fromObj.spot || "", label: fromObj.note || fromObj.code },
-        { code: toObj.code, lat: toObj.lat, lon: toObj.lon, floor: toObj.floor || "", spot: toObj.spot || "", label: toObj.note || toObj.code },
-        allSpots,
-        Object.assign({ venueGraphs: allGraphs, indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree), outsideStart: !fromStartFloorSafe, outsideEnd: false }, safetyOptsIn3)
-      );
+      const twoPhaseIn = runPackRoute(toRoutePt(fromObj, fromStartFloorSafe), toRoutePt(toObj), { outsideStart: !fromStartFloorSafe, outsideEnd: false });
       if (twoPhaseIn && twoPhaseIn.ok && twoPhaseIn.tier === 1 && Array.isArray(twoPhaseIn.stops) && twoPhaseIn.stops.length >= 2){
-        if (isSpuriousTwoPhasePortalDetour(twoPhaseIn.stops, fromObj, toObj, pack, "enter")){
-          commitRouteStops([fromObj, toObj], { originMode: "step1" });
-          if (state.savedTarget){
-            state.savedTarget.smartRoute = { tier: 3, methodLabel: "OpenStreetMap Walking Route", twoPhase: false, stepFree: Boolean(state.stepFree), dynamicDirTarget: true };
-            persistTarget();
-          }
-          routed = true;
+        if (twoPhaseIn.twoPhase && isSpuriousTwoPhasePortalDetour(twoPhaseIn.stops, fromObj, toObj, pack, "enter")){
+          commitDirectOsmFallback();
         } else if (applyOptimalAreaRoute(fromObj, toObj, false, true, twoPhaseIn)) routed = true;
       }
       if (!routed){
-        const bestEnt = findNearestPackEntrance(fromObj.lat, fromObj.lon, toWing, "enter");
+        const bestEnt = findNearestPackEntrance(fromObj.lat, fromObj.lon, toWing, "enter", toObj);
         if (bestEnt && !isSpuriousTwoPhasePortalDetour([bestEnt, toObj], fromObj, toObj, pack, "enter") && CP.haversineMeters(fromObj.lat, fromObj.lon, bestEnt.lat, bestEnt.lon) >= 10){
-          const inRes = CP.computeOptimalAreaRoute(
-            { code: bestEnt.code, lat: bestEnt.lat, lon: bestEnt.lon, floor: bestEnt.floor || "U0", spot: bestEnt.spot || "", label: bestEnt.label || bestEnt.spot || "Entrance" },
-            { code: toObj.code, lat: toObj.lat, lon: toObj.lon, floor: toObj.floor || "", spot: toObj.spot || "", label: toObj.note || toObj.code },
-            allSpots,
-            Object.assign({ venueGraphs: allGraphs, indoorFloors: pack && pack.indoorFloors, stepFree: Boolean(state.stepFree) }, safetyOptsIn3)
-          );
+          const inRes = runPackRoute(toRoutePt(bestEnt, bestEnt.floor || "U0"), toRoutePt(toObj));
           if (inRes && inRes.ok && Array.isArray(inRes.stops) && inRes.stops.length >= 1){
             const inStops = inRes.stops.map((st, idx) => mapResStop(st, idx, null, inRes.steps));
             inStops[inStops.length - 1] = Object.assign({}, inStops[inStops.length - 1], { note: toObj.note });
-            const fullChain = [fromObj].concat(inStops);
-            commitRouteStops(fullChain, { originMode: "step1" });
-            if (state.savedTarget){
-              state.savedTarget.smartRoute = { tier: inRes.tier || 1, methodLabel: "OSM Walking + Indoor Guide", twoPhase: true, stepFree: Boolean(state.stepFree), warning: inRes.warning || "", accessibilityStatus: inRes.accessibilityStatus || "standard", accessibilityBadge: inRes.accessibilityBadge || "", usedLiftIds: inRes.usedLiftIds || [], usedLiftLabels: inRes.usedLiftLabels || [], usedEscalatorIds: inRes.usedEscalatorIds || [], usedEscalatorLabels: inRes.usedEscalatorLabels || [], dynamicDirTarget: true };
-              persistTarget();
-            }
-            routed = true;
+            commitTwoPhaseFallback([fromObj].concat(inStops), inRes, "OSM Walking + Indoor Guide");
           }
         }
       }
@@ -1102,6 +1082,7 @@
       ensurePackGraphLoaded(dirActPk);
     }
     if (typeof syncCompassOrientationListener === "function") syncCompassOrientationListener();
+    if (typeof maybeStartGrantedGpsWatch === "function") maybeStartGrantedGpsWatch();
 
     if (searchPrefill && searchPrefill.resolved && searchPrefill.item){
       const spItem = searchPrefill.item;
@@ -1185,6 +1166,7 @@
     const segOutdoor = typeof findOutdoorSegments === "function"
       ? findOutdoorSegments(pts, pack)
       : pts.slice(0, -1).map((x, idx) => isOutdoorSegment(x, pts[idx + 1], pack));
+    let accOutdoorSurveyedM = 0;
 
     for (let i = 0; i < pts.length - 1; i++){
       const a = pts[i], b = pts[i + 1];
@@ -1251,12 +1233,24 @@
         }
         pushWalkLeg(segM, segSec, true, "U0", b.lat, b.lon, (foot && foot.ok) ? "Via OpenStreetMap footpaths" : "Outdoor walk", Boolean(foot && foot.ok));
         if (foot && foot.ok && Array.isArray(foot.steps) && foot.steps.length){
+          accOutdoorSurveyedM = 0;
           foot.steps.forEach(st => {
             const stTxt = st && (st.instruction || st.text);
             if (stTxt) details.push({ text: localizeDistText(stTxt), floor: "U0", lat: st.lat || b.lat, lon: st.lon || b.lon });
           });
         } else {
-          details.push({ text: "Walk " + fmtDist(segM) + " outdoors toward " + (b.note || b.spot || "Entrance"), floor: "U0", lat: b.lat, lon: b.lon });
+          accOutdoorSurveyedM += segM;
+          const bIsGenericWalkNode = Boolean(
+            i + 1 < pts.length - 1 && segOutdoor[i + 1] && (
+              b.category === "corridor" || b.role === "waypoint" ||
+              /^C\d+$|^CORR/i.test(String(b.spot || "")) ||
+              /\b(?:campus\s*walkway|hospital\s*walkway|road\s*pavement|white\s*pedestrian\s*path|pedestrian\s*path|campus\s*footpath|footpath|walkway|corridor|junction)\b/i.test(String(b.note || ""))
+            )
+          );
+          if (!bIsGenericWalkNode){
+            details.push({ text: "Walk " + fmtDist(accOutdoorSurveyedM) + " outdoors toward " + (b.note || b.spot || "Entrance"), floor: "U0", lat: b.lat, lon: b.lon });
+            accOutdoorSurveyedM = 0;
+          }
         }
         if (wEnter){
           legs.push({ kind: "door", doorType: "enter", floor: fb, lat: b.lat, lon: b.lon, title: "Enter building", sub: b.note || b.spot || wEnter });
@@ -1423,8 +1417,9 @@
     if (!panel || (state.activePanel !== "directions" && !isDocked)) return;
     const ch = getActiveRouteChain();
     const tripOriginPt = (ch && ch.stops && ch.stops.length >= 2) ? ch.stops[0] : null;
-    const fromPt = (tripOriginPt && state.lastScan && state.lastScan.visitedVia === "manual" && state.lastScan.code !== tripOriginPt.code)
-      ? tripOriginPt
+    const RS_DIR = window.IndoorStepRouteSession;
+    const fromPt = (RS_DIR && typeof RS_DIR.resolveDisplayOrigin === "function")
+      ? RS_DIR.resolveDisplayOrigin(tripOriginPt, state.lastScan, { maxGpsDriftM: 2500 })
       : (state.lastScan || tripOriginPt);
     const toPt = state.savedTarget || null;
     if ($("dp-dock-txt") && toPt){
@@ -1553,6 +1548,7 @@
       : null;
     if (farHandoff){
       if (sumEl) sumEl.classList.add("show");
+      if (optsEl){ optsEl.innerHTML = ""; optsEl.classList.remove("show"); }
       if (legsEl){ legsEl.innerHTML = ""; legsEl.classList.remove("show"); legsEl._legs = []; }
       if ($("dp-sum-title")) $("dp-sum-title").innerHTML = '&#x1F697; Long Distance &middot; Drive / Transit';
       if ($("dp-eta")) $("dp-eta").textContent = "📍 " + farHandoff.kmStr + " apart";
@@ -2021,6 +2017,7 @@
       const destLabelClean = cleanLandmarkName(endPt, "");
       if (activePack && activePack.id && destLabelClean && typeof sendVenueTelemetry === "function"){
         sendVenueTelemetry(activePack.id, "route", { destination: destLabelClean });
+        if (state.stepFree) sendVenueTelemetry(activePack.id, "step_free_route", { destination: destLabelClean });
         const actFsRt = getActiveFeaturedSpot(activePack);
         if (actFsRt && matchesFeaturedSpot(actFsRt, { code: toPt && toPt.code, name: destLabelClean }) && (Date.now() - getLastFeaturedRouteTs()) > 2500){
           setLastFeaturedRouteTs(Date.now());
@@ -3195,11 +3192,16 @@
   if ($("dp-swap")) $("dp-swap").addEventListener("click", () => {
     closeDirPicker({ blur: true });
     const ch = getActiveRouteChain();
-    const curFrom = state.lastScan || (ch && ch.stops.length >= 2 ? ch.stops[0] : null);
-    const curTo = state.savedTarget || null;
-    if (!curFrom || !curTo){ toast("Select both From and To before swapping"); return; }
-    if (Array.isArray(state.dirViaStops) && state.dirViaStops.length > 1) state.dirViaStops.reverse();
-    computeDirectionsBetween(curTo, curFrom, { openPanel: true });
+    const tripOriginSw = (ch && ch.stops && ch.stops.length >= 2) ? ch.stops[0] : null;
+    const RS_SW = window.IndoorStepRouteSession;
+    const sw = (RS_SW && typeof RS_SW.computeSwapEndpoints === "function")
+      ? RS_SW.computeSwapEndpoints(tripOriginSw, state.lastScan, state.savedTarget, state.dirViaStops)
+      : ((tripOriginSw || state.lastScan) && state.savedTarget
+        ? { ok: true, nextFrom: Object.assign({}, state.savedTarget, { visitedVia: "manual" }), nextTo: Object.assign({}, tripOriginSw || state.lastScan, { visitedVia: "manual" }), nextVias: Array.isArray(state.dirViaStops) && state.dirViaStops.length > 1 ? state.dirViaStops.slice().reverse() : (state.dirViaStops || []) }
+        : { ok: false });
+    if (!sw.ok){ toast("Select both From and To before swapping"); return; }
+    state.dirViaStops = sw.nextVias;
+    computeDirectionsBetween(sw.nextFrom, sw.nextTo, { openPanel: true });
   });
   if ($("dp-stepfree")) $("dp-stepfree").addEventListener("change", e => {
     if (state.dirPickOpen) closeDirPicker({ blur: true });

@@ -1,0 +1,1338 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+/**
+ * IndoorStep Lazy Secondary UI Controllers (Level 2 Offline Streets Drawer,
+ * Visitor Feedback + AI Sign Photo Assist, and 60-Min Live Meet Card).
+ *
+ * Extracted from web/app-main.js into the on-demand `extras.*.min.js` chunk
+ * to cut ~32+ KB from initial core boot JS while keeping 100% identical UX.
+ */
+(function (root) {
+  "use strict";
+
+  function initSecondaryUI(deps) {
+    const {
+      $, CP, VUX, state, IS_KIOSK_MODE, IS_EMBED_MODE,
+      getOffline, getMap, getOffDrag, getActiveIndoorPack, getActiveScopedPack,
+      getDecodedPackSpots, ensureExtrasChunkLoaded,
+      escapeHtml, fmtDist, copyText, toast, shortFloorTag, prettyFloorName,
+      cleanLandmarkName, activeCode, appApiUrl, makeStandardPoint,
+      activateOfflinePack, switchToLiveOnline, setLayer,
+      closeSettingsModal, closeScanModal, closePinCard,
+      renderLiveSafetyBanner, submitOrQueueFeedback, inferIssueCategoryFromText,
+      buildConciergeRequestPayload, persistLastScan, setIndoorFloor,
+      applyDirFieldPick, applyOptimalAreaRoute, computeDirectionsBetween,
+      setDestinationFromItem, launchSharedPackById,
+      resolveRoomIndoorStep, shortVenueLabel, floorNumApprox,
+      retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner
+    } = deps;
+
+    const OFFLINE_REF = () => (typeof getOffline === "function" ? getOffline() : root.IndoorStepOffline) || null;
+
+    // =========================================================================
+    // 1. LEVEL 2 OFFLINE STREETS DRAWER CONTROLLER (1-CLICK CITY & COUNTRY!)
+    // =========================================================================
+    function getMobileOfflineTarget() {
+      if (state.offlineTarget) return state.offlineTarget;
+      if (state.enc) return { lat: state.lat, lon: state.lon, name: state.enc.anchor.name, anchorId: state.enc.anchor.id };
+      return { lat: state.lat, lon: state.lon, name: "Selected Spot", anchorId: "CUSTOM" };
+    }
+    function getMobileOfflineCountry() {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE || !OFFLINE.findCountryByCode) return null;
+      if (state.selectedCountryCode) {
+        const picked = OFFLINE.findCountryByCode(state.selectedCountryCode, CP);
+        if (picked) return picked;
+      }
+      const curCC = state.enc && state.enc.anchor && state.enc.anchor.country;
+      return (curCC && OFFLINE.findCountryByCode(curCC, CP)) || OFFLINE.findCountryByCode("GB", CP);
+    }
+    function updateAdvancedExtractLinks() {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE) return;
+      let name = "Region", bboxArr = null;
+      if (state.offlineMode === "country") {
+        const c = getMobileOfflineCountry();
+        if (c) { name = c.name; bboxArr = c.bbox; }
+      } else {
+        const tgt = getMobileOfflineTarget();
+        const b = OFFLINE.computeTilesForRadius(tgt.lat, tgt.lon, Math.max(15, state.selectedRadiusKm), 14).bbox;
+        name = tgt.name;
+        bboxArr = [b.minLon, b.minLat, b.maxLon, b.maxLat];
+      }
+      if (!bboxArr) return;
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "region";
+      if ($("pm-cli")) {
+        $("pm-cli").textContent = "pmtiles extract https://build.protomaps.com/YYYYMMDD.pmtiles " + slug + ".pmtiles --bbox=" +
+          bboxArr[0].toFixed(4) + "," + bboxArr[1].toFixed(4) + "," + bboxArr[2].toFixed(4) + "," + bboxArr[3].toFixed(4);
+      }
+      if ($("btn-bbbike-prefill") && OFFLINE.buildBBBikeUrl) {
+        $("btn-bbbike-prefill").href = OFFLINE.buildBBBikeUrl(name, bboxArr);
+        $("btn-bbbike-prefill").textContent = "Get Free Pre-Boxed .pmtiles for " + name + " on BBBike ↗";
+      }
+    }
+    function updateCountryEstimates() {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE || !OFFLINE.computeTilesForCountry) return;
+      const c = getMobileOfflineCountry();
+      if (!c) return;
+      const ov = OFFLINE.computeTilesForCountry(c, "overview");
+      const st = OFFLINE.computeTilesForCountry(c, "standard");
+      const dt = OFFLINE.computeTilesForCountry(c, "detailed");
+      const active = state.selectedCountryTier === "overview" ? ov : (state.selectedCountryTier === "detailed" ? dt : st);
+      if ($("off-ctry-title")) $("off-ctry-title").textContent = "Save " + c.name + " (" + c.code + ") Offline Map";
+      if ($("cest-ov")) $("cest-ov").textContent = "z" + ov.maxZoom + " · ~" + ov.estMB + " MB";
+      if ($("cest-st")) $("cest-st").textContent = "z" + st.maxZoom + " · ~" + st.estMB + " MB";
+      if ($("cest-dt")) $("cest-dt").textContent = "z" + dt.maxZoom + " · ~" + dt.estMB + " MB";
+      if ($("btn-save-country")) $("btn-save-country").textContent = "⬇ Download " + c.name + " (" + active.detailLabel + " · ~" + active.estMB + " MB)";
+      updateAdvancedExtractLinks();
+    }
+    function updateRadiusEstimates() {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE) return;
+      const tgt = getMobileOfflineTarget();
+      if ($("off-city-title")) $("off-city-title").textContent = "Save " + tgt.name + " (" + tgt.anchorId + ") OpenStreetMap Streets";
+      const e25 = OFFLINE.computeTilesForRadius(tgt.lat, tgt.lon, 2.5, 14);
+      const e5 = OFFLINE.computeTilesForRadius(tgt.lat, tgt.lon, 5, 14);
+      const e10 = OFFLINE.computeTilesForRadius(tgt.lat, tgt.lon, 10, 14);
+      const e20 = OFFLINE.computeTilesForRadius(tgt.lat, tgt.lon, 20, 14);
+      if ($("est-25")) $("est-25").textContent = "~" + e25.estMB + " MB";
+      if ($("est-5")) $("est-5").textContent = "~" + e5.estMB + " MB";
+      if ($("est-10")) $("est-10").textContent = "~" + e10.estMB + " MB";
+      if ($("est-20")) $("est-20").textContent = "~" + e20.estMB + " MB";
+      const warnBox = $("off-airport-warn");
+      const warnTxt = $("off-airport-warn-txt");
+      if (warnBox && warnTxt && isFinite(state.lat) && isFinite(state.lon)) {
+        const distM = CP.haversineMeters(tgt.lat, tgt.lon, state.lat, state.lon);
+        const radKm = state.selectedRadiusKm || 5;
+        if (state.offlineTarget && isFinite(distM) && distM > radKm * 850) {
+          warnTxt.textContent = "⚠ Your current pin is " + fmtDist(distM, { precision: 1 }) + " from " + tgt.name + " centre — a " + fmtDist(radKm * 1000, { precision: 0 }) + " city download may miss this site/airport!";
+          warnBox.classList.add("show");
+        } else {
+          warnBox.classList.remove("show");
+        }
+      }
+      updateCountryEstimates();
+    }
+    async function refreshOfflineUI() {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE) return;
+      updateRadiusEstimates();
+      const est = await OFFLINE.getStorageEstimate();
+      const packs = await OFFLINE.listPacks();
+      try {
+        if (packs.length > 0) localStorage.setItem("indoorstep_has_offline_packs", "1");
+        else localStorage.removeItem("indoorstep_has_offline_packs");
+      } catch (_) {}
+      const badge = $("offline-badge");
+      if (badge) {
+        badge.textContent = String(packs.length);
+        badge.classList.toggle("show", packs.length > 0);
+      }
+      if ($("btn-offline")) $("btn-offline").classList.toggle("saved", !!state.offlinePack);
+      if ($("btn-return-live")) $("btn-return-live").style.display = (state.offlinePack && navigator.onLine !== false) ? "block" : "none";
+
+      const freeStr = est.quota ? (" · " + OFFLINE.formatBytes(Math.max(0, est.quota - est.used)) + " free") : "";
+      if ($("off-storage")) {
+        $("off-storage").innerHTML =
+          "<span><strong>" + OFFLINE.formatBytes(est.packBytes) + "</strong> offline maps (" + packs.length + ")" + freeStr + "</span>" +
+          "<span>" + (est.hasOpfs ? "OPFS + Cache" : "IndexedDB + Cache") + (est.persisted ? " · Persisted" : "") + "</span>";
+      }
+
+      const listEl = $("off-pack-list");
+      if (listEl) {
+        if (!packs.length) {
+          listEl.innerHTML =
+            '<div class="empty-state-card">' +
+              '<div class="empty-state-ic is-green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M18 2v6h6"/></svg></div>' +
+              '<div class="empty-state-title">No offline street maps yet</div>' +
+              '<div class="empty-state-sub">Save a city or country above for airplane mode, underground tunnels, and zero-signal basements.</div>' +
+            '</div>';
+        } else {
+          listEl.innerHTML = packs.map(p => {
+            const isAct = state.offlinePack && state.offlinePack.id === p.id;
+            const isPm = p.kind === "pmtiles";
+            const isCtry = p.kind === "vector-country";
+            const tag = isPm
+              ? '<span class="pack-tag pm">PMTiles · ' + escapeHtml((p.backend || "idb").toUpperCase()) + "</span>"
+              : (isCtry
+                ? '<span class="pack-tag ctry">Country · z' + (p.maxZoom || 9) + "</span>"
+                : '<span class="pack-tag">City · ' + escapeHtml(fmtDist((p.radiusKm || 5) * 1000, { precision: 0 })) + "</span>");
+            const actTag = isAct ? '<span class="pack-tag on">Active Offline</span>' : "";
+            return '<div class="pack-row' + (isAct ? " active-pack" : "") + '">' +
+              '<div class="pack-meta"><div class="pack-name">' + escapeHtml(p.name) + '</div><div class="pack-sub">' + tag + actTag + OFFLINE.formatBytes(p.byteSize) + (p.tileCount ? (" · " + p.tileCount + " tiles") : "") + '</div></div>' +
+              '<div class="pack-acts">' +
+                '<button class="pack-btn open" type="button" data-open-pack="' + escapeHtml(p.id) + '">' + (isAct ? "Viewing" : "Open Offline") + "</button>" +
+                '<button class="pack-btn del" type="button" data-del-pack="' + escapeHtml(p.id) + '" title="Delete">&times;</button>' +
+              "</div></div>";
+          }).join("");
+        }
+      }
+
+      const cat = await OFFLINE.getConfiguredPMTilesCatalog();
+      const catEl = $("pm-catalog");
+      if (catEl) {
+        if (cat && cat.length) {
+          catEl.innerHTML = cat.map((item, idx) =>
+            '<div class="pack-row" style="margin-bottom:6px"><div class="pack-meta"><div class="pack-name">' + escapeHtml(item.name) + '</div><div class="pack-sub">' + escapeHtml(item.sizeLabel || "Regional .pmtiles") + '</div></div>' +
+            '<button class="pack-btn open" type="button" data-cat-idx="' + idx + '">Download</button></div>'
+          ).join("");
+          catEl._items = cat;
+        } else {
+          catEl.innerHTML = "";
+        }
+      }
+    }
+    function setProgressUI(active, pct, text) {
+      if ($("off-prog-wrap")) $("off-prog-wrap").classList.toggle("show", active);
+      if ($("btn-save-city")) $("btn-save-city").disabled = active;
+      if ($("btn-save-country")) $("btn-save-country").disabled = active;
+      if ($("btn-pm-url")) $("btn-pm-url").disabled = active;
+      if (active) {
+        if ($("off-prog-fill")) $("off-prog-fill").style.width = Math.max(4, pct || 0) + "%";
+        if ($("off-prog-txt")) $("off-prog-txt").textContent = text || "Downloading...";
+      }
+    }
+    if ($("off-close")) $("off-close").addEventListener("click", () => $("offline-modal").classList.remove("show"));
+    if ($("offline-modal")) $("offline-modal").addEventListener("click", ev => { if (ev.target === $("offline-modal")) $("offline-modal").classList.remove("show"); });
+    if ($("off-mode-seg")) {
+      $("off-mode-seg").addEventListener("click", ev => {
+        const b = ev.target.closest("button[data-om]"); if (!b) return;
+        state.offlineMode = b.dataset.om;
+        document.querySelectorAll("#off-mode-seg button").forEach(x => x.classList.toggle("active", x === b));
+        $("off-pane-city").style.display = state.offlineMode === "city" ? "block" : "none";
+        $("off-pane-country").style.display = state.offlineMode === "country" ? "block" : "none";
+        updateAdvancedExtractLinks();
+      });
+    }
+    if ($("ctry-tier-row")) {
+      $("ctry-tier-row").addEventListener("click", ev => {
+        const b = ev.target.closest("button[data-tier]"); if (!b) return;
+        state.selectedCountryTier = b.dataset.tier;
+        document.querySelectorAll("#ctry-tier-row button").forEach(x => x.classList.toggle("active", x === b));
+        updateCountryEstimates();
+      });
+    }
+    if ($("off-ctry-search")) {
+      $("off-ctry-search").addEventListener("input", () => {
+        const OFFLINE = OFFLINE_REF();
+        const q = $("off-ctry-search").value.trim(), drop = $("off-ctry-drop");
+        if (!OFFLINE || !OFFLINE.searchCountries || q.length < 1) { drop.classList.remove("show"); return; }
+        const hits = OFFLINE.searchCountries(q, CP, 8);
+        if (!hits.length) { drop.classList.remove("show"); return; }
+        drop.innerHTML = hits.map((c, idx) =>
+          '<button type="button" data-ci="' + idx + '"><span><strong>' + escapeHtml(c.name) + '</strong></span><code style="font-size:11px;color:var(--blue)">' + escapeHtml(c.code) + '</code></button>'
+        ).join("");
+        drop._hits = hits;
+        drop.classList.add("show");
+      });
+      $("off-ctry-drop").addEventListener("click", ev => {
+        const b = ev.target.closest("button[data-ci]"); if (!b) return;
+        const c = ($("off-ctry-drop")._hits || [])[parseInt(b.dataset.ci, 10)];
+        if (!c) return;
+        state.selectedCountryCode = c.code;
+        $("off-ctry-search").value = c.name;
+        $("off-ctry-drop").classList.remove("show");
+        updateCountryEstimates();
+      });
+    }
+    if ($("off-ctry-chips")) {
+      $("off-ctry-chips").addEventListener("click", ev => {
+        const OFFLINE = OFFLINE_REF();
+        const b = ev.target.closest("button"); if (!b) return;
+        if (b.dataset.ccCur) {
+          state.selectedCountryCode = null;
+          if ($("off-ctry-search")) $("off-ctry-search").value = "";
+        } else if (b.dataset.cc) {
+          state.selectedCountryCode = b.dataset.cc;
+          const found = OFFLINE && OFFLINE.findCountryByCode(b.dataset.cc, CP);
+          if ($("off-ctry-search")) $("off-ctry-search").value = found ? found.name : b.dataset.cc;
+        }
+        if ($("off-ctry-drop")) $("off-ctry-drop").classList.remove("show");
+        updateCountryEstimates();
+      });
+    }
+    if ($("btn-save-country")) {
+      $("btn-save-country").addEventListener("click", async () => {
+        const OFFLINE = OFFLINE_REF();
+        if (!OFFLINE || !OFFLINE.downloadCountryVectorPack) return;
+        if (navigator.onLine === false) { toast("Connect to Wi-Fi / data first to download country tiles"); return; }
+        const c = getMobileOfflineCountry();
+        if (!c) { toast("Select a country first"); return; }
+        const ctrl = new AbortController();
+        state.downloadAbort = ctrl;
+        setProgressUI(true, 4, "Preparing " + c.name + " OpenStreetMap tiles...");
+        try {
+          const pack = await OFFLINE.downloadCountryVectorPack({
+            country: c,
+            tier: state.selectedCountryTier
+          }, p => {
+            setProgressUI(true, p.pct, p.phase + " · " + OFFLINE.formatBytes(p.bytes));
+          }, ctrl.signal);
+          setProgressUI(false);
+          state.downloadAbort = null;
+          await refreshOfflineUI();
+          toast("Saved " + pack.name + " (" + OFFLINE.formatBytes(pack.byteSize) + ") for Airplane Mode!");
+        } catch (err) {
+          setProgressUI(false);
+          state.downloadAbort = null;
+          if (err && err.name === "AbortError") toast("Download cancelled");
+          else toast("Save failed: " + (err && err.message ? err.message : String(err)));
+        }
+      });
+    }
+    if ($("rad-row")) {
+      $("rad-row").addEventListener("click", ev => {
+        const b = ev.target.closest(".rad-btn"); if (!b) return;
+        state.selectedRadiusKm = parseFloat(b.dataset.km) || 5;
+        document.querySelectorAll("#rad-row .rad-btn").forEach(x => x.classList.toggle("active", x === b));
+        updateRadiusEstimates();
+      });
+    }
+    if ($("off-city-search")) {
+      $("off-city-search").addEventListener("input", () => {
+        const q = $("off-city-search").value.trim();
+        const drop = $("off-city-drop");
+        if (q.length < 2) { drop.classList.remove("show"); return; }
+        const hits = CP.searchCities(q, 8);
+        if (!hits.length) { drop.classList.remove("show"); return; }
+        drop.innerHTML = hits.map((c, idx) =>
+          '<button type="button" data-moi="' + idx + '"><span><strong>' + escapeHtml(c.name) + '</strong> <small style="color:var(--muted)">' + escapeHtml(c.country || "") + '</small></span><code style="font-size:11px;color:var(--blue)">' + escapeHtml(c.id) + '</code></button>'
+        ).join("");
+        drop._hits = hits;
+        drop.classList.add("show");
+      });
+      $("off-city-drop").addEventListener("click", ev => {
+        const b = ev.target.closest("button[data-moi]"); if (!b) return;
+        const c = ($("off-city-drop")._hits || [])[parseInt(b.dataset.moi, 10)];
+        if (!c) return;
+        state.offlineTarget = { lat: c.lat, lon: c.lon, name: c.name, anchorId: c.id };
+        $("off-city-search").value = c.name + (c.country ? (", " + c.country) : "");
+        $("off-city-drop").classList.remove("show");
+        updateRadiusEstimates();
+      });
+    }
+    if ($("off-city-chips")) {
+      $("off-city-chips").addEventListener("click", ev => {
+        const b = ev.target.closest("button"); if (!b) return;
+        if (b.dataset.cityCur) {
+          state.offlineTarget = null;
+          if ($("off-city-search")) $("off-city-search").value = "";
+        } else if (b.dataset.clat) {
+          state.offlineTarget = { lat: parseFloat(b.dataset.clat), lon: parseFloat(b.dataset.clon), name: b.dataset.cname, anchorId: b.dataset.cid };
+          if ($("off-city-search")) $("off-city-search").value = b.dataset.cname;
+        }
+        if ($("off-city-drop")) $("off-city-drop").classList.remove("show");
+        updateRadiusEstimates();
+      });
+    }
+    if ($("btn-off-use-cur")) {
+      $("btn-off-use-cur").addEventListener("click", () => {
+        state.offlineTarget = null;
+        if ($("off-city-search")) $("off-city-search").value = "";
+        if ($("off-city-drop")) $("off-city-drop").classList.remove("show");
+        updateRadiusEstimates();
+        toast("Centered offline download on your current pin!");
+      });
+    }
+    if ($("btn-copy-pm-cli")) {
+      $("btn-copy-pm-cli").addEventListener("click", () => copyText($("pm-cli").textContent, "pmtiles extract CLI command"));
+    }
+    if ($("off-prog-cancel")) {
+      $("off-prog-cancel").addEventListener("click", () => {
+        if (state.downloadAbort) { state.downloadAbort.abort(); state.downloadAbort = null; }
+      });
+    }
+    if ($("btn-return-live")) {
+      $("btn-return-live").addEventListener("click", () => {
+        $("offline-modal").classList.remove("show");
+        switchToLiveOnline();
+      });
+    }
+    if ($("btn-save-city")) {
+      $("btn-save-city").addEventListener("click", async () => {
+        const OFFLINE = OFFLINE_REF();
+        if (!OFFLINE) return;
+        if (navigator.onLine === false) { toast("Connect to Wi-Fi / data first to download streets"); return; }
+        const ctrl = new AbortController();
+        state.downloadAbort = ctrl;
+        setProgressUI(true, 4, "Connecting to OpenFreeMap (OSM)...");
+        try {
+          const tgt = getMobileOfflineTarget();
+          const pack = await OFFLINE.downloadCityVectorPack({
+            lat: tgt.lat,
+            lon: tgt.lon,
+            radiusKm: state.selectedRadiusKm,
+            name: tgt.name,
+            anchorId: tgt.anchorId
+          }, p => {
+            setProgressUI(true, p.pct, p.phase + " · " + OFFLINE.formatBytes(p.bytes));
+          }, ctrl.signal);
+          setProgressUI(false);
+          state.downloadAbort = null;
+          await refreshOfflineUI();
+          toast("Saved " + pack.name + " OpenStreetMap (" + OFFLINE.formatBytes(pack.byteSize) + ") for Airplane Mode!");
+        } catch (err) {
+          setProgressUI(false);
+          state.downloadAbort = null;
+          if (err && err.name === "AbortError") toast("Download cancelled");
+          else toast("Save failed: " + (err && err.message ? err.message : String(err)));
+        }
+      });
+    }
+    if ($("off-pack-list")) {
+      $("off-pack-list").addEventListener("click", async ev => {
+        const OFFLINE = OFFLINE_REF();
+        if (!OFFLINE) return;
+        const openBtn = ev.target.closest("[data-open-pack]");
+        if (openBtn) {
+          const pack = await OFFLINE.getPackMeta(openBtn.dataset.openPack);
+          if (pack) {
+            $("offline-modal").classList.remove("show");
+            await activateOfflinePack(pack, true);
+          }
+          return;
+        }
+        const delBtn = ev.target.closest("[data-del-pack]");
+        if (delBtn) {
+          const id = delBtn.dataset.delPack;
+          await OFFLINE.deletePack(id);
+          if (state.offlinePack && state.offlinePack.id === id) {
+            state.offlinePack = null;
+            if (navigator.onLine !== false) await switchToLiveOnline();
+            else setLayer("radar");
+          }
+          await refreshOfflineUI();
+          toast("Deleted offline map pack");
+        }
+      });
+    }
+    async function runPMTilesUrlDownload(url, opts) {
+      const OFFLINE = OFFLINE_REF();
+      if (!OFFLINE) return;
+      const ctrl = new AbortController();
+      state.downloadAbort = ctrl;
+      setProgressUI(true, 5, "Downloading .pmtiles archive...");
+      try {
+        const pack = await OFFLINE.downloadPMTilesPack(url, opts || {}, p => {
+          const lbl = p.total
+            ? ("Downloading .pmtiles (" + p.pct + "%) · " + OFFLINE.formatBytes(p.bytes))
+            : ("Downloading .pmtiles · " + OFFLINE.formatBytes(p.bytes));
+          setProgressUI(true, p.total ? p.pct : 50, lbl);
+        }, ctrl.signal);
+        setProgressUI(false);
+        state.downloadAbort = null;
+        if ($("pm-url-in")) $("pm-url-in").value = "";
+        await refreshOfflineUI();
+        toast("Saved .pmtiles: " + pack.name + " (" + OFFLINE.formatBytes(pack.byteSize) + ")");
+      } catch (err) {
+        setProgressUI(false);
+        state.downloadAbort = null;
+        if (err && err.name === "AbortError") toast("Download cancelled");
+        else toast(err && err.message ? err.message : "PMTiles download failed");
+      }
+    }
+    if ($("btn-pm-url")) $("btn-pm-url").addEventListener("click", () => runPMTilesUrlDownload($("pm-url-in").value));
+    if ($("pm-catalog")) {
+      $("pm-catalog").addEventListener("click", ev => {
+        const b = ev.target.closest("[data-cat-idx]"); if (!b) return;
+        const item = ($("pm-catalog")._items || [])[parseInt(b.dataset.catIdx, 10)];
+        if (item && item.url) runPMTilesUrlDownload(item.url, item);
+      });
+    }
+    async function handleLocalPMTilesImport(file) {
+      const OFFLINE = OFFLINE_REF();
+      if (!file || !OFFLINE) return;
+      setProgressUI(true, 45, "Saving " + file.name + " to OPFS...");
+      try {
+        const pack = await OFFLINE.importPMTilesFile(file);
+        setProgressUI(false);
+        await refreshOfflineUI();
+        $("offline-modal").classList.remove("show");
+        await activateOfflinePack(pack, true);
+      } catch (err) {
+        setProgressUI(false);
+        toast(err && err.message ? err.message : "Could not import .pmtiles file");
+      }
+    }
+    if ($("pm-dropzone")) {
+      const dz = $("pm-dropzone");
+      dz.addEventListener("click", () => $("pm-file-in").click());
+      dz.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("pm-file-in").click(); } });
+      dz.addEventListener("dragover", ev => { ev.preventDefault(); dz.classList.add("over"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+      dz.addEventListener("drop", ev => {
+        ev.preventDefault(); dz.classList.remove("over");
+        const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (f) handleLocalPMTilesImport(f);
+      });
+    }
+    if ($("pm-file-in")) {
+      $("pm-file-in").addEventListener("change", ev => {
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (file) handleLocalPMTilesImport(file);
+      });
+    }
+
+    // =========================================================================
+    // 2. VISITOR FEEDBACK & PHOTO-TO-LANDMARK "WHERE AM I?" ASSIST
+    // =========================================================================
+    let _fbFallbackCat = "other";
+    let _fbCtx = null;
+    let _fbStepContext = null;
+    let _fbCorrectedPin = null;
+
+    function renderFbPinChip() {
+      const chip = $("fb-pin-chip");
+      const txt = $("fb-pin-chip-txt");
+      if (!chip || !txt) return;
+      if (!_fbCorrectedPin) { chip.hidden = true; return; }
+      const loc = _fbCorrectedPin.code || (_fbCorrectedPin.lat + ", " + _fbCorrectedPin.lon);
+      const fl = _fbCorrectedPin.floor ? (" · " + shortFloorTag(_fbCorrectedPin.floor)) : "";
+      txt.textContent = "📍 Actual spot pinned: " + loc + fl;
+      chip.hidden = false;
+    }
+    function finishFeedbackPinPick(pin) {
+      state.pickingFeedbackPin = false;
+      document.body.classList.remove("picking-fb-pin");
+      if ($("fb-pick-banner")) $("fb-pick-banner").hidden = true;
+      if (pin) {
+        _fbCorrectedPin = pin;
+        renderFbPinChip();
+        toast("✓ Actual spot pinned to report");
+      }
+      if ($("feedback-modal")) $("feedback-modal").classList.add("show");
+      setTimeout(() => { if ($("fb-msg")) $("fb-msg").focus(); }, 60);
+    }
+    function openFeedbackModal(ctx) {
+      const modal = $("feedback-modal");
+      if (!modal) return;
+      const pk = getActiveIndoorPack();
+      const c = ctx || {};
+      _fbCtx = c;
+      _fbFallbackCat = c.category || "other";
+      _fbStepContext = c.stepContext || null;
+      _fbCorrectedPin = null;
+      renderFbPinChip();
+      const spotLbl = c.spotLabel || state.note || (state.savedTarget && state.savedTarget.note) || "";
+      const ctxParts = [];
+      if (pk && pk.name && !pk._statelessUrlPack) ctxParts.push("Venue: " + pk.name);
+      if (_fbStepContext && _fbStepContext.stepTitle) {
+        const sNum = isFinite(_fbStepContext.stepIndex) ? ("Step " + (_fbStepContext.stepIndex + 1) + ": ") : "Step: ";
+        ctxParts.push(sNum + _fbStepContext.stepTitle);
+      } else if (spotLbl) {
+        ctxParts.push("Spot: " + spotLbl);
+      }
+      if (c.routeSummary) ctxParts.push("Route: " + c.routeSummary);
+      const effFloor = c.floor || (_fbStepContext && _fbStepContext.floor) || state.indoorFloor || "";
+      if (effFloor) ctxParts.push("Floor: " + shortFloorTag(effFloor));
+      if ($("fb-ctx-lbl")) {
+        $("fb-ctx-lbl").textContent = ctxParts.length
+          ? (ctxParts.join(" · ") + " — sent directly to the venue operator inbox (zero tracking).")
+          : "Help improve IndoorStep maps, floor layouts, and routing (zero cookies or tracking).";
+      }
+      if ($("fb-status")) { $("fb-status").textContent = ""; $("fb-status").className = "fb-st"; }
+      if ($("fb-msg")) $("fb-msg").value = "";
+      const fbMic = $("fb-mic-btn");
+      if (fbMic) fbMic.hidden = !Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+      modal.classList.add("show");
+      setTimeout(() => { if ($("fb-msg")) $("fb-msg").focus(); }, 60);
+    }
+    function closeFeedbackModal() {
+      if (state.pickingFeedbackPin) {
+        state.pickingFeedbackPin = false;
+        document.body.classList.remove("picking-fb-pin");
+        if ($("fb-pick-banner")) $("fb-pick-banner").hidden = true;
+      }
+      if ($("feedback-modal")) $("feedback-modal").classList.remove("show");
+    }
+    if ($("fb-close-x")) $("fb-close-x").addEventListener("click", closeFeedbackModal);
+    if ($("fb-cancel")) $("fb-cancel").addEventListener("click", closeFeedbackModal);
+    if ($("feedback-modal")) $("feedback-modal").addEventListener("click", ev => { if (ev.target === $("feedback-modal")) closeFeedbackModal(); });
+    if ($("fb-pick-pin-btn")) $("fb-pick-pin-btn").addEventListener("click", () => {
+      state.pickingFeedbackPin = true;
+      if ($("feedback-modal")) $("feedback-modal").classList.remove("show");
+      document.body.classList.add("picking-fb-pin");
+      if ($("fb-pick-banner")) $("fb-pick-banner").hidden = false;
+    });
+    if ($("fb-pick-cancel")) $("fb-pick-cancel").addEventListener("click", () => finishFeedbackPinPick(null));
+    if ($("fb-pin-clear")) $("fb-pin-clear").addEventListener("click", () => { _fbCorrectedPin = null; renderFbPinChip(); });
+
+    const readImageDataUrl = (f) => new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        try {
+          const sc = Math.min(1, 1024 / Math.max(img.width || 1, img.height || 1));
+          const cv = document.createElement("canvas");
+          cv.width = Math.max(1, Math.round(img.width * sc));
+          cv.height = Math.max(1, Math.round(img.height * sc));
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          URL.revokeObjectURL(url);
+          resolve(cv.toDataURL("image/jpeg", 0.78));
+        } catch (err) { URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
+      img.src = url;
+    });
+
+    if ($("fb-photo-btn") && $("fb-photo-in")) {
+      $("fb-photo-btn").addEventListener("click", () => $("fb-photo-in").click());
+      $("fb-photo-in").addEventListener("change", async ev => {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!f) return;
+        const btn = $("fb-photo-btn");
+        const stEl = $("fb-status");
+        const origLbl = btn ? btn.innerHTML : "";
+        if (btn) { btn.disabled = true; btn.textContent = "✨ Reading sign…"; }
+        if (stEl) { stEl.className = "fb-st"; stEl.textContent = "Reading photo in memory (never stored)…"; }
+        try {
+          const dataUrl = await readImageDataUrl(f);
+          const pk = getActiveIndoorPack();
+          const resp = await fetch(appApiUrl("/v1/feedback/extract-photo"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              imageDataUrl: dataUrl,
+              packId: (pk && pk.id && !pk._statelessUrlPack) ? pk.id : "general",
+              venueName: (pk && pk.name) || "",
+              spotLabel: (_fbCtx && _fbCtx.spotLabel) || state.note || "",
+              floor: (_fbCtx && _fbCtx.floor) || state.indoorFloor || ""
+            })
+          });
+          const j = await resp.json().catch(() => null);
+          if (!resp.ok || !j || !j.ok || !j.summary) {
+            if (stEl) { stEl.className = "fb-st err"; stEl.textContent = (j && j.error) || "Could not read photo — please type or speak a quick note instead."; }
+            return;
+          }
+          if ($("fb-msg")) {
+            const cur = $("fb-msg").value.trim();
+            $("fb-msg").value = cur ? (cur + " — " + j.summary) : j.summary;
+            $("fb-msg").focus();
+          }
+          if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Sign read (photo discarded immediately) — review and tap Send Report."; }
+        } catch (_) {
+          if (stEl) { stEl.className = "fb-st err"; stEl.textContent = "Could not process photo — please type a quick note instead."; }
+        } finally {
+          if (btn) { btn.disabled = false; btn.innerHTML = origLbl; }
+        }
+      });
+    }
+    if ($("fb-mic-btn")) {
+      const fbMicBtn = $("fb-mic-btn");
+      fbMicBtn.addEventListener("click", () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const ta = $("fb-msg");
+        if (!SR || !ta) return;
+        if (fbMicBtn._rec) { try { fbMicBtn._rec.stop(); } catch (_) {} fbMicBtn._rec = null; fbMicBtn.classList.remove("listening"); return; }
+        const rec = new SR();
+        fbMicBtn._rec = rec;
+        rec.lang = navigator.language || "en-GB";
+        rec.interimResults = true;
+        fbMicBtn.classList.add("listening");
+        rec.onresult = (rev) => {
+          let t = "";
+          for (let i = 0; i < rev.results.length; i++) t += rev.results[i][0].transcript;
+          ta.value = t.trim();
+        };
+        rec.onend = () => { fbMicBtn._rec = null; fbMicBtn.classList.remove("listening"); };
+        rec.onerror = () => { fbMicBtn._rec = null; fbMicBtn.classList.remove("listening"); };
+        try { rec.start(); } catch (_) { fbMicBtn._rec = null; fbMicBtn.classList.remove("listening"); }
+      });
+    }
+    if ($("fb-form")) {
+      $("fb-form").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const msg = ($("fb-msg") && $("fb-msg").value || "").trim();
+        const email = ($("fb-email") && $("fb-email").value || "").trim();
+        const stEl = $("fb-status");
+        const subBtn = $("fb-submit");
+        if (msg.length < 3) {
+          if (stEl) { stEl.className = "fb-st err"; stEl.textContent = "Please enter at least 3 characters."; }
+          return;
+        }
+        const pk = getActiveIndoorPack();
+        const useHostedPack = Boolean(pk && pk.id && !pk._statelessUrlPack);
+        const url = useHostedPack
+          ? appApiUrl("/v1/packs/" + encodeURIComponent(pk.id) + "/feedback")
+          : appApiUrl("/v1/feedback");
+        const routeSummary = (_fbCtx && _fbCtx.routeSummary) || ((state.lastScan && state.savedTarget)
+          ? (cleanLandmarkName(state.lastScan, "Start") + " -> " + cleanLandmarkName(state.savedTarget, "Destination"))
+          : "");
+        const inferredCat = inferIssueCategoryFromText(msg, _fbFallbackCat);
+        if (subBtn) { subBtn.disabled = true; subBtn.textContent = "Sending..."; }
+        try {
+          const out = await submitOrQueueFeedback(url, {
+            packId: useHostedPack ? pk.id : "general",
+            packName: (useHostedPack && pk.name) ? pk.name : "General IndoorStep App",
+            category: inferredCat,
+            spotCode: (_fbCtx && _fbCtx.spotCode) || activeCode() || "",
+            spotLabel: (_fbCtx && _fbCtx.spotLabel) || state.note || (state.savedTarget && state.savedTarget.note) || "",
+            floor: (_fbCtx && _fbCtx.floor) || (_fbCorrectedPin && _fbCorrectedPin.floor) || state.indoorFloor || "",
+            routeSummary,
+            message: msg,
+            correctedPin: _fbCorrectedPin || undefined,
+            stepContext: _fbStepContext || undefined,
+            contactEmail: email || undefined,
+            source: _fbStepContext ? "step_report" : (IS_KIOSK_MODE ? "kiosk" : (IS_EMBED_MODE ? "embed" : "app"))
+          });
+          if (!out.ok) {
+            if (stEl) { stEl.className = "fb-st err"; stEl.textContent = out.error || "Could not submit report."; }
+            return;
+          }
+          if (out.data && pk && Array.isArray(out.data.crowdWarnings) && out.data.crowdWarnings.length) {
+            pk._crowdWarnings = out.data.crowdWarnings;
+            renderLiveSafetyBanner(pk);
+          }
+          if (out.queued) {
+            if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Saved offline — will auto-send when back online."; }
+            toast("✓ Report saved offline — will auto-send when online");
+          } else {
+            if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Thank you! Your report has been sent to the venue operator."; }
+            toast("✓ Feedback sent — thank you!");
+          }
+          setTimeout(closeFeedbackModal, 1100);
+        } finally {
+          if (subBtn) { subBtn.disabled = false; subBtn.textContent = "Send Report"; }
+        }
+      });
+    }
+
+    // Photo-to-Landmark "Where Am I?" Assist inside Scan Modal
+    async function handleScanAiPhotoFile(f) {
+      if (!f) return;
+      const pk = getActiveIndoorPack() || state.indoorPack;
+      const resBox = $("scan-ai-results");
+      if (!pk || !resBox) return;
+      resBox.style.display = "block";
+      resBox.innerHTML = '<strong>&#x2728; Analyzing nearest sign in memory (photo never stored)&hellip;</strong>';
+      try {
+        const dataUrl = await readImageDataUrl(f);
+        const photoPayload = buildConciergeRequestPayload("", pk);
+        const resp = await fetch(appApiUrl("/v1/ai/locate-photo"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageDataUrl: dataUrl,
+            floorHint: state.indoorFloor || "",
+            packId: photoPayload.packId,
+            pack: photoPayload.pack
+          })
+        });
+        const j = await resp.json().catch(() => null);
+        if (!resp.ok || !j || !j.ok) {
+          resBox.innerHTML = '<span style="color:#991B1B">' + escapeHtml((j && j.error) || "Could not match sign photo.") + '</span>';
+          return;
+        }
+        if (!Array.isArray(j.matches) || !j.matches.length) {
+          resBox.innerHTML = 'No matching shopfront or corridor sign detected in <strong>' + escapeHtml(pk.name) + '</strong>. Try stepping closer to a sign or scan a QR plaque.';
+          return;
+        }
+        resBox._matches = j.matches;
+        resBox.innerHTML =
+          '<div style="font-weight:800;color:#4C1D95;margin-bottom:4px">&#x1F4CD; Matched nearby sign' + (j.detectedSignText ? (' (“' + escapeHtml(j.detectedSignText) + '”)') : '') + ':</div>' +
+          (j.orientationHint ? ('<div style="font-size:11.3px;color:#5B21B6;margin-bottom:5px">&#x1F9ED; ' + escapeHtml(j.orientationHint) + '</div>') : '') +
+          j.matches.map((m, idx) =>
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid rgba(91,33,182,.14)">' +
+              '<div><strong>' + escapeHtml(m.label) + '</strong> <span style="opacity:.7">(' + escapeHtml(shortFloorTag(m.floor || "U0")) + ')</span><div style="font-size:11px;color:var(--muted)">' + escapeHtml(m.reason || "") + '</div></div>' +
+              '<button type="button" class="off-cta prim" data-ai-anchor-idx="' + idx + '" style="padding:5px 9px;font-size:11.5px;width:auto">&#x2713; I&rsquo;m Here</button>' +
+            '</div>'
+          ).join("");
+      } catch (err) {
+        resBox.innerHTML = '<span style="color:#991B1B">' + escapeHtml(err && err.message || "Photo locate failed") + '</span>';
+      }
+    }
+    if ($("scan-ai-results")) {
+      $("scan-ai-results").addEventListener("click", ev => {
+        const btn = ev.target.closest("[data-ai-anchor-idx]");
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.aiAnchorIdx, 10);
+        const m = ($("scan-ai-results")._matches || [])[idx];
+        if (!m) return;
+        if (typeof closeScanModal === "function") closeScanModal();
+        const anchorItem = {
+          code: m.code, urlCode: m.code, lat: m.lat, lon: m.lon,
+          floor: m.floor || "U0", spot: "", note: m.label,
+          visitedVia: "photo-ai", anchoredAt: Date.now()
+        };
+        state.lastScan = anchorItem;
+        if (typeof persistLastScan === "function") persistLastScan();
+        if (m.floor && getActiveIndoorPack()) setIndoorFloor(m.floor);
+        const map = typeof getMap === "function" ? getMap() : null;
+        if (map && state.mapReady && isFinite(m.lat) && isFinite(m.lon)) map.easeTo({ center: [m.lon, m.lat], zoom: 19, duration: 450 });
+        if (state.dirScanForFrom && typeof applyDirFieldPick === "function") {
+          state.dirScanForFrom = false;
+          applyDirFieldPick("from", anchorItem);
+          toast("📍 Anchored near " + m.label + " (Floor " + shortFloorTag(m.floor || "U0") + ")");
+        } else if (state.savedTarget && typeof applyOptimalAreaRoute === "function") {
+          applyOptimalAreaRoute(anchorItem, state.savedTarget, true, false);
+          toast("📍 Anchored near " + m.label + " — guiding you now!");
+        } else {
+          toast("📍 Anchored near " + m.label + " (Floor " + shortFloorTag(m.floor || "U0") + ") — pick a destination to start 3D Guide!");
+        }
+      });
+    }
+
+    // =========================================================================
+    // 3. ZERO-LOGIN EPHEMERAL 60-MIN "MEET IN THE MIDDLE" LIVE FLOOR PIN
+    // =========================================================================
+    const liveMeetState = { roomId: "", hostToken: "", slot: "b", room: null, shareUrl: "", pollTimer: null };
+    let liveMeetRetries = 0;
+
+    function stopLiveMeetPoll() {
+      if (liveMeetState.pollTimer) { clearInterval(liveMeetState.pollTimer); liveMeetState.pollTimer = null; }
+    }
+    function getCurrentPinPayloadForMeet() {
+      const code = activeCode() || (state.lastScan && state.lastScan.code) || "";
+      const lat = isFinite(state.lat) ? state.lat : (state.lastScan && state.lastScan.lat);
+      const lon = isFinite(state.lon) ? state.lon : (state.lastScan && state.lastScan.lon);
+      const floor = (state.enc && state.enc.floor) || state.floor || state.indoorFloor || (state.lastScan && state.lastScan.floor) || "U0";
+      const label = state.note || state.spot || (state.lastScan && cleanLandmarkName(state.lastScan, "")) || "My Floor Pin";
+      if (!code || !isFinite(lat) || !isFinite(lon)) return null;
+      return { code, lat, lon, floor, label };
+    }
+    function renderLiveMeetCard() {
+      const card = $("meet-live-card"), bodyEl = $("mlc-body"), actsEl = $("mlc-acts"), ttlEl = $("mlc-ttl");
+      if (!card || !bodyEl || !actsEl) return;
+      const rm = liveMeetState.room;
+      if (!rm) { card.hidden = true; return; }
+      const remMin = Math.max(1, Math.ceil((Number(rm.remainingSec) || 0) / 60));
+      if (ttlEl) ttlEl.textContent = remMin + "m left";
+      const a = rm.participants && rm.participants.a;
+      const b = rm.participants && rm.participants.b;
+      const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
+      const decSp = (pk && Array.isArray(pk.spots)) ? getDecodedPackSpots(pk) : [];
+      const midSpot = (a && b && VUX && typeof VUX.findMeetInTheMiddleSpot === "function")
+        ? VUX.findMeetInTheMiddleSpot(a, b, decSp)
+        : null;
+
+      let html = "";
+      if (a) html += '<div class="mlc-row"><strong>' + escapeHtml(a.alias || "Friend A") + '</strong> &middot; ' + escapeHtml(prettyFloorName(a.floor)) + '<div style="opacity:.82">' + escapeHtml(a.label) + '</div></div>';
+      if (b) html += '<div class="mlc-row"><strong>' + escapeHtml(b.alias || "Friend B") + '</strong> &middot; ' + escapeHtml(prettyFloorName(b.floor)) + '<div style="opacity:.82">' + escapeHtml(b.label) + '</div></div>';
+      else html += '<div class="mlc-row" style="opacity:.8">Waiting for your friend to open the link and tap <strong>Pin My Floor</strong>&hellip;</div>';
+      if (midSpot) {
+        html += '<div class="mlc-mid">&#x1F3AF; Best Meet Spot: ' + escapeHtml(midSpot.label) + ' (' + escapeHtml(prettyFloorName(midSpot.floor)) + ')<div style="font-weight:500;font-size:11.3px;margin-top:2px">' + escapeHtml(fmtDist(midSpot.distFromAM)) + ' from ' + escapeHtml((a && a.alias) || "Friend A") + ' &middot; ' + escapeHtml(fmtDist(midSpot.distFromBM)) + ' from ' + escapeHtml((b && b.alias) || "Friend B") + '</div></div>';
+      }
+      bodyEl.innerHTML = html;
+
+      const acts = [];
+      if (liveMeetState.shareUrl) {
+        acts.push('<button type="button" class="mlc-btn prim" data-mlc-act="copy">&#x1F4CB; Copy Link</button>');
+        acts.push('<button type="button" class="mlc-btn" data-mlc-act="wa">&#x1F4AC; WhatsApp</button>');
+      }
+      acts.push('<button type="button" class="mlc-btn" data-mlc-act="pin">&#x1F4CD; ' + (liveMeetState.slot === "a" ? "Update My Floor" : (b ? "Update My Floor" : "Pin My Floor")) + '</button>');
+      if (midSpot) {
+        card._midSpot = midSpot;
+        acts.push('<button type="button" class="mlc-btn go" data-mlc-act="go-mid">&#x1F6B6; Walk to Meet</button>');
+      } else if (a && liveMeetState.slot === "b") {
+        acts.push('<button type="button" class="mlc-btn go" data-mlc-act="go-a">&#x1F6B6; Walk to ' + escapeHtml(a.alias || "Friend") + '</button>');
+      }
+      actsEl.innerHTML = acts.join("");
+      card.hidden = false;
+    }
+    function retryLiveMeetLater(roomId) {
+      if (liveMeetRetries++ >= 5) return;
+      setTimeout(() => { if (!liveMeetState.pollTimer) loadLiveMeetRoom(roomId, false); }, 20000);
+    }
+    async function loadLiveMeetRoom(roomId, silent, slotOverride) {
+      if (!roomId) return;
+      if (slotOverride) liveMeetState.slot = slotOverride;
+      try {
+        const resp = await fetch(appApiUrl("/v1/meet/" + encodeURIComponent(roomId)), { cache: "no-store" });
+        const j = await resp.json().catch(() => null);
+        if (!resp.ok || !j || !j.ok) {
+          const ended = resp.status === 404 || resp.status === 410;
+          if (!ended) {
+            if (!silent && !liveMeetRetries) toast((j && j.error) || "Could not load Live Meet room");
+            if (!liveMeetState.pollTimer && !silent) retryLiveMeetLater(roomId);
+            return;
+          }
+          stopLiveMeetPoll();
+          const wasOpen = $("meet-live-card") && !$("meet-live-card").hidden;
+          if (wasOpen) $("meet-live-card").hidden = true;
+          if (!silent || wasOpen) toast((j && j.error) || "Meet link expired (60-min auto-delete)");
+          return;
+        }
+        liveMeetState.roomId = roomId;
+        liveMeetState.room = j.room;
+        const qPk = j.room && j.room.packId ? ("&packId=" + encodeURIComponent(j.room.packId)) : "";
+        liveMeetState.shareUrl = location.origin + "/app.html?meet=" + encodeURIComponent(roomId) + qPk;
+        if (!liveMeetState.hostToken) {
+          try {
+            const savedTok = sessionStorage.getItem("istep_meet_host_" + roomId);
+            if (savedTok) { liveMeetState.hostToken = savedTok; liveMeetState.slot = "a"; }
+          } catch (_) {}
+        }
+        renderLiveMeetCard();
+        const curActPk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
+        if (j.room && j.room.packId && (!curActPk || curActPk.id !== j.room.packId) && liveMeetState._loadedPackForRoom !== roomId && typeof launchSharedPackById === "function") {
+          liveMeetState._loadedPackForRoom = roomId;
+          launchSharedPackById(j.room.packId, { fromBoot: true }).then(() => { renderLiveMeetCard(); }).catch(() => {});
+        }
+        if (!liveMeetState.pollTimer) {
+          liveMeetState.pollTimer = setInterval(() => {
+            if (liveMeetState.roomId && $("meet-live-card") && !$("meet-live-card").hidden) loadLiveMeetRoom(liveMeetState.roomId, true);
+          }, 20000);
+        }
+      } catch (_) {
+        if (!silent && !liveMeetRetries) toast("Could not load Live Meet room");
+        if (!liveMeetState.pollTimer && !silent) retryLiveMeetLater(roomId);
+      }
+    }
+    async function createLiveMeetRoom() {
+      const pin = getCurrentPinPayloadForMeet();
+      if (!pin) { toast("Tap a floor or spot on the map first"); return; }
+      const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
+      try {
+        const resp = await fetch(appApiUrl("/v1/meet"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ packId: (pk && pk.id) || "", packName: (pk && pk.name) || "", pin: Object.assign({}, pin, { alias: "Me" }) })
+        });
+        const j = await resp.json().catch(() => null);
+        if (!resp.ok || !j || !j.ok) { toast((j && j.error) || "Could not start Live Meet"); return; }
+        liveMeetState.roomId = j.room.roomId;
+        liveMeetState.hostToken = j.hostToken || "";
+        liveMeetState.slot = "a";
+        liveMeetState.room = j.room;
+        liveMeetState.shareUrl = j.shareUrl || (location.origin + (j.sharePath || ""));
+        if (liveMeetState.hostToken) {
+          try { sessionStorage.setItem("istep_meet_host_" + j.room.roomId, liveMeetState.hostToken); } catch (_) {}
+        }
+        if (typeof closePinCard === "function") closePinCard();
+        renderLiveMeetCard();
+        if (navigator.clipboard && navigator.clipboard.writeText && liveMeetState.shareUrl) {
+          navigator.clipboard.writeText(liveMeetState.shareUrl).catch(() => {});
+        }
+        toast("🤝 60-min Live Meet link copied — share with your friend!");
+        stopLiveMeetPoll();
+        liveMeetState.pollTimer = setInterval(() => {
+          if (liveMeetState.roomId && $("meet-live-card") && !$("meet-live-card").hidden) loadLiveMeetRoom(liveMeetState.roomId, true);
+        }, 20000);
+      } catch (_) {
+        toast("Live Meet requires an internet connection");
+      }
+    }
+    async function pinMyFloorInMeetRoom() {
+      if (!liveMeetState.roomId) return;
+      const pin = getCurrentPinPayloadForMeet();
+      if (!pin) { toast("Tap your current spot on the map first"); return; }
+      try {
+        const resp = await fetch(appApiUrl("/v1/meet/" + encodeURIComponent(liveMeetState.roomId) + "/pin"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slot: liveMeetState.slot,
+            hostToken: liveMeetState.slot === "a" ? liveMeetState.hostToken : undefined,
+            pin: Object.assign({}, pin, { alias: liveMeetState.slot === "a" ? "Me" : "Friend" })
+          })
+        });
+        const j = await resp.json().catch(() => null);
+        if (!resp.ok || !j || !j.ok) { toast((j && j.error) || "Could not update floor pin"); return; }
+        liveMeetState.room = j.room;
+        renderLiveMeetCard();
+        toast("📍 Updated your floor pin (" + prettyFloorName(pin.floor) + ")");
+      } catch (_) {
+        toast("Could not update floor pin");
+      }
+    }
+    if ($("mlc-refresh")) $("mlc-refresh").addEventListener("click", () => { loadLiveMeetRoom(liveMeetState.roomId, false); });
+    if ($("mlc-close")) $("mlc-close").addEventListener("click", () => { stopLiveMeetPoll(); if ($("meet-live-card")) $("meet-live-card").hidden = true; });
+    if ($("meet-live-card")) $("meet-live-card").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-mlc-act]");
+      if (!b) return;
+      const act = b.dataset.mlcAct;
+      if (act === "copy" && liveMeetState.shareUrl) { copyText(liveMeetState.shareUrl, "Live Meet link"); return; }
+      if (act === "wa" && liveMeetState.shareUrl) {
+        const msg = "Let's meet indoors! Open this 60-min zero-login IndoorStep link and tap 'Pin My Floor' to find the best spot between us: " + liveMeetState.shareUrl;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+        return;
+      }
+      if (act === "pin") { pinMyFloorInMeetRoom(); return; }
+      if (act === "go-mid" || act === "go-a") {
+        const rm = liveMeetState.room;
+        const targetRaw = act === "go-mid" ? $("meet-live-card")._midSpot : (rm && rm.participants && rm.participants.a);
+        if (!targetRaw || !isFinite(targetRaw.lat) || !isFinite(targetRaw.lon)) return;
+        const tCode = targetRaw.code || CP.encode(targetRaw.lat, targetRaw.lon, { floor: targetRaw.floor || "U0" }).code;
+        const destPt = makeStandardPoint({ code: tCode, lat: targetRaw.lat, lon: targetRaw.lon, floor: targetRaw.floor || "U0", note: targetRaw.label || "Meeting Point" });
+        const fromPt = state.lastScan || (getCurrentPinPayloadForMeet() ? makeStandardPoint(getCurrentPinPayloadForMeet()) : null);
+        if (destPt && fromPt && typeof computeDirectionsBetween === "function") {
+          computeDirectionsBetween(fromPt, destPt, { openPanel: true });
+          toast("🚶 Routing to " + (destPt.note || "Meeting Point"));
+        } else if (destPt) {
+          setDestinationFromItem(destPt, true);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 4. ENHANCED CAR SAVER MODAL (Bay Note + 24h Local Photo + Pay Station)
+    // =========================================================================
+    let _carDraftAnchor = null;
+    let _carFloorPickedExplicitly = false;
+    function collectVenueCarParkOptions(pack){
+      const out = [];
+      const seen = new Set();
+      if (!pack) return out;
+      const addOpt = (label, code, lat, lon, floor, spot) => {
+        if (!code || !isFinite(lat) || !isFinite(lon)) return;
+        const k = String(label || "").toLowerCase().trim() + "|" + String(floor || "U0").toUpperCase();
+        if (seen.has(k)) return;
+        seen.add(k);
+        out.push({ label, code, lat, lon, floor: String(floor || "U0").toUpperCase(), spot: spot || "" });
+      };
+      const isRealParkingChoice = (cat, lbl) => {
+        const c = String(cat || "").toLowerCase();
+        const l = String(lbl || "");
+        if (/^(?:lift|passenger_lift|elevator|escalator|stairs|ramp|toilet|restroom|accessible_toilet|entrance|exit|shop|dining|cafe|service)$/.test(c)) return false;
+        if (/\b(?:lift|lifts|elevator|escalator|stairs|pay\s*station|payment|kiosk|machine|toilet|restroom)\b/i.test(l)) return false;
+        return c === "parking" || /\b(?:car\s*park|parking|multi[- ]?storey|garage)\b/i.test(l);
+      };
+      if (Array.isArray(pack.indoorFloors)){
+        for (const fl of pack.indoorFloors){
+          for (const rm of (fl.rooms || [])){
+            if (!rm || !rm.name) continue;
+            if (!isRealParkingChoice(rm.category, rm.name)) continue;
+            const rp = resolveRoomIndoorStep(rm, fl);
+            if (rp) addOpt(rm.name, rp.code, rp.lat, rp.lon, rp.floor || fl.floor || "U0", rp.spot || "");
+          }
+        }
+      }
+      for (const sp of (pack.spots || [])){
+        if (!sp || !sp.code || !isFinite(sp.lat) || !isFinite(sp.lon)) continue;
+        const lbl = sp.label || sp.spot || "";
+        if (!isRealParkingChoice(sp.category, lbl)) continue;
+        addOpt(lbl, sp.code, sp.lat, sp.lon, sp.floor || "U0", sp.spot || "");
+      }
+      out.sort((a, b) => {
+        const aCarPk = /\bcar\s*park|multi[- ]?storey|garage\b/i.test(a.label) ? 0 : 1;
+        const bCarPk = /\bcar\s*park|multi[- ]?storey|garage\b/i.test(b.label) ? 0 : 1;
+        return aCarPk - bCarPk || a.label.length - b.label.length;
+      });
+      return out.slice(0, 6);
+    }
+    function parseFloorFromBayNote(bayNote){
+      const s = String(bayNote || "").trim();
+      if (!s) return "";
+      const bM = s.match(/\b(?:basement|b|p-|level\s*-|fl(?:oor)?\s*-)\s*(\d)\b/i);
+      if (bM && /^(?:b|basement|p-|level\s*-|fl)/i.test(bM[0]) && !/\bbay\b/i.test(bM[0])) return "D" + bM[1];
+      if (/\b(?:ground|gf|level\s*0|floor\s*0|fl\s*g)\b/i.test(s)) return "U0";
+      const uM = s.match(/\b(?:level|floor|fl|deck|storey|p)\s*([0-9])\b/i);
+      if (uM) return uM[1] === "0" ? "U0" : ("U" + uM[1]);
+      return "";
+    }
+    function syncCarSaverDraftMeta(){
+      if (!_carDraftAnchor) return;
+      const flLbl = _carDraftAnchor.floor ? prettyFloorName(_carDraftAnchor.floor) : "Ground";
+      if ($("car-spot-meta")){
+        $("car-spot-meta").textContent = cleanLandmarkName(_carDraftAnchor, "Parked Car") + " · " + flLbl;
+      }
+    }
+    function renderCarParkAndFloorPickers(pack, curPinFallback){
+      const pkBox = $("car-park-picks"), flBox = $("car-fl-picks");
+      const opts = collectVenueCarParkOptions(pack);
+      if (pkBox){
+        if (opts.length){
+          const allOpts = opts.slice();
+          if (curPinFallback && curPinFallback.code && !allOpts.some(o => o.code === curPinFallback.code)){
+            allOpts.push({ label: "📍 Current Spot (" + cleanLandmarkName(curPinFallback, "Here").slice(0, 18) + ")", code: curPinFallback.code, lat: curPinFallback.lat, lon: curPinFallback.lon, floor: curPinFallback.floor || "U0", spot: curPinFallback.spot || "", _isHere: true });
+          }
+          pkBox._opts = allOpts;
+          pkBox.innerHTML = '<div class="car-pick-lbl">Car Park / Deck</div><div class="car-pick-row">' +
+            allOpts.map((op, i) => {
+              const act = _carDraftAnchor && _carDraftAnchor.code === op.code;
+              const hasFlInLbl = /(?:level|floor|fl\b|deck)\s*(?:g|0|[1-9]\d?|b\d)|\b(?:lower|upper)\s+mall\b/i.test(op.label || "");
+              const flTag = (op._isHere || hasFlInLbl) ? "" : (" · " + shortFloorTag(op.floor));
+              return '<button type="button" class="car-pick-chip' + (act ? ' active' : '') + '" data-car-park-idx="' + i + '">' + escapeHtml(op.label) + escapeHtml(flTag) + '</button>';
+            }).join("") + '</div>';
+          pkBox.hidden = false;
+        } else {
+          pkBox._opts = [];
+          pkBox.innerHTML = "";
+          pkBox.hidden = true;
+        }
+      }
+      if (flBox){
+        const curFl = String((_carDraftAnchor && _carDraftAnchor.floor) || "U0").toUpperCase();
+        let flChoices = [];
+        if (pack && Array.isArray(pack.indoorFloors) && pack.indoorFloors.length){
+          const seenFl = new Set();
+          const sortedFls = pack.indoorFloors.slice().sort((a, b) => floorNumApprox(a && a.floor) - floorNumApprox(b && b.floor));
+          for (const flObj of sortedFls){
+            const fc = String((flObj && flObj.floor) || "").toUpperCase().trim();
+            if (!fc || seenFl.has(fc)) continue;
+            seenFl.add(fc);
+            flChoices.push({ code: fc, lbl: (flObj.shortLabel && String(flObj.shortLabel).trim()) || shortFloorTag(fc) });
+          }
+          if (curFl && !seenFl.has(curFl)){
+            flChoices.push({ code: curFl, lbl: shortFloorTag(curFl) });
+            flChoices.sort((a, b) => floorNumApprox(a.code) - floorNumApprox(b.code));
+          }
+        }
+        if (!flChoices.length){
+          flChoices = [
+            { code: "D2", lbl: "B2" }, { code: "D1", lbl: "B1" }, { code: "U0", lbl: "G" },
+            { code: "U1", lbl: "1" }, { code: "U2", lbl: "2" }, { code: "U3", lbl: "3" }, { code: "U4", lbl: "4" }
+          ];
+        }
+        flBox.innerHTML = '<div class="car-pick-lbl">Parking Level / Floor</div><div class="car-pick-row">' +
+          flChoices.map(fc => '<button type="button" class="car-pick-chip' + (curFl === fc.code ? ' active' : '') + '" data-car-fl="' + fc.code + '">' + escapeHtml(fc.lbl) + '</button>').join("") +
+          '</div>';
+        flBox.hidden = false;
+      }
+    }
+    function renderCarPhotoPreview(){
+      const prev = $("car-photo-preview"), img = $("car-photo-img"), ttl = $("car-photo-ttl"), btn = $("car-photo-btn");
+      const sWrap = $("car-saved-photo-wrap"), sImg = $("car-saved-photo-img"), sTtl = $("car-saved-photo-ttl");
+      const ph = VUX && typeof VUX.loadCarPhoto === "function" ? VUX.loadCarPhoto() : null;
+      if (prev){
+        if (ph && ph.dataUrl){
+          if (img) img.src = ph.dataUrl;
+          if (ttl) ttl.textContent = "Local only · auto-clears in ~" + ph.expiresInHrs + "h";
+          prev.hidden = false;
+          if (btn) btn.textContent = "📷 Replace Pillar Photo";
+        } else {
+          prev.hidden = true;
+          if (img) img.removeAttribute("src");
+          if (btn) btn.textContent = "📷 Add Pillar Photo";
+        }
+      }
+      if (sWrap){
+        if (ph && ph.dataUrl){
+          if (sImg) sImg.src = ph.dataUrl;
+          if (sTtl) sTtl.textContent = "Local only · auto-clears in ~" + ph.expiresInHrs + "h";
+          sWrap.hidden = false;
+        } else {
+          sWrap.hidden = true;
+          if (sImg) sImg.removeAttribute("src");
+        }
+      }
+    }
+    function findActivePayStationForCar(anchorFallback){
+      const pk = getActiveIndoorPack();
+      if (!VUX || typeof VUX.findNearestPayStation !== "function" || !pk || !Array.isArray(pk.spots)) return null;
+      return VUX.findNearestPayStation(state.lastScan || anchorFallback, getDecodedPackSpots(pk));
+    }
+    function openCarSaverModal(opts){
+      const modal = $("car-saver-modal");
+      if (!modal) return;
+      const o = opts || {};
+      const hasSaved = Boolean(state.returnAnchor && state.returnAnchor.code);
+      const savedViewEl = $("car-saved-view");
+      const editFormEl = $("car-edit-form");
+      const titleEl = $("car-modal-title");
+      const pk = getActiveScopedPack() || getActiveIndoorPack();
+      const savedIsNearPack = Boolean(hasSaved && (
+        !pk || !pk.center || !isFinite(pk.center.lat) || !isFinite(pk.center.lon) ||
+        !isFinite(state.returnAnchor.lat) || !isFinite(state.returnAnchor.lon) ||
+        CP.haversineMeters(state.returnAnchor.lat, state.returnAnchor.lon, pk.center.lat, pk.center.lon) <= 3000
+      ));
+      const showSavedMode = Boolean(hasSaved && savedIsNearPack && o.viewSaved && !o.forceNew && !o.forceHere && o.mode !== "edit");
+      if (showSavedMode && savedViewEl && editFormEl){
+        const ra = state.returnAnchor;
+        const raFlLbl = ra.floor ? prettyFloorName(ra.floor) : "Ground";
+        if (titleEl) titleEl.textContent = "My Parked Car";
+        if ($("car-saved-meta")){
+          const titleTxt = ra.bayNote || cleanLandmarkName(ra, "My Parked Car");
+          const deckTxt = (ra.deckLabel && ra.deckLabel !== titleTxt) ? ra.deckLabel : ((pk && pk.name) ? shortVenueLabel(pk) : "Saved Parking");
+          $("car-saved-meta").innerHTML = '<strong>' + escapeHtml(titleTxt) + '</strong><div style="font-size:11.4px;opacity:.82;margin-top:2px">' + escapeHtml(deckTxt) + ' · ' + escapeHtml(raFlLbl) + '</div>';
+        }
+        renderCarPhotoPreview();
+        const paySt = findActivePayStationForCar(ra);
+        const payPrim = $("car-walk-pay-prim");
+        if (payPrim){
+          payPrim._payStation = paySt;
+          payPrim.hidden = !Boolean(paySt);
+        }
+        savedViewEl.hidden = false;
+        editFormEl.hidden = true;
+        modal.classList.add("show");
+        return;
+      }
+
+      if (savedViewEl) savedViewEl.hidden = true;
+      if (editFormEl) editFormEl.hidden = false;
+      if (titleEl) titleEl.textContent = (o.mode === "edit" && savedIsNearPack) ? "Edit Saved Car" : "Remember My Car";
+      _carFloorPickedExplicitly = false;
+      const useExisting = Boolean((o.editExisting || o.mode === "edit") && savedIsNearPack && !o.forceHere);
+      const pinFl = (state.enc && state.enc.floor) || state.floor || state.indoorFloor || "U0";
+      const curPin = (state.enc && state.enc.code && isFinite(state.lat) && isFinite(state.lon))
+        ? makeStandardPoint({ code: state.enc.code, lat: state.lat, lon: state.lon, floor: pinFl, spot: "", note: state.note || "Current Spot", category: "parking" })
+        : null;
+      const parkOpts = collectVenueCarParkOptions(pk);
+      const curPinIsPark = Boolean(curPin && /\b(?:car\s*park|parking|multi[- ]?storey|garage|bay|deck)\b/i.test(curPin.note || ""));
+      const defaultPark = (!useExisting && !o.forceHere && !curPinIsPark && parkOpts.length)
+        ? makeStandardPoint({ code: parkOpts[0].code, lat: parkOpts[0].lat, lon: parkOpts[0].lon, floor: parkOpts[0].floor, spot: "", note: parkOpts[0].label, category: "parking" })
+        : null;
+      _carDraftAnchor = useExisting
+        ? Object.assign({}, state.returnAnchor)
+        : (o.forceHere ? (curPin || state.lastScan) : (defaultPark || curPin || state.lastScan || (savedIsNearPack ? state.returnAnchor : null) || null));
+      if (!_carDraftAnchor || !_carDraftAnchor.code){
+        toast("Tap your parking spot on the map first");
+        return;
+      }
+      syncCarSaverDraftMeta();
+      renderCarParkAndFloorPickers(pk, curPin || state.lastScan);
+      if ($("car-bay-in")){
+        // NEVER prefill raw 7-char internal code slugs like "ENTRANC" or "ORIENTA"!
+        $("car-bay-in").value = (useExisting && state.returnAnchor && state.returnAnchor.bayNote)
+          ? state.returnAnchor.bayNote
+          : "";
+      }
+      renderCarPhotoPreview();
+      const qRow = $("car-quick-row"), payBtn = $("car-walk-pay");
+      if (qRow) qRow.hidden = !savedIsNearPack;
+      if (payBtn){
+        const paySt = findActivePayStationForCar(_carDraftAnchor);
+        payBtn._payStation = paySt;
+        payBtn.hidden = !Boolean(savedIsNearPack && paySt);
+      }
+      modal.classList.add("show");
+    }
+    function closeCarSaverModal(){
+      if ($("car-saver-modal")) $("car-saver-modal").classList.remove("show");
+    }
+    if ($("car-close-x")) $("car-close-x").addEventListener("click", closeCarSaverModal);
+    if ($("car-saver-modal")) $("car-saver-modal").addEventListener("click", ev => { if (ev.target === $("car-saver-modal")) closeCarSaverModal(); });
+    if ($("car-park-picks")) $("car-park-picks").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-car-park-idx]");
+      if (!b) return;
+      const op = ($("car-park-picks")._opts || [])[parseInt(b.dataset.carParkIdx, 10)];
+      if (!op) return;
+      _carDraftAnchor = makeStandardPoint({ code: op.code, lat: op.lat, lon: op.lon, floor: op.floor || "U0", spot: "", note: op._isHere ? op.label.replace(/^📍\s*Current Spot\s*\(|\)$/g, "") : op.label, category: "parking" });
+      syncCarSaverDraftMeta();
+      renderCarParkAndFloorPickers(getActiveScopedPack() || getActiveIndoorPack(), state.lastScan);
+    });
+    if ($("car-fl-picks")) $("car-fl-picks").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-car-fl]");
+      if (!b || !_carDraftAnchor) return;
+      const flCode = b.dataset.carFl || "U0";
+      _carFloorPickedExplicitly = true;
+      const reEnc = CP.encode(_carDraftAnchor.lat, _carDraftAnchor.lon, { floor: flCode, spot: _carDraftAnchor.spot || "" });
+      _carDraftAnchor = Object.assign({}, _carDraftAnchor, { floor: flCode, code: reEnc.code, urlCode: reEnc.urlCode || reEnc.code });
+      syncCarSaverDraftMeta();
+      $("car-fl-picks").querySelectorAll("[data-car-fl]").forEach(el => el.classList.toggle("active", el.dataset.carFl === flCode));
+    });
+    if ($("car-bay-in")) $("car-bay-in").addEventListener("input", () => {
+      if (_carFloorPickedExplicitly || !_carDraftAnchor) return;
+      const parsedFl = parseFloorFromBayNote($("car-bay-in").value || "");
+      if (parsedFl && parsedFl !== String(_carDraftAnchor.floor || "").toUpperCase()){
+        const reEnc = CP.encode(_carDraftAnchor.lat, _carDraftAnchor.lon, { floor: parsedFl, spot: _carDraftAnchor.spot || "" });
+        _carDraftAnchor = Object.assign({}, _carDraftAnchor, { floor: parsedFl, code: reEnc.code, urlCode: reEnc.urlCode || reEnc.code });
+        syncCarSaverDraftMeta();
+        if ($("car-fl-picks")){
+          const hasChip = Boolean($("car-fl-picks").querySelector('[data-car-fl="' + parsedFl + '"]'));
+          if (!hasChip) renderCarParkAndFloorPickers(getActiveScopedPack() || getActiveIndoorPack(), state.lastScan);
+          else $("car-fl-picks").querySelectorAll("[data-car-fl]").forEach(el => el.classList.toggle("active", el.dataset.carFl === parsedFl));
+        }
+      }
+    });
+    if ($("car-walk-primary")) $("car-walk-primary").addEventListener("click", () => {
+      closeCarSaverModal();
+      if (state.returnAnchor) retraceBackTo(state.returnAnchor);
+    });
+    if ($("car-walk-pay-prim")) $("car-walk-pay-prim").addEventListener("click", () => {
+      const ps = $("car-walk-pay-prim")._payStation;
+      closeCarSaverModal();
+      if (!state.returnAnchor) return;
+      const fromHere = state.lastScan || (activeCode() ? makeStandardPoint({ code: activeCode(), lat: state.lat, lon: state.lon, floor: state.floor || state.indoorFloor || "U0", note: state.note || "Here" }) : null);
+      if (ps && ps.code && fromHere){
+        const payPt = makeStandardPoint({ code: ps.code, lat: ps.lat, lon: ps.lon, floor: ps.floor || "U0", spot: ps.spot || "", note: ps.label || "Pay Station" });
+        state.dirViaStops = payPt ? [payPt] : [];
+        computeDirectionsBetween(fromHere, state.returnAnchor, { openPanel: true });
+        toast("💳 Routing via " + (ps.label || "Pay Station") + " to your car");
+      } else {
+        retraceBackTo(state.returnAnchor);
+      }
+    });
+    if ($("car-mode-edit-btn")) $("car-mode-edit-btn").addEventListener("click", () => openCarSaverModal({ mode: "edit", editExisting: true, viewSaved: false }));
+    if ($("car-mode-move-btn")) $("car-mode-move-btn").addEventListener("click", () => openCarSaverModal({ forceHere: true, viewSaved: false }));
+    if ($("car-clear-prim")) $("car-clear-prim").addEventListener("click", () => {
+      clearReturnAnchor();
+      closeCarSaverModal();
+      toast("Cleared saved car location");
+    });
+    if ($("car-photo-btn") && $("car-photo-in")){
+      $("car-photo-btn").addEventListener("click", () => $("car-photo-in").click());
+      $("car-photo-in").addEventListener("change", async ev => {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = "";
+        if (!f || !VUX || typeof VUX.compressImageFileToDataUrl !== "function") return;
+        try {
+          const dataUrl = await VUX.compressImageFileToDataUrl(f, 480, 0.68);
+          if (VUX.saveCarPhoto(dataUrl)){
+            renderCarPhotoPreview();
+            toast("📷 Pillar photo saved locally (never uploaded · 24h auto-clear)");
+          } else {
+            toast("Could not save photo in browser storage");
+          }
+        } catch (_) {
+          toast("Could not read image");
+        }
+      });
+    }
+    if ($("car-photo-del")) $("car-photo-del").addEventListener("click", () => {
+      if (VUX && typeof VUX.clearCarPhoto === "function") VUX.clearCarPhoto();
+      renderCarPhotoPreview();
+      toast("Removed local pillar photo");
+    });
+    if ($("car-save-btn")) $("car-save-btn").addEventListener("click", () => {
+      if (!_carDraftAnchor || !_carDraftAnchor.code) return;
+      const bayNote = ($("car-bay-in") && $("car-bay-in").value || "").trim().slice(0, 64);
+      let finalAnchor = Object.assign({}, _carDraftAnchor, { category: "parking" });
+      if (!_carFloorPickedExplicitly && bayNote){
+        const parsedFl = parseFloorFromBayNote(bayNote);
+        if (parsedFl && parsedFl !== String(finalAnchor.floor || "").toUpperCase()){
+          const reEnc = CP.encode(finalAnchor.lat, finalAnchor.lon, { floor: parsedFl, spot: finalAnchor.spot || "" });
+          finalAnchor = Object.assign({}, finalAnchor, { floor: parsedFl, code: reEnc.code, urlCode: reEnc.urlCode || reEnc.code });
+        }
+      }
+      const baseNote = finalAnchor.note || "My Parked Car";
+      const lbl = bayNote ? ("Car · " + bayNote) : (/park|car|bay|deck|garage/i.test(baseNote) ? baseNote : ("My Parked Car" + (baseNote ? (" · " + baseNote) : "")));
+      setReturnAnchor(finalAnchor, lbl, "manual", { bayNote, deckLabel: baseNote });
+      closeCarSaverModal();
+      toast("🚗 Car saved" + (bayNote ? (": " + bayNote) : "") + " — tap anytime to walk back!");
+      if (typeof maybeShowPwaFullscreenBanner === "function") maybeShowPwaFullscreenBanner("car");
+    });
+    if ($("car-walk-now")) $("car-walk-now").addEventListener("click", () => {
+      closeCarSaverModal();
+      if (state.returnAnchor) retraceBackTo(state.returnAnchor);
+    });
+    if ($("car-walk-pay")) $("car-walk-pay").addEventListener("click", () => {
+      const ps = $("car-walk-pay")._payStation;
+      closeCarSaverModal();
+      if (!state.returnAnchor) return;
+      const fromHere = state.lastScan || (activeCode() ? makeStandardPoint({ code: activeCode(), lat: state.lat, lon: state.lon, floor: state.floor || state.indoorFloor || "U0", note: state.note || "Here" }) : null);
+      if (ps && ps.code && fromHere){
+        const payPt = makeStandardPoint({ code: ps.code, lat: ps.lat, lon: ps.lon, floor: ps.floor || "U0", spot: ps.spot || "", note: ps.label || "Pay Station" });
+        state.dirViaStops = payPt ? [payPt] : [];
+        computeDirectionsBetween(fromHere, state.returnAnchor, { openPanel: true });
+        toast("💳 Routing via " + (ps.label || "Pay Station") + " to your car");
+      } else {
+        retraceBackTo(state.returnAnchor);
+      }
+    });
+    if ($("car-clear-btn")) $("car-clear-btn").addEventListener("click", () => {
+      clearReturnAnchor();
+      closeCarSaverModal();
+      toast("Cleared saved car location");
+    });
+
+    return {
+      refreshOfflineUI,
+      openFeedbackModal,
+      closeFeedbackModal,
+      finishFeedbackPinPick,
+      handleScanAiPhotoFile,
+      createLiveMeetRoom,
+      loadLiveMeetRoom,
+      renderLiveMeetCard,
+      openCarSaverModal,
+      closeCarSaverModal
+    };
+  }
+
+  root.IndoorStepSecondaryUI = { init: initSecondaryUI };
+})(typeof window !== "undefined" ? window : globalThis);

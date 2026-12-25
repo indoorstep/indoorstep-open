@@ -41,7 +41,7 @@
 
   // Serene architectural daylight palette: crisp pure-white concourses against hushed stone/ivory room tints so the route stands out unmistakably
   function buildIndoorRoomColorExpr(isDark){
-    return [
+    return ["case", ["!=", ["coalesce", ["get", "zoneColor"], ""], ""], ["get", "zoneColor"], [
       "match", ["get", "category"],
       "skybridge",         isDark ? "#234E73" : "#DCEAF9",
       "entrance",          isDark ? "#184234" : "#E1F3EB",
@@ -68,7 +68,7 @@
       "dock",              isDark ? "#4C3E2A" : "#F3ECE0",
       "staff",             isDark ? "#572630" : "#F6E5E8",
       isDark ? "#2A3242" : "#F3F1ED"
-    ];
+    ]];
   }
 
   function setFloorFocusBasemapClutterHidden(hide){
@@ -218,6 +218,7 @@
       // Detect oversized coarse bounding-box shells (> 260 m) that contain only tiny point-pin squares & zero corridor polygons:
       // never paint an opaque 0.96 white curtain erasing the real city map & OSM building footprints underneath!
       let isCoarsePointShell = false;
+      let isSparseGroundShell = false;
       if (hasIndoor && !isSat && Array.isArray(actPkPaint.indoorFloors)){
         const curFlP = actPkPaint.indoorFloors.find(f => f && String(f.floor || "").toUpperCase() === String(state.indoorFloor || "U0").toUpperCase());
         const flRoomsP = (curFlP && Array.isArray(curFlP.rooms)) ? curFlP.rooms : [];
@@ -235,9 +236,12 @@
           const spanP = Math.max(CP.haversineMeters(y0, x0, y1, x0), CP.haversineMeters(y0, x0, y0, x1));
           if (catP === "shell"){ if (spanP > maxShellSpanM) maxShellSpanM = spanP; }
           else if (catP === "corridor") corrPolyCnt++;
-          else if (rm.geometrySource !== "point" && spanP > 7.5) realUnitPolyCnt++;
+          else if (catP !== "parking" && rm.geometrySource !== "point" && spanP > 7.5) realUnitPolyCnt++;
         }
         isCoarsePointShell = Boolean(maxShellSpanM > 260 && realUnitPolyCnt === 0 && corrPolyCnt === 0);
+        // On ground floorplates without 3D indoor unit wall polygons (e.g. Heathrow T5 / Westfield U0),
+        // keep the shell fill softly tinted so underlying OSM shop names stay crisp and high-contrast!
+        isSparseGroundShell = Boolean(!isBasement && !isUpperCutaway && realUnitPolyCnt < 4 && maxShellSpanM > 90);
       }
       if (map.getLayer("istep-floor-focus-veil")){
         map.setLayoutProperty("istep-floor-focus-veil", "visibility", isFloorFocus ? "visible" : "none");
@@ -267,9 +271,10 @@
           map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#ECEFF5");
           map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
         } else {
-          // Ground floorplate: clean opaque daylight warm-slate architectural canvas with distinct room/corridor contrast
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#E9EEF4");
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
+          // Ground floorplate: translucent tint when no 3D unit walls exist (preserves sharp OSM shop names),
+          // opaque architectural canvas when full 3D room polygons are present
+          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isSparseGroundShell ? "#CBD5E1" : "#E9EEF4");
+          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", isSparseGroundShell ? 0.22 : 0.96);
         }
       }
       if (map.getLayer("istep-indoor-shell-line")){
@@ -396,139 +401,45 @@
     } catch (e) {}
   }
 
+  const _svg = (d, sw, s) => '<svg width="' + (s || 15) + '" height="' + (s || 15) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2.2) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const _exitSvg = _svg('<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>', 2.3);
+  const _cardSvg = _svg('<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>');
   const POI_META = {
-    accessible_toilet: {
-      label: "Accessible Toilet", color: "#0284C7",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4.5" r="2"/><path d="M11 8.5v5h5l2 5"/><path d="M8.5 12a5 5 0 1 0 5.5 7.5"/></svg>'
-    },
-    lift: {
-      label: "Lifts & Elevators", color: "#16A34A",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8.5 14.5l-2-2.5 2-2.5M15.5 9.5l2 2.5-2 2.5M12 7v10"/></svg>'
-    },
-    aed: {
-      label: "Defibrillator (AED)", color: "#DC2626",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.5-9.2C1 8.4 3.1 4.5 6.8 4.5c2 0 3.6 1.1 5.2 2.9 1.6-1.8 3.2-2.9 5.2-2.9 3.7 0 5.8 3.9 4.3 7.3C19.5 16.3 12 21 12 21z"/><path d="M13 8l-3 5h2.5L11 17l3.5-5H12L13 8z" fill="#DC2626" stroke="#fff" stroke-width="1.2"/></svg>'
-    },
-    entrance: {
-      label: "Entrances & Exits", color: "#14533C",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>'
-    },
-    pharmacy: {
-      label: "Pharmacy", color: "#0D9488",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
-    },
-    cafe: {
-      label: "Cafe & Food", color: "#EA580C",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/></svg>'
-    },
-    dining: {
-      label: "Restaurants & Dining", color: "#D97706",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>'
-    },
-    anchor: {
-      label: "Department & Anchor Stores", color: "#B45309",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
-    },
-    shop: {
-      label: "Shops & Retail", color: "#0284C7",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>'
-    },
-    cinema: {
-      label: "Cinema & Leisure", color: "#7C3AED",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>'
-    },
-    ward: {
-      label: "Clinics & Wards", color: "#0284C7",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>'
-    },
-    lab: {
-      label: "Labs & Diagnostics", color: "#2563EB",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>'
-    },
-    lecture: {
-      label: "Lecture Theatres", color: "#7C3AED",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>'
-    },
-    library: {
-      label: "Library & Study", color: "#0F766E",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
-    },
-    study: {
-      label: "Study Rooms", color: "#0369A1",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>'
-    },
-    parking: {
-      label: "Parking", color: "#1D4ED8",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6h5a4 4 0 0 1 0 8H9"/></svg>'
-    },
+    accessible_toilet: { label: "Accessible Toilet", color: "#0284C7", svg: _svg('<circle cx="11" cy="4.5" r="2"/><path d="M11 8.5v5h5l2 5"/><path d="M8.5 12a5 5 0 1 0 5.5 7.5"/>', 2.3) },
+    lift: { label: "Lifts & Elevators", color: "#16A34A", svg: _svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8.5 14.5l-2-2.5 2-2.5M15.5 9.5l2 2.5-2 2.5M12 7v10"/>', 2.3) },
+    aed: { label: "Defibrillator (AED)", color: "#DC2626", svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.5-9.2C1 8.4 3.1 4.5 6.8 4.5c2 0 3.6 1.1 5.2 2.9 1.6-1.8 3.2-2.9 5.2-2.9 3.7 0 5.8 3.9 4.3 7.3C19.5 16.3 12 21 12 21z"/><path d="M13 8l-3 5h2.5L11 17l3.5-5H12L13 8z" fill="#DC2626" stroke="#fff" stroke-width="1.2"/></svg>' },
+    entrance: { label: "Entrances & Exits", color: "#14533C", svg: _exitSvg },
+    pharmacy: { label: "Pharmacy", color: "#0D9488", svg: _svg('<path d="M12 5v14M5 12h14"/>', 2.7) },
+    cafe: { label: "Cafe & Food", color: "#EA580C", svg: _svg('<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/>') },
+    dining: { label: "Restaurants & Dining", color: "#D97706", svg: _svg('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>') },
+    anchor: { label: "Department & Anchor Stores", color: "#B45309", svg: _svg('<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>') },
+    shop: { label: "Shops & Retail", color: "#0284C7", svg: _svg('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>') },
+    cinema: { label: "Cinema & Leisure", color: "#7C3AED", svg: _svg('<rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>') },
+    ward: { label: "Clinics & Wards", color: "#0284C7", svg: _svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v8M8 12h8"/>') },
+    lab: { label: "Labs & Diagnostics", color: "#2563EB", svg: _svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/>') },
+    lecture: { label: "Lecture Theatres", color: "#7C3AED", svg: _svg('<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>') },
+    library: { label: "Library & Study", color: "#0F766E", svg: _svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>') },
+    study: { label: "Study Rooms", color: "#0369A1", svg: _svg('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/>') },
+    parking: { label: "Parking", color: "#1D4ED8", svg: _svg('<path d="M9 18V6h5a4 4 0 0 1 0 8H9"/>', 2.5) },
     service: {
-      label: "Services & Pay Stations", color: "#0369A1",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>'
+      label: "Services & Pay Stations", color: "#0369A1", svg: _cardSvg
     },
-    services: {
-      label: "Services & Pay Stations", color: "#0369A1",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>'
-    },
-    payment: {
-      label: "Pay Station & ATM", color: "#0369A1",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>'
-    },
-    room: {
-      label: "Rooms & Spaces", color: "#475569",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="15" cy="12" r="1"/></svg>'
-    },
-    taxi: {
-      label: "Taxi & Ride-Hailing", color: "#D97706",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 3H8l1-3z"/><path d="M5 10l2-3h10l2 3v6a1 1 0 0 1-1 1h-1v1a1 1 0 0 1-2 0v-1H9v1a1 1 0 0 1-2 0v-1H6a1 1 0 0 1-1-1v-6z"/><circle cx="8" cy="13.5" r="1"/><circle cx="16" cy="13.5" r="1"/></svg>'
-    },
-    prayer: {
-      label: "Prayer Room", color: "#0F766E",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2.5 2-4 4.5-4 7v11h8V10c0-2.5-1.5-5-4-7z"/><path d="M4 21v-7a2 2 0 0 1 2-2h2M20 21v-7a2 2 0 0 0-2-2h-2"/><path d="M2 21h20"/></svg>'
-    },
-    stairs: {
-      label: "Stairs", color: "#D97706",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h5v-4h5v-4h6"/></svg>'
-    },
-    escalator: {
-      label: "Escalator", color: "#0D9488",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h4l8-10h4"/><circle cx="10" cy="8" r="1.5"/><path d="M16 14l3 3m0 0v-3m0 3h-3"/></svg>'
-    },
-    toilet: {
-      label: "Restrooms", color: "#475569",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="2"/><path d="M7 20v-6H6v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4h-1v6"/><circle cx="17" cy="6" r="2"/><path d="M15 20v-5h-1l1.5-5h3l1.5 5h-1v5"/></svg>'
-    },
-    dock: {
-      label: "Loading Bay", color: "#B45309",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="13" height="10" rx="1"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>'
-    },
-    staff: {
-      label: "Staff Only", color: "#991B1B",
-      svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
-    },
-    first_aid: {
-      label: "First Aid", color: "#DC2626",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>'
-    },
-    medical: {
-      label: "Medical & Emergency", color: "#DC2626",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
-    },
-    security: {
-      label: "Security & Help Desk", color: "#1D4ED8",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
-    },
-    fire_exit: {
-      label: "Fire Exit (Emergency Only)", color: "#B91C1C",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>'
-    },
-    emergency_exit: {
-      label: "Emergency Exit", color: "#B91C1C",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>'
-    },
-    refuge: {
-      label: "Emergency Refuge / Assembly", color: "#047857",
-      svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>'
-    }
+    services: { label: "Services & Pay Stations", color: "#0369A1", svg: _cardSvg },
+    payment: { label: "Pay Station & ATM", color: "#0369A1", svg: _cardSvg },
+    room: { label: "Rooms & Spaces", color: "#475569", svg: _svg('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="15" cy="12" r="1"/>') },
+    taxi: { label: "Taxi & Ride-Hailing", color: "#D97706", svg: _svg('<path d="M9 4h6l1 3H8l1-3z"/><path d="M5 10l2-3h10l2 3v6a1 1 0 0 1-1 1h-1v1a1 1 0 0 1-2 0v-1H9v1a1 1 0 0 1-2 0v-1H6a1 1 0 0 1-1-1v-6z"/><circle cx="8" cy="13.5" r="1"/><circle cx="16" cy="13.5" r="1"/>') },
+    prayer: { label: "Prayer Room", color: "#0F766E", svg: _svg('<path d="M12 3c-2.5 2-4 4.5-4 7v11h8V10c0-2.5-1.5-5-4-7z"/><path d="M4 21v-7a2 2 0 0 1 2-2h2M20 21v-7a2 2 0 0 0-2-2h-2"/><path d="M2 21h20"/>', 2.1) },
+    stairs: { label: "Stairs", color: "#D97706", svg: _svg('<path d="M4 19h5v-4h5v-4h6"/>', 2.3) },
+    escalator: { label: "Escalator", color: "#0D9488", svg: _svg('<path d="M4 18h4l8-10h4"/><circle cx="10" cy="8" r="1.5"/><path d="M16 14l3 3m0 0v-3m0 3h-3"/>', 2.3) },
+    toilet: { label: "Restrooms", color: "#475569", svg: _svg('<circle cx="9" cy="6" r="2"/><path d="M7 20v-6H6v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4h-1v6"/><circle cx="17" cy="6" r="2"/><path d="M15 20v-5h-1l1.5-5h3l1.5 5h-1v5"/>') },
+    dock: { label: "Loading Bay", color: "#B45309", svg: _svg('<rect x="2" y="7" width="13" height="10" rx="1"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/>') },
+    staff: { label: "Staff Only", color: "#991B1B", svg: _svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 2.3, 14) },
+    first_aid: { label: "First Aid", color: "#DC2626", svg: _svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>', 2.6) },
+    medical: { label: "Medical & Emergency", color: "#DC2626", svg: _svg('<path d="M12 5v14M5 12h14"/>', 2.6) },
+    security: { label: "Security & Help Desk", color: "#1D4ED8", svg: _svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>') },
+    fire_exit: { label: "Fire Exit (Emergency Only)", color: "#B91C1C", svg: _exitSvg },
+    emergency_exit: { label: "Emergency Exit", color: "#B91C1C", svg: _exitSvg },
+    refuge: { label: "Emergency Refuge / Assembly", color: "#047857", svg: _svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>') }
   };
   const UTILITY_ICON_CATS = new Set(["lift", "stairs", "escalator", "accessible_toilet", "toilet", "aed", "first_aid", "medical", "security", "fire_exit", "emergency_exit", "refuge", "cafe", "parking", "taxi", "prayer", "entrance", "pharmacy", "dock", "staff"]);
 
@@ -607,6 +518,19 @@
         entry.lat = lat;
         entry.mk.setLngLat(centroid);
       }
+    };
+    const setMarkerElementClasses = (el, clsStr) => {
+      if (!el) return;
+      // Preserve MapLibre marker classes (`maplibregl-marker`, `maplibregl-marker-anchor-*`) so pooled
+      // marker updates NEVER wipe `position: absolute; top: 0; left: 0;` and stretch pills to 100% width!
+      const mlClasses = [];
+      if (el.classList){
+        for (const c of el.classList){
+          if (c && c.startsWith("maplibregl-")) mlClasses.push(c);
+        }
+      }
+      const next = mlClasses.length ? (clsStr + " " + mlClasses.join(" ")) : clsStr;
+      if (el.className !== next) el.className = next;
     };
 
     // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
@@ -913,7 +837,31 @@
       } catch (_) {}
     }
     for (const c of renderList){
-      const { rm, isSel, isPoiHit, isUtil, isPointPin, isInUnit, isLargeUnit, unitMaxWidthPx } = c;
+      const { rm, isSel, isPoiHit, isUtil, isPointPin, isInUnit, isLargeUnit, unitMaxWidthPx, isZonePill, isRoomMicro, shortLabel } = c;
+      if (isZonePill && Array.isArray(rm.centroid) && rm.centroid.length >= 2){
+        if (isCleanRouteFocus) continue;
+        const zCol = rm.zoneColor || "#475569";
+        const zKey = "zpill|" + poolFloorPrefix + String(rm.fullZone || rm.name);
+        const zSig = rm.name + "|" + zCol;
+        nextPoolKeys.add(zKey);
+        const exZ = indoorRoomMarkerPool.get(zKey);
+        if (exZ && exZ.kind === "zpill" && exZ.map === map){
+          if (exZ.sig !== zSig){ exZ.sig = zSig; exZ.el.textContent = rm.name; exZ.el.style.setProperty("--z-col", zCol); }
+          updateMarkerLngLat(exZ, rm.centroid);
+          continue;
+        }
+        if (exZ){ try { exZ.mk.remove(); } catch (_) {} }
+        const elZ = document.createElement("div");
+        elZ.className = "istep-zone-pill";
+        elZ.style.setProperty("--z-col", zCol);
+        elZ.textContent = rm.name;
+        elZ.title = (rm.fullZone || rm.name) + " — tap to zoom in";
+        const recZ = { kind: "zpill", map, el: elZ, sig: zSig, lng: rm.centroid[0], lat: rm.centroid[1], mk: null };
+        elZ.addEventListener("click", ev => { ev.stopPropagation(); map.easeTo({ center: rm.centroid, zoom: Math.max(18.4, map.getZoom() + 1), duration: 420 }); });
+        recZ.mk = new window.maplibregl.Marker({ element: elZ, anchor: "center" }).setLngLat(rm.centroid).addTo(map);
+        indoorRoomMarkerPool.set(zKey, recZ);
+        continue;
+      }
       const isConnectorRoom = rm && (rm.category === "lift" || rm.category === "escalator" || rm.category === "stairs");
       if (isPersonalLandmarkPack && Array.isArray(rm.centroid) && rm.centroid.length >= 2){
         const isParkRm = isParkArrivalRoom(rm);
@@ -999,7 +947,7 @@
           if (existingArr.sig !== arrSig){
             existingArr.sig = arrSig;
             const wrap = existingArr.el;
-            wrap.className = wClsStr;
+            setMarkerElementClasses(wrap, wClsStr);
             wrap.style.setProperty("--iap-px", Math.round(pillDx) + "px");
             wrap.style.setProperty("--iap-py", Math.round(pillDy) + "px");
             if (showStem){
@@ -1095,12 +1043,19 @@
       let txtStr = "";
       let maxWStr = "";
       // During active Directions, never turn lifts/escalators/stairs into giant red text pills (compact icon only, since L->U/G->1 badges already mark them)
+      const zColRm = rm.zoneColor || "";
       if (renderAsPoiIcon){
         const cls = ["istep-poi-ic", "cat-" + rm.category];
         if (isOutageRm) cls.push("istep-rm-pin", "is-outage");
         if (isPoiHit) cls.push("is-poi-hit");
         if (isQuiet) cls.push("is-route-quiet");
         clsStr = cls.join(" ");
+      } else if (isRoomMicro && !isSel && !isPoiHit){
+        const cls = ["istep-rm-micro"];
+        if (isOutageRm) cls.push("is-outage");
+        if (isQuiet) cls.push("is-route-quiet");
+        clsStr = cls.join(" ");
+        txtStr = (isOutageRm ? "⚠" : "") + (shortLabel || rm.roomCode || rm.name);
       } else {
         const cls = ["istep-rm-txt"];
         if (isOutageRm) cls.push("is-outage");
@@ -1135,7 +1090,7 @@
       }
       const mkKind = renderAsPoiIcon ? "poi" : "txt";
       const mKey = mkKind + "|" + poolFloorPrefix + String(rm.id || rm.code || rm.name);
-      const mkSig = renderAsPoiIcon ? (clsStr + "|" + rm.category + "|" + titleStr) : (clsStr + "|" + txtStr + "|" + maxWStr + "|" + titleStr);
+      const mkSig = renderAsPoiIcon ? (clsStr + "|" + rm.category + "|" + titleStr) : (clsStr + "|" + txtStr + "|" + maxWStr + "|" + zColRm + "|" + titleStr);
       nextPoolKeys.add(mKey);
       const existing = indoorRoomMarkerPool.get(mKey);
       if (existing && existing.kind === mkKind && existing.map === map){
@@ -1143,7 +1098,7 @@
         if (existing.sig !== mkSig){
           existing.sig = mkSig;
           const el = existing.el;
-          if (el.className !== clsStr) el.className = clsStr;
+          setMarkerElementClasses(el, clsStr);
           if (renderAsPoiIcon){
             if (existing.cat !== rm.category){
               el.innerHTML = POI_META[rm.category].svg;
@@ -1152,6 +1107,8 @@
           } else {
             if (el.textContent !== txtStr) el.textContent = txtStr;
             if (el.style.maxWidth !== maxWStr) el.style.maxWidth = maxWStr;
+            if (zColRm) el.style.setProperty("--z-col", zColRm);
+            else el.style.removeProperty("--z-col");
           }
           if (el.title !== titleStr) el.title = titleStr;
         }
@@ -1165,6 +1122,7 @@
         el.innerHTML = POI_META[rm.category].svg;
       } else {
         if (maxWStr) el.style.maxWidth = maxWStr;
+        if (zColRm) el.style.setProperty("--z-col", zColRm);
         el.textContent = txtStr;
       }
       el.title = titleStr;
@@ -1458,14 +1416,22 @@
     const sm = spotMetaArg || findPackSpotMetaForRoom(room, pack);
     const rows = [];
     const unitTxt = (sm && (sm.unit || sm.roomCode)) || room.unit || room.roomCode || "";
+    const zoneTxt = (sm && sm.zone) || room.zone || "";
+    const zoneCol = (sm && sm.zoneColor) || room.zoneColor || "";
+    const noteTxt = (sm && sm.note) || room.note || "";
     const hoursTxt = (sm && sm.openingHours) || room.openingHours || "";
     const phoneTxt = (sm && sm.phone) || room.phone || "";
     const webTxt = (sm && sm.website) || room.website || "";
 
+    if (zoneTxt){
+      const zDetail = noteTxt && noteTxt.toLowerCase() !== zoneTxt.toLowerCase() ? noteTxt : zoneTxt;
+      rows.push('<div class="pc-meta-row"><span class="pc-meta-ic" aria-hidden="true"><span class="pc-zone-dot" style="background:' + escapeHtml(zoneCol || "#475569") + '"></span></span><span class="pc-meta-val">' + escapeHtml(zDetail) + '</span></div>');
+    }
     if (unitTxt){
       const flShort = floorObj ? (floorObj.shortLabel || floorObj.label || floorObj.floor || "") : "";
       const venueLbl = pack && pack.name ? pack.name : "";
-      const crumb = [venueLbl, flShort ? ("Fl " + flShort) : "", "Unit " + unitTxt].filter(Boolean).join(" · ");
+      const uPfx = room.category === "room" ? "Room " : "Unit ";
+      const crumb = [venueLbl, flShort ? ("Fl " + flShort) : "", uPfx + unitTxt].filter(Boolean).join(" · ");
       rows.push('<div class="pc-meta-row"><span class="pc-meta-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="pc-meta-val">' + escapeHtml(crumb) + '</span></div>');
     }
     if (hoursTxt){
@@ -1895,7 +1861,20 @@
           const effH = isSurfaceParking ? 0.15 : (isFinite(rm.height) ? rm.height : 3.2);
           const feat = { type: "Feature", id: rm.id, properties: { id: rm.id, name: rm.name || "", category: rm.category || "room", height: effH, selected: 0 }, geometry: { type: "Polygon", coordinates: [rm.polygon] } };
           if (rm.category === "shell") shellFeats.push(feat);
-          else if (rm.category === "corridor") corrFeats.push(feat);
+          else if (rm.category === "corridor") {
+            let cX0 = Infinity, cX1 = -Infinity, cY0 = Infinity, cY1 = -Infinity, cA = 0;
+            const cLat0 = rm.polygon[0][1] || 0;
+            const mLo = 111320 * (Math.cos(cLat0 * Math.PI / 180) || 1);
+            for (let ci = 0, cj = rm.polygon.length - 1; ci < rm.polygon.length; cj = ci++){
+              const p = rm.polygon[ci], q = rm.polygon[cj];
+              if (p[0] < cX0) cX0 = p[0]; if (p[0] > cX1) cX1 = p[0];
+              if (p[1] < cY0) cY0 = p[1]; if (p[1] > cY1) cY1 = p[1];
+              cA += (q[0] * mLo) * (p[1] * 111320) - (p[0] * mLo) * (q[1] * 111320);
+            }
+            const cW = (cX1 - cX0) * mLo, cH = (cY1 - cY0) * 111320, cArea = Math.abs(cA) * 0.5;
+            const isSlab = (cW > 100 && cH > 100 && cArea > 20000) || (cW > 80 && cH > 80 && cArea > 9000 && (cW * cH > 1) && (cArea / (cW * cH)) > 0.34) || (cW > 65 && cH > 65 && cArea > 4500 && (cW * cH > 1) && (cArea / (cW * cH)) > 0.45);
+            if (!isSlab) corrFeats.push(feat);
+          }
           else roomFeats.push(feat);
         }
         bundle = {

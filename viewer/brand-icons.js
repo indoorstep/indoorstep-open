@@ -354,4 +354,5 @@
     makeQR: toSVG,
     renderBrandedQrSVG: toSVG
   };
+  if (typeof module !== "undefined" && module.exports) module.exports = root.IndoorStepBrand;
 })(typeof window !== "undefined" ? window : globalThis);

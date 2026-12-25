@@ -36,6 +36,16 @@
     "entrance", "exit", "parking", "taxi", "cab_pickup", "dropoff",
     "auto_stand", "bike_taxi", "prayer", "dock", "staff"
   ]);
+  const NUM_ROOM_RE = /^(?:room|gallery|rm\.?|hall|suite)\s+([1-9]\d{0,2}[a-z]?)$/i;
+  function extractNumberedRoomCode(rm) {
+    if (!rm) return "";
+    if (String(rm.category || "room").toLowerCase() !== "room") return "";
+    const rc = String(rm.roomCode || "").trim();
+    if (/^[1-9]\d{0,2}[a-z]?$/i.test(rc)) return rc;
+    const m = NUM_ROOM_RE.exec(String(rm.name || "").trim());
+    return m ? m[1] : "";
+  }
+  function isNumberedRoom(rm) { return Boolean(extractNumberedRoomCode(rm)); }
 
   function getDevicePerfBudget(env) {
     const e = env || {};
@@ -246,12 +256,30 @@
             category: cat,
             height: effHeight,
             lodTier: lodTier,
+            ...(rm.zoneColor ? { zoneColor: rm.zoneColor } : {}),
             selected: 0
           },
           geometry: { type: "Polygon", coordinates: [rm.polygon] }
         };
         if (cat === "shell") rawShells.push({ feat, ring: rm.polygon, area: ringAreaM2(rm.polygon) });
-        else if (cat === "corridor") corrFeats.push(feat);
+        else if (cat === "corridor") {
+          // Skip oversized blank-canvas rectangular SVG artboard corridor slabs (e.g. >100m x 100m & >20,000 m2,
+          // or >80m x 80m & >9,000 m2 with dense rectangular fill >0.34) so they never paint giant white sheets over roads!
+          // Genuine narrow concourse loops (e.g. Westfield Central Concourse, ~0.21 bbox fill) are preserved.
+          const cArea = ringAreaM2(rm.polygon);
+          let cX0 = Infinity, cX1 = -Infinity, cY0 = Infinity, cY1 = -Infinity;
+          for (let ci = 0; ci < rm.polygon.length; ci++) {
+            const pt = rm.polygon[ci];
+            if (pt[0] < cX0) cX0 = pt[0]; if (pt[0] > cX1) cX1 = pt[0];
+            if (pt[1] < cY0) cY0 = pt[1]; if (pt[1] > cY1) cY1 = pt[1];
+          }
+          const cLat0 = rm.polygon[0][1] || 0;
+          const cW = (cX1 - cX0) * 111320 * (Math.cos(cLat0 * Math.PI / 180) || 1);
+          const cH = (cY1 - cY0) * 111320;
+          const cRectRatio = (cW * cH > 1) ? (cArea / (cW * cH)) : 0;
+          const isArtboardSlab = (cW > 100 && cH > 100 && cArea > 20000) || (cW > 80 && cH > 80 && cArea > 9000 && cRectRatio > 0.34) || (cW > 65 && cH > 65 && cArea > 4500 && cRectRatio > 0.45);
+          if (!isArtboardSlab) corrFeats.push(feat);
+        }
         else roomFeats.push(feat);
       }
 
@@ -259,9 +287,10 @@
           isFinite(rm.centroid[0]) && isFinite(rm.centroid[1])) {
         const isPt = isPointOnlyRoomVisual(rm, isUnofficialAi) || suppressRoomPoly;
         const isUtil = FACILITY_CATS.has(cat);
-        // Suppress redundant floating dots on real architectural polygon units (shops/dining/anchors/cinemas);
-        // keep GPU dots strictly for core facilities and point-only POIs without wall polygons.
-        if (isPt || isUtil) {
+        const isNumRm = isNumberedRoom(rm);
+        // Zero clutter dots on numbered rooms (60-300+ museum/gallery/campus rooms use clean micro-chips & zone pills)
+        // and on real architectural polygon units; keep GPU dots strictly for core facilities & point-only POIs.
+        if ((isPt && !isNumRm) || isUtil) {
           poiPointFeats.push({
             type: "Feature",
             id: fid,
@@ -353,17 +382,33 @@
     }
 
     const cands = [];
+    const zoneAgg = new Map();
+    let numRoomTotal = 0;
     for (let i = 0; i < list.length; i++) {
       const rm = list[i];
       if (!rm || rm.category === "shell" || rm.category === "corridor" || !rm.name || !Array.isArray(rm.centroid) || rm.centroid.length < 2) continue;
       const isRoutePri = Boolean(priorityCodes && rm.code && priorityCodes.has(String(rm.code).toUpperCase()));
       const isSel = Boolean((selectedId && rm.id === selectedId) || (targetCode && rm.code && targetCode === rm.code) || isRoutePri);
       const isPoiHit = Boolean(poiFilterCat && roomMatchesPoi(rm, poiFilterCat));
+      const numCode = extractNumberedRoomCode(rm);
+      const isNumRm = Boolean(numCode);
+      if (isNumRm) {
+        numRoomTotal++;
+        if (rm.zone && zoom < 17.8) {
+          let za = zoneAgg.get(rm.zone);
+          if (!za) { za = { zone: rm.zone, color: rm.zoneColor || "", sx: 0, sy: 0, n: 0 }; zoneAgg.set(rm.zone, za); }
+          za.sx += rm.centroid[0]; za.sy += rm.centroid[1]; za.n++;
+          if (!za.color && rm.zoneColor) za.color = rm.zoneColor;
+        }
+        // Tier A (< 17.8): hide individual numbered rooms (replaced by clean Zone Summary Pills), unless selected/filtered
+        if (!isSel && !isPoiHit && zoom < 17.8) continue;
+      }
       const lodTier = getRoomLodTier(rm);
 
-      // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, or compact landmark overview!)
+      // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, or numbered room micro-chip at >= 17.8!)
       const effTier = zoomTier === 0 ? 1 : zoomTier;
-      if (!isSel && !isPoiHit && lodTier > effTier) continue;
+      const isRoomMicro = Boolean(isNumRm && !isSel && !isPoiHit && zoom >= 17.8 && zoom < 19.0);
+      if (!isSel && !isPoiHit && !isRoomMicro && lodTier > effTier) continue;
 
       let pt = null;
       if (projectFn) {
@@ -378,9 +423,9 @@
       const hasRealPoly = hasRealUnitPolygon(rm, isUnofficialAi);
       const isFacility = FACILITY_CATS.has(catLow);
       // Real-polygon retail/dining/cafe/pharmacy units render clean in-unit typography (never floating dot/coffee icons!)
-      const isInUnit = Boolean(hasRealPoly && !isFacility);
-      const isUtil = Boolean(!isInUnit && isUtilFn(rm));
-      const isPointPin = isPointOnlyRoomVisual(rm, isUnofficialAi);
+      const isInUnit = Boolean(hasRealPoly && !isFacility && !isRoomMicro);
+      const isUtil = Boolean(!isInUnit && !isRoomMicro && isUtilFn(rm));
+      const isPointPin = isRoomMicro ? false : isPointOnlyRoomVisual(rm, isUnofficialAi);
 
       let polyBox = null;
       let unitMaxWidthPx = 0;
@@ -396,7 +441,7 @@
         }
       }
 
-      let prio = isPointPin ? 35 : 58;
+      let prio = isRoomMicro ? 46 : (isPointPin ? 35 : 58);
       if (catLow === "anchor" || catLow === "cinema") prio = 78;
       else if (catLow === "entrance" || catLow === "transit") prio = 74;
       else if (catLow === "parking") prio = 68;
@@ -405,8 +450,29 @@
       if (isPoiHit) prio = 92;
       if (isSel) prio = 100;
 
-      cands.push({ rm, pt, isSel, isPoiHit, isUtil, isPointPin, isInUnit, isLargeUnit, unitMaxWidthPx, lodTier, prio });
+      cands.push({ rm, pt, isSel, isPoiHit, isUtil, isPointPin, isInUnit, isLargeUnit, unitMaxWidthPx, isRoomMicro, shortLabel: isRoomMicro ? numCode : "", lodTier, prio });
     }
+
+    // Tier A (< 17.8) Zone Summary Pills: auto-group dense numbered rooms into crisp color-coded zone badges
+    if (zoom < 17.8 && zoneAgg.size > 0 && numRoomTotal >= 4) {
+      let zIdx = 0;
+      for (const za of zoneAgg.values()) {
+        if (za.n < 2) continue;
+        const cen = [Number((za.sx / za.n).toFixed(6)), Number((za.sy / za.n).toFixed(6))];
+        let pt = null;
+        if (projectFn) {
+          try { pt = projectFn(cen); } catch (_e) { pt = null; }
+          if (pt && isFinite(pt.x) && isFinite(pt.y) && (pt.x < -120 || pt.x > vw + 120 || pt.y < -80 || pt.y > vh + 80)) continue;
+        }
+        const shortZ = za.zone.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+        cands.push({
+          rm: { id: "zpill_" + (zIdx++), name: shortZ + " · " + za.n, fullZone: za.zone, category: "zone", zoneColor: za.color, centroid: cen, roomCount: za.n },
+          pt, isSel: false, isPoiHit: false, isUtil: false, isPointPin: false, isInUnit: false, isLargeUnit: false, unitMaxWidthPx: 0, isZonePill: true, isRoomMicro: false, shortLabel: "", lodTier: 1, prio: 84
+        });
+      }
+    }
+
+    const effMaxCap = (zoom >= 17.8 && numRoomTotal >= 12) ? Math.max(maxLabels, Math.min(96, maxLabels + 48)) : maxLabels;
 
     cands.sort((a, b) => b.prio - a.prio);
 
@@ -446,13 +512,19 @@
 
     for (let i = 0; i < cands.length; i++) {
       const c = cands[i];
-      if (!c.isSel && !c.isPoiHit && chosen.length >= maxLabels) {
+      if (!c.isSel && !c.isPoiHit && chosen.length >= effMaxCap) {
         skippedByBudget = cands.length - i;
         break;
       }
       if (c.pt && isFinite(c.pt.x) && isFinite(c.pt.y)) {
         let w, h;
-        if (c.isUtil && !c.isSel) {
+        if (c.isRoomMicro) {
+          w = Math.max(20, String(c.shortLabel || "0").length * 7 + 10);
+          h = 18;
+        } else if (c.isZonePill) {
+          w = Math.max(76, Math.min(180, Math.round(String(c.rm.name).length * 6.4 + 26)));
+          h = 24;
+        } else if (c.isUtil && !c.isSel) {
           w = 26; h = 26;
         } else if (c.isInUnit) {
           const naturalW = Math.round(String(c.rm.name).length * 6.0 + 10);
@@ -462,7 +534,8 @@
           w = Math.max(46, Math.min(148, Math.round(String(c.rm.name).length * 6.5 + (c.isPointPin ? 24 : 14))));
           h = 21;
         }
-        const box = [c.pt.x - w / 2 - padPx, c.pt.y - h / 2 - padPx, c.pt.x + w / 2 + padPx, c.pt.y + h / 2 + padPx];
+        const mPad = c.isRoomMicro ? 2 : padPx;
+        const box = [c.pt.x - w / 2 - mPad, c.pt.y - h / 2 - mPad, c.pt.x + w / 2 + mPad, c.pt.y + h / 2 + mPad];
         if (!c.isSel && !c.isPoiHit && collidesGrid(box)) continue;
         insertGrid(box);
       }
@@ -539,7 +612,8 @@
       ok: true,
       packId: pack.id,
       venueGraphs: Array.isArray(pack.venueGraphs) ? pack.venueGraphs : [],
-      graphHealRev: Number(pack.graphHealRev || 0)
+      graphHealRev: Number(pack.graphHealRev || 0),
+      ...(pack.routingContract ? { routingContract: pack.routingContract } : {})
     };
   }
 
@@ -566,6 +640,8 @@
     isAxisAlignedSyntheticRect,
     isPointOnlyRoomVisual,
     hasRealUnitPolygon,
+    extractNumberedRoomCode,
+    isNumberedRoom,
     measurePolygonScreenBox,
     buildFloorGeoJsonBundle,
     selectVisibleIndoorLabels,

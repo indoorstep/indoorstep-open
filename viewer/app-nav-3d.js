@@ -2311,11 +2311,15 @@
       }
     });
 
-    // 7.4 Live PDR Indoor Step Progress Pulse
-    if (wf3d.pdrActive && wf3d.pdrMeters > 0.5 && !sc.arrived && fEndNode && fpsOrig && Math.hypot(fEndNode.wx - fpsOrig.wx, fEndNode.wz - fpsOrig.wz) > 0.03){
+    // 7.4 Live GPS / PDR Step Progress Pulse
+    const liveGpsSnap3d = (state.liveGpsRouteSnap && state.liveGpsRouteSnap.ok && state.liveGpsRouteSnap.snapped && (Date.now() - (state.liveGpsRouteSnap.at || 0)) <= 30000) ? state.liveGpsRouteSnap : null;
+    const hasPdrProg3d = Boolean(wf3d.pdrActive && wf3d.pdrMeters > 0.5);
+    if ((liveGpsSnap3d || hasPdrProg3d) && !sc.arrived && fEndNode && fpsOrig && Math.hypot(fEndNode.wx - fpsOrig.wx, fEndNode.wz - fpsOrig.wz) > 0.03){
       const actStepObj = (state.wfSteps || [])[Math.min(state.wfActiveStepIdx || 0, Math.max(0, (state.wfSteps || []).length - 1))];
       const stepTotM = Math.max(4, Number((actStepObj && actStepObj.meters) || 20));
-      const pFrac = Math.min(0.96, Math.max(0, wf3d.pdrMeters / stepTotM));
+      const pFrac = (liveGpsSnap3d && isFinite(liveGpsSnap3d.remainingStepM) && String((actStepObj && actStepObj.floor) || "U0").toUpperCase() === "U0")
+        ? Math.min(0.96, Math.max(0, 1 - (liveGpsSnap3d.remainingStepM / stepTotM)))
+        : Math.min(0.96, Math.max(0, wf3d.pdrMeters / stepTotM));
       const pWx = fpsOrig.wx + (fEndNode.wx - fpsOrig.wx) * pFrac;
       const pWy = fpsOrig.wy + (fEndNode.wy - fpsOrig.wy) * pFrac;
       const pWz = fpsOrig.wz + (fEndNode.wz - fpsOrig.wz) * pFrac;

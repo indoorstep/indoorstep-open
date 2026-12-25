@@ -2154,3 +2154,15 @@ html:has(.site-nav) code{
 :root[data-theme="light"] .dc-nav-btn.gmap{background:var(--brand) !important}
 :root[data-theme="light"] .dc-nav-btn.amap{background:#2B2A27 !important}
 :root[data-theme="light"] .hero-card{background:#111514 !important;border-color:#25302C !important}
+
+/* Admin-only vs Public visitor visibility (zero FOUC before admin-session.js initializes) */
+[data-admin-only]{display:none !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only]{display:block !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='flex']{display:flex !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='inline-flex']{display:inline-flex !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='inline-block']{display:inline-block !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='inline']{display:inline !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='grid']{display:grid !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='table-row']{display:table-row !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='list-item']{display:list-item !important}
+html.is-admin-session:not(.admin-visitor-preview) [data-non-admin-only]{display:none !important}

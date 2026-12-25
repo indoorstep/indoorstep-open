@@ -44,6 +44,8 @@
       "html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='inline']{display:inline!important}",
       "html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='grid']{display:grid!important}",
       "html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='table-row']{display:table-row!important}",
+      "html.is-admin-session:not(.admin-visitor-preview) [data-admin-only='list-item']{display:list-item!important}",
+      "html.is-admin-session:not(.admin-visitor-preview) [data-non-admin-only]{display:none!important}",
       "#is-admin-pill{position:fixed;left:12px;bottom:12px;z-index:9990;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:99px;background:rgba(15,23,21,.92);color:#F3F5F4;border:1px solid rgba(61,191,165,.42);box-shadow:0 6px 20px rgba(0,0,0,.28);font:700 11.2px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}",
       "#is-admin-pill.is-preview{background:rgba(15,23,21,.56);border-color:rgba(255,255,255,.22);padding:4px 8px;opacity:.75}",
       "#is-admin-pill.is-preview:hover{opacity:1}",

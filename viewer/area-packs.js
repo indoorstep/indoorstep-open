@@ -22,7 +22,7 @@
   const MAX_PACK_SPOTS = 10000;
   const MAX_PACK_GRAPHS = 20;
   const MAX_STORED_PACKS = 24;
-  const GRAPH_HEAL_REV = 35;
+  const GRAPH_HEAL_REV = 36;
   const PBKDF2_ITERATIONS = 120000;
   const VALID_TIERS = new Set(["public", "courier", "staff"]);
   const VALID_CATS = new Set([
@@ -508,8 +508,9 @@
         const rmAliases = Array.isArray(r.aliases) && r.aliases.length
           ? Array.from(new Set(r.aliases.map(a => cleanText(a, 48, CP)).filter(Boolean))).slice(0, 12)
           : [];
-        const rmNote = r.note ? cleanText(r.note, 160, CP) : "";
-        const rmZone = r.zone ? cleanText(r.zone, 48, CP) : "";
+        const rmNote = r.note ? cleanText(r.note, 180, CP) : "";
+        const rmZone = r.zone ? cleanText(r.zone, 56, CP) : "";
+        const rmZoneColor = (r.zoneColor && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(r.zoneColor).trim())) ? String(r.zoneColor).trim() : "";
         const rmCode = r.roomCode ? cleanText(r.roomCode, 32, CP) : "";
         let rmPhotoUrl = "";
         if (r.photoUrl) {
@@ -531,6 +532,7 @@
           ...(rmAliases.length ? { aliases: rmAliases } : {}),
           ...(rmNote ? { note: rmNote } : {}),
           ...(rmZone ? { zone: rmZone } : {}),
+          ...(rmZoneColor ? { zoneColor: rmZoneColor } : {}),
           ...(rmCode ? { roomCode: rmCode } : {}),
           ...(rmPhotoUrl ? { photoUrl: rmPhotoUrl } : {}),
           ...(rmPhotoCaption ? { photoCaption: rmPhotoCaption } : {}),
@@ -1049,12 +1051,20 @@
           ? markInventedLink(e, mA, mB, CP.haversineMeters(mA.lat, mA.lon, mB.lat, mB.lon), builtByAi)
           : e);
       }
-      // Pre-healed fast-path: server-published packs already healed at GRAPH_HEAL_REV across all floors
-      // skip the 2,188-line geometric Pass A–H healer (cutting 200-660 ms Mac / 1-3 s mobile down to ~5-15 ms!).
-      const skipAlreadyPreHealed = Boolean(
-        meta && meta.trustedPreHealed === true &&
-        Number(rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
+      // Pre-healed / frozen-contract fast-path: server-compiled & certified graphs at GRAPH_HEAL_REV
+      // skip runtime geometric re-healing (zero runtime graph mutation & ~5-15 ms startup!).
+      const hasFrozenContract = Boolean(
+        rawObj.routingContract &&
+        rawObj.routingContract.graphFrozen === true &&
+        Number(rawObj.routingContract.graphHealRev || rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
         !rawObj.graphHealedWithLazyFloors
+      );
+      const skipAlreadyPreHealed = Boolean(
+        hasFrozenContract || (
+          meta && meta.trustedPreHealed === true &&
+          Number(rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
+          !rawObj.graphHealedWithLazyFloors
+        )
       );
       // Heal legacy synthesized lifts that were attached ONLY to an escalator landing or split across floors via escalator hops!
       if (gNodes.length >= 2 && gEdges.length >= 1 && !skipAlreadyPreHealed && typeof healVenueGraphGeometry === "function") {
@@ -1130,10 +1140,25 @@
     const packOutages = sanitizeOutages(rawObj.outages);
     const packBranding = sanitizeBranding(rawObj.branding, CP);
     const wasPreHealed = Boolean(
-      meta && meta.trustedPreHealed === true &&
-      Number(rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
+      ((rawObj.routingContract && rawObj.routingContract.graphFrozen === true) || (meta && meta.trustedPreHealed === true)) &&
+      Number((rawObj.routingContract && rawObj.routingContract.graphHealRev) || rawObj.graphHealRev || 0) >= GRAPH_HEAL_REV &&
       !rawObj.graphHealedWithLazyFloors
     );
+    const rawRc = (rawObj.routingContract && typeof rawObj.routingContract === "object") ? rawObj.routingContract : null;
+    const routingContract = rawRc ? {
+      contractVersion: Number(rawRc.contractVersion || 1),
+      graphFrozen: Boolean(rawRc.graphFrozen),
+      graphHealRev: Number(rawRc.graphHealRev || GRAPH_HEAL_REV),
+      compiler: rawRc.compiler ? String(rawRc.compiler).slice(0, 48) : undefined,
+      entranceCount: Number(rawRc.entranceCount || 0),
+      doorwayBoundCount: Number(rawRc.doorwayBoundCount || 0),
+      hasSurveyedCampusWalkways: Boolean(rawRc.hasSurveyedCampusWalkways),
+      indoorEdgeCount: Number(rawRc.indoorEdgeCount || 0),
+      outdoorEdgeCount: Number(rawRc.outdoorEdgeCount || 0),
+      verticalEdgeCount: Number(rawRc.verticalEdgeCount || 0),
+      wallPiercingEdges: Number(rawRc.wallPiercingEdges || 0),
+      frozenAt: rawRc.frozenAt ? String(rawRc.frozenAt).slice(0, 40) : undefined
+    } : undefined;
     const hasLazyManifestFloors = indoorFloors.some(f => f && f.lazy);
     const outPack = {
         schema: SCHEMA_PACK,
@@ -1161,6 +1186,7 @@
         geoRev: isFinite(rawObj.geoRev) ? Number(rawObj.geoRev) : undefined,
         graphHealRev: GRAPH_HEAL_REV,
         graphHealedWithLazyFloors: (!wasPreHealed && hasLazyManifestFloors) || undefined,
+        routingContract,
         outages: packOutages,
         branding: packBranding,
         featuredSpot: (rawObj.featuredSpot && typeof rawObj.featuredSpot === "object" && (rawObj.featuredSpot.spotCode || rawObj.featuredSpot.spotLabel)) ? {
@@ -1546,6 +1572,8 @@
       registryVersion: Number(pack.registryVersion || prev.registryVersion || 1),
       sharedRegistry: Boolean(pack.sharedRegistry !== undefined ? pack.sharedRegistry : prev.sharedRegistry),
       lazyFloors: Boolean(pack.lazyFloors !== undefined ? pack.lazyFloors : prev.lazyFloors),
+      lazyGraph: Boolean(pack.lazyGraph),
+      graphHealRev: Number(pack.graphHealRev || prev.graphHealRev || 0),
       venueKey: pack.venueKey || prev.venueKey || "",
       spots: [],
       _isMetaStub: true
@@ -1603,6 +1631,15 @@
     if (_idbPromise) return _idbPromise;
     if (typeof indexedDB === "undefined") return Promise.resolve(null);
     _idbPromise = new Promise(resolve => {
+      let done = false;
+      const finish = (db) => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        if (!db) _idbPromise = null;
+        resolve(db);
+      };
+      const t = setTimeout(() => finish(null), 1500);
       try {
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
@@ -1611,9 +1648,14 @@
             db.createObjectStore(IDB_STORE, { keyPath: "id" });
           }
         };
-        req.onsuccess = () => { _idbAvailable = true; resolve(req.result); };
-        req.onerror = () => resolve(null);
-      } catch (e) { resolve(null); }
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => { try { db.close(); } catch (_) {} _idbPromise = null; };
+          _idbAvailable = true;
+          finish(db);
+        };
+        req.onerror = req.onblocked = () => finish(null);
+      } catch (e) { finish(null); }
     });
     return _idbPromise;
   }
@@ -2182,6 +2224,7 @@
         const rawFloorsForShells = Array.isArray(indoorFloors) ? indoorFloors : [];
         const lazyFloorsSet = new Set(rawFloorsForShells.filter(rf => rf && rf.lazy).map(rf => String(rf.floor || "U0").toUpperCase()));
         const shellsByFl = new Map();
+        const shellMetaByFl = new Map();
         const ptInRing = (lon, lat, ring) => {
           let inside = false;
           for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -2247,6 +2290,8 @@
             if (cat === "shell") {
               if (!shellsByFl.has(fk)) shellsByFl.set(fk, []);
               shellsByFl.get(fk).push(rm.polygon);
+              if (!shellMetaByFl.has(fk)) shellMetaByFl.set(fk, []);
+              shellMetaByFl.get(fk).push({ poly: rm.polygon, name: String(rm.name || rm.label || "") });
             } else if (cat === "corridor") {
               corrPolyCountByFl.set(fk, (corrPolyCountByFl.get(fk) || 0) + 1);
               let cMinLon = Infinity, cMaxLon = -Infinity, cMinLat = Infinity, cMaxLat = -Infinity;
@@ -2297,10 +2342,37 @@
         }
         // Demote whole-venue / concourse container polygons erroneously tagged as "anchor"/"room"/"shop"
         // (e.g. OSM outer mall footprint "The Marlands" covering 101% of its shell, or a concourse wing enclosing >= 5 public corridor nodes!).
+        // On multi-building campuses (2+ distinct building shells), NEVER demote standalone hospital/campus wings, AND include
+        // unnamed non-link campus building shells as solid walls so outdoor walkways never slice straight across buildings!
+        for (const [fk, flSh] of shellsByFl.entries()) {
+          if (!Array.isArray(flSh) || flSh.length < 2) continue;
+          const flShAreasAll = flSh.map(ringAreaM2);
+          const flTotalShAreaAll = flShAreasAll.reduce((s, a) => s + a, 0);
+          const metaList = shellMetaByFl.get(fk) || [];
+          if (!buildingEntriesByFl.has(fk)) buildingEntriesByFl.set(fk, []);
+          const bEnts = buildingEntriesByFl.get(fk);
+          for (let si = 0; si < metaList.length; si++) {
+            const sm = metaList[si];
+            if (!sm || !Array.isArray(sm.poly) || sm.poly.length < 4 || isLinkRoomName(sm.name)) continue;
+            const sa = flShAreasAll[si] || 0;
+            if (sa < 35 || (flTotalShAreaAll > 0 && sa >= flTotalShAreaAll * 0.60)) continue;
+            let sMinLon = Infinity, sMaxLon = -Infinity, sMinLat = Infinity, sMaxLat = -Infinity;
+            for (let pi = 0; pi < sm.poly.length; pi++) {
+              const pt = sm.poly[pi];
+              if (pt[0] < sMinLon) sMinLon = pt[0]; if (pt[0] > sMaxLon) sMaxLon = pt[0];
+              if (pt[1] < sMinLat) sMinLat = pt[1]; if (pt[1] > sMaxLat) sMaxLat = pt[1];
+            }
+            bEnts.push({
+              poly: sm.poly, name: sm.name || "Building", cat: "campus_building", isWall: true, fromCampusShell: true,
+              spanM: polySpanMeters(sm.poly), minLon: sMinLon, maxLon: sMaxLon, minLat: sMinLat, maxLat: sMaxLat
+            });
+          }
+        }
         for (const [fk, entries] of buildingEntriesByFl.entries()) {
           const flSh = shellsByFl.get(fk) || [];
           const flShAreas = flSh.map(ringAreaM2);
           const flTotalShArea = flShAreas.reduce((s, a) => s + a, 0);
+          const isMultiBldgFl = flSh.length >= 2;
           const flCorrPts = [];
           for (const m of nodeMetaMap.values()) {
             if (m && m.floor === fk && m.kind === "corridor") flCorrPts.push(m);
@@ -2308,7 +2380,10 @@
           for (const ent of entries) {
             if (!ent.isWall) continue;
             const entArea = ringAreaM2(ent.poly);
-            if ((flTotalShArea > 0 && entArea >= flTotalShArea * 0.60) || flShAreas.some(sa => sa > 500 && entArea >= sa * 0.60)) {
+            const isWholeVenueContainer = isMultiBldgFl
+              ? (flTotalShArea > 0 && entArea >= flTotalShArea * 0.60)
+              : ((flTotalShArea > 0 && entArea >= flTotalShArea * 0.60) || flShAreas.some(sa => sa > 500 && entArea >= sa * 0.60));
+            if (isWholeVenueContainer) {
               ent.isWall = false;
               continue;
             }
@@ -3696,6 +3771,7 @@
             for (const e of gEdges) {
               if (!corrByIdFl.has(e.from) || !corrByIdFl.has(e.to)) continue;
               if (e.stepFree === false || e.type === "escalator" || e.type === "stairs" || e.type === "lift" || e.blocked) continue;
+              if (e.isBuildingPassage === true || /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i.test(String(e.label || ""))) continue;
               const u = corrByIdFl.get(e.from), v = corrByIdFl.get(e.to);
               if (!u || !v) continue;
               if (segCrossesWallPolys(u, v, flWalls, null, null)) {
@@ -3704,8 +3780,8 @@
             }
             for (const cw of corrWallEdges) {
               const { e, u, v, d } = cw;
-              // 1. If a clean corridor-only detour already exists nearby (e.g. via our new front T-junctions!), prune this shop-piercing chord!
-              const altLimit = Math.max(d * 2.8, d + 60);
+              // 1. If a clean corridor-only detour already exists nearby (including walking around a hospital/campus wing!), prune this wall-piercing chord!
+              const altLimit = Math.max(d * 6.5, d + 240);
               const altD = boundedCorrReachWithout(u.id, v.id, u.id, v.id, altLimit);
               if (isFinite(altD)) {
                 removeWalkEdge(u.id, v.id);
@@ -3792,9 +3868,11 @@
             for (const rMeta of walkNodes) {
               if (rMeta.kind === "corridor") continue;
               if (rMeta.node && rMeta.node.blocked === true) continue;
+              // Honor EVERY explicit bound entrance/exit regardless of building span (large hospital/campus wings
+              // can be 45-90 m wide so their center sits 25-45 m from their marked front door — NEVER punch a back-wall door!)
               const hasExplicitDoorA3 = (wAdj.get(rMeta.id) || []).some(nb => {
                 const nm = nodeMetaMap.get(nb.to);
-                return nm && (nm.kind === "entrance" || nm.kind === "exit") && nb.d <= 22;
+                return nm && (nm.kind === "entrance" || nm.kind === "exit");
               });
               if (hasExplicitDoorA3) continue;
               const corrNbrsA3 = (wAdj.get(rMeta.id) || [])
@@ -4469,7 +4547,7 @@
           const suspectH = [];
           for (let ei = 0; ei < gEdges.length; ei++) {
             const e = gEdges[ei];
-            if (!e || e.blocked || e.outdoor) continue;
+            if (!e || e.blocked) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
             const et = String(e.type || "corridor").toLowerCase();
@@ -4478,6 +4556,9 @@
             const flWallsH = (buildingEntriesByFl.get(ma.floor) || []).filter(x => x.isWall);
             const flCorrPolysH = corrPolysByFl.get(ma.floor) || [];
             const flShellsH = shellsByFl.get(ma.floor) || [];
+            const isOutdoorFlagH = Boolean(e.outdoor === true || String(e.environment || "").toLowerCase() === "outdoor");
+            // Only inspect explicit outdoor edges for solid-building wall piercings on multi-building campuses (never skip them there!)
+            if (e.outdoor === true && flShellsH.length < 2) continue;
             // Re-evaluate wall-piercing cleanly whenever this floor has mapped rooms/shells (clears stale piercesWall & legacy
             // doorwayHealed from older revs — including point-only floors like Westfield London U1/U0 & Heathrow U1/D2/D4 where
             // flWallsH.length === 0 — while preserving manual piercesWall flags on room-less unit-test fixtures!).
@@ -4487,6 +4568,10 @@
             if (floorHasMappedGeomH && flWallsH.length === 0 && e.piercesWall) delete e.piercesWall;
             let bad = isFreshLiftLobbyH ? false : (floorHasMappedGeomH ? false : Boolean(e.piercesWall));
             let badOffCorr = false;
+            const isBuildingPassageH = Boolean(
+              e.isBuildingPassage === true ||
+              /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i.test(String(e.label || ""))
+            );
             const isCarParkLiftDoorH = dM <= 30 &&
               (ma.kind === "lift" || mb.kind === "lift") &&
               /park|garage|deck/i.test(String((ma.node && ma.node.label) || "") + " " + String((mb.node && mb.node.label) || ""));
@@ -4503,18 +4588,18 @@
                 (((isMappedCfNodeH(ma) && mb.kind !== "corridor") || (isMappedCfNodeH(mb) && ma.kind !== "corridor")) && dM <= 135)
               )
             );
-            if (isCarParkLiftDoorH || isFreshLiftLobbyH || isOutdoorCampusFootpathH) {
+            if (isCarParkLiftDoorH || isFreshLiftLobbyH || isOutdoorCampusFootpathH || isBuildingPassageH) {
               bad = false;
               if (e.piercesWall) delete e.piercesWall;
             }
-            if (!bad && !isCarParkLiftDoorH && !isFreshLiftLobbyH && !isOutdoorCampusFootpathH && flWallsH.length) {
+            if (!bad && !isCarParkLiftDoorH && !isFreshLiftLobbyH && !isOutdoorCampusFootpathH && !isBuildingPassageH && flWallsH.length) {
               if (segCrossesWallPolys(ma, mb, flWallsH, ma.kind === "corridor" ? null : ma.roomPoly, mb.kind === "corridor" ? null : mb.roomPoly)) {
                 bad = true;
               } else if (e.piercesWall) {
                 delete e.piercesWall;
               }
             }
-            if (!bad && !isCarParkLiftDoorH && !isOutdoorCampusFootpathH && !synthConcourseFloors.has(ma.floor) && flWallsH.length > 0 && flCorrPolysH.length >= 2 && flShellsH.length && dM > 22) {
+            if (!bad && !isOutdoorFlagH && !isCarParkLiftDoorH && !isOutdoorCampusFootpathH && !isBuildingPassageH && !synthConcourseFloors.has(ma.floor) && flWallsH.length > 0 && flCorrPolysH.length >= 2 && flShellsH.length && dM > 22) {
               const midLon = (ma.lon + mb.lon) * 0.5, midLat = (ma.lat + mb.lat) * 0.5;
               const midInShell = flShellsH.some(sh => ptInRing(midLon, midLat, sh));
               if (midInShell) {
@@ -4584,7 +4669,7 @@
             if (e.oneWay) { e.piercesWall = true; continue; }
             const reqTierH = normalizeAccessTier(e.accessTier || (ma.node && ma.node.accessTier) || "public");
             const reqSfH = e.stepFree !== false;
-            const altLimit = Math.max(dM * 4.5, dM + 260);
+            const altLimit = Math.max(dM * 6.5, dM + 260);
             const isPubMainEntSoleH = (
               ((ma.kind === "entrance" && !ma.insideRetailWall) || (mb.kind === "entrance" && !mb.insideRetailWall)) && dM <= 72
             ) || ((isOutdoorAccessSpotH(ma) || isOutdoorAccessSpotH(mb)) && dM <= 85);
@@ -5143,7 +5228,11 @@
                 if ((isSurfExtMeta(ma) || isSurfExtMeta(mb)) && dM >= 15) {
                   e.environment = "outdoor";
                 } else if (isPortalMeta(ma) || isPortalMeta(mb)) {
-                  e.environment = dM <= 15 ? "portal" : "outdoor";
+                  const inM = ma.shellIdx >= 0 ? ma : mb;
+                  const outM = ma.shellIdx >= 0 ? mb : ma;
+                  const inSh = flShellsU0[inM.shellIdx];
+                  const doorTouchesShell = Boolean(isPortalMeta(outM) && inSh && distPtToRingM(outM.lon, outM.lat, inSh) <= 10 && !isSurfExtMeta(inM) && inM.kind !== "corridor");
+                  e.environment = doorTouchesShell && dM <= 45 ? "indoor" : (dM <= 15 ? "portal" : "outdoor");
                 } else {
                   e.environment = dM <= 25 ? "indoor" : "outdoor";
                 }
