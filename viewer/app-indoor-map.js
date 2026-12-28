@@ -603,7 +603,9 @@
           poiFilterCat: state.poiFilterCat || "",
           roomMatchesPoi: roomMatchesPoiCat,
           isUtil: (rm) => !(floorObj && floorObj.isLandmarkOverview) && Boolean(UTILITY_ICON_CATS.has(rm.category) && POI_META[rm.category]),
-          isUnofficialAi: Boolean(activePack && isUnofficialAiPack(activePack))
+          isUnofficialAi: Boolean(activePack && isUnofficialAiPack(activePack)),
+          isPitch3D: Boolean(typeof map.getPitch === "function" && map.getPitch() >= 25),
+          isRouteFocus: isCleanRouteFocus
         })
       : { zoomTier: zoom < 16.0 ? 0 : 3, items: [] });
 
@@ -1044,12 +1046,16 @@
       let maxWStr = "";
       // During active Directions, never turn lifts/escalators/stairs into giant red text pills (compact icon only, since L->U/G->1 badges already mark them)
       const zColRm = rm.zoneColor || "";
+      let hostClsStr = "";
       if (renderAsPoiIcon){
         const cls = ["istep-poi-ic", "cat-" + rm.category];
+        const hCls = ["istep-poi-mk"];
         if (isOutageRm) cls.push("istep-rm-pin", "is-outage");
-        if (isPoiHit) cls.push("is-poi-hit");
-        if (isQuiet) cls.push("is-route-quiet");
+        if (isPoiHit){ cls.push("is-poi-hit"); hCls.push("is-poi-hit"); }
+        if (isSel && !isCleanRouteFocus){ cls.push("is-sel"); hCls.push("is-sel"); }
+        if (isQuiet){ cls.push("is-route-quiet"); hCls.push("is-route-quiet"); }
         clsStr = cls.join(" ");
+        hostClsStr = hCls.join(" ");
       } else if (isRoomMicro && !isSel && !isPoiHit){
         const cls = ["istep-rm-micro"];
         if (isOutageRm) cls.push("is-outage");
@@ -1090,7 +1096,7 @@
       }
       const mkKind = renderAsPoiIcon ? "poi" : "txt";
       const mKey = mkKind + "|" + poolFloorPrefix + String(rm.id || rm.code || rm.name);
-      const mkSig = renderAsPoiIcon ? (clsStr + "|" + rm.category + "|" + titleStr) : (clsStr + "|" + txtStr + "|" + maxWStr + "|" + zColRm + "|" + titleStr);
+      const mkSig = renderAsPoiIcon ? (hostClsStr + "|" + clsStr + "|" + rm.category + "|" + titleStr) : (clsStr + "|" + txtStr + "|" + maxWStr + "|" + zColRm + "|" + titleStr);
       nextPoolKeys.add(mKey);
       const existing = indoorRoomMarkerPool.get(mKey);
       if (existing && existing.kind === mkKind && existing.map === map){
@@ -1098,13 +1104,18 @@
         if (existing.sig !== mkSig){
           existing.sig = mkSig;
           const el = existing.el;
-          setMarkerElementClasses(el, clsStr);
           if (renderAsPoiIcon){
-            if (existing.cat !== rm.category){
-              el.innerHTML = POI_META[rm.category].svg;
-              existing.cat = rm.category;
+            setMarkerElementClasses(el, hostClsStr);
+            const inner = existing.innerEl;
+            if (inner){
+              if (inner.className !== clsStr) inner.className = clsStr;
+              if (existing.cat !== rm.category){
+                inner.innerHTML = POI_META[rm.category].svg;
+                existing.cat = rm.category;
+              }
             }
           } else {
+            setMarkerElementClasses(el, clsStr);
             if (el.textContent !== txtStr) el.textContent = txtStr;
             if (el.style.maxWidth !== maxWStr) el.style.maxWidth = maxWStr;
             if (zColRm) el.style.setProperty("--z-col", zColRm);
@@ -1117,16 +1128,21 @@
       }
       if (existing){ try { existing.mk.remove(); } catch (_) {} }
       const el = document.createElement("div");
-      el.className = clsStr;
+      let innerEl = null;
       if (renderAsPoiIcon){
-        el.innerHTML = POI_META[rm.category].svg;
+        el.className = hostClsStr;
+        innerEl = document.createElement("span");
+        innerEl.className = clsStr;
+        innerEl.innerHTML = POI_META[rm.category].svg;
+        el.appendChild(innerEl);
       } else {
+        el.className = clsStr;
         if (maxWStr) el.style.maxWidth = maxWStr;
         if (zColRm) el.style.setProperty("--z-col", zColRm);
         el.textContent = txtStr;
       }
       el.title = titleStr;
-      const rec = { kind: mkKind, map, el, roomId: rm.id, cat: rm.category, sig: mkSig, lng: rm.centroid[0], lat: rm.centroid[1], mk: null };
+      const rec = { kind: mkKind, map, el, innerEl, roomId: rm.id, cat: rm.category, sig: mkSig, lng: rm.centroid[0], lat: rm.centroid[1], mk: null };
       el.addEventListener("click", ev => {
         ev.stopPropagation();
         lastIndoorRoomClickAt = Date.now();
@@ -1320,6 +1336,51 @@
     const box = $("pc-featured-box");
     if (!box) return;
     const pack = packArg || getActiveIndoorPack();
+    // 1. Check Tier 1-3 Commercial Sponsor or Vacant Unit ("To Let") first across BOTH spotMeta & room
+    const comm = window.IndoorStepCommercial;
+    const sponsorHit = (comm && typeof comm.findSponsorForSpot === "function")
+      ? (comm.findSponsorForSpot(pack, spotMeta) || comm.findSponsorForSpot(pack, room))
+      : null;
+    const vacantHit = (!sponsorHit && comm && typeof comm.findVacantForSpot === "function")
+      ? (comm.findVacantForSpot(pack, spotMeta) || comm.findVacantForSpot(pack, room))
+      : null;
+    if (sponsorHit){
+      const ctaHtml = sponsorHit.ctaUrl
+        ? ('<a class="pc-feat-cta" href="' + escapeHtml(sponsorHit.ctaUrl) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#2340EA;text-decoration:none">' + escapeHtml(sponsorHit.ctaLabel || "Learn more") + ' &rarr;</a>')
+        : '';
+      box.innerHTML =
+        '<div class="pc-feat-top">' +
+          '<span class="pc-feat-pill" style="background:' + escapeHtml(sponsorHit.accentColor || "#2340EA") + ';color:#fff">&#x2605; ' + escapeHtml(sponsorHit.badge || "Sponsored") + '</span>' +
+          '<span style="font-size:11px;opacity:.75">Tier ' + escapeHtml(String(sponsorHit.tier || 2)) + '</span>' +
+        '</div>' +
+        (sponsorHit.tagline ? ('<div class="pc-feat-txt">' + escapeHtml(sponsorHit.tagline) + '</div>') : '') +
+        ctaHtml;
+      box.className = "pc-featured-box show";
+      if (window.IndoorStepRum && typeof window.IndoorStepRum.record === "function"){
+        window.IndoorStepRum.record("sponsor_click", { packId: pack && pack.id, meta: { tier: sponsorHit.tier } });
+      }
+      return;
+    }
+    if (vacantHit){
+      const dims = [];
+      if (vacantHit.areaSqM) dims.push(vacantHit.areaSqM + " m²");
+      if (vacantHit.frontageM && vacantHit.depthM) dims.push(vacantHit.frontageM + "m × " + vacantHit.depthM + "m");
+      if (vacantHit.rentHint) dims.push(vacantHit.rentHint);
+      const href = vacantHit.inquiryUrl || (vacantHit.inquiryEmail ? ("mailto:" + vacantHit.inquiryEmail + "?subject=" + encodeURIComponent("Leasing inquiry: " + vacantHit.label)) : "");
+      box.innerHTML =
+        '<div class="pc-feat-top">' +
+          '<span class="pc-feat-pill" style="background:#0f766e;color:#fff">UNIT TO LET</span>' +
+          '<span style="font-size:11.5px;font-weight:700;color:#0f766e">' + escapeHtml(vacantHit.status.replace(/_/g, " ").toUpperCase()) + '</span>' +
+        '</div>' +
+        '<div class="pc-feat-txt">' + escapeHtml(dims.join(" · ") || "Retail / commercial space available for lease.") + '</div>' +
+        (href ? ('<a class="pc-feat-cta" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#0f766e;text-decoration:none">Inquire to Lease &rarr;</a>') : '');
+      box.className = "pc-featured-box show";
+      if (window.IndoorStepRum && typeof window.IndoorStepRum.record === "function"){
+        window.IndoorStepRum.record("leasing_click", { packId: pack && pack.id, meta: { floor: vacantHit.floor } });
+      }
+      return;
+    }
+    // 2. Legacy Venue Spotlight fallback
     const fs = getActiveFeaturedSpot(pack);
     const isHit = Boolean(fs && (matchesFeaturedSpot(fs, room) || matchesFeaturedSpot(fs, spotMeta)));
     if (!isHit){
@@ -1998,18 +2059,32 @@
 
     const hereFl = state.lastScan ? String(state.lastScan.floor || "U0").toUpperCase() : "";
     const destFl = state.savedTarget ? String(state.savedTarget.floor || "U0").toUpperCase() : "";
+    const hasMultiFloorRoute = Boolean(hereFl && destFl && hereFl !== destFl);
+    const routeChainNow = hasMultiFloorRoute ? getActiveRouteChain() : null;
+    const routeFloorSet = new Set();
+    if (hasMultiFloorRoute) {
+      routeFloorSet.add(hereFl);
+      routeFloorSet.add(destFl);
+      if (routeChainNow && Array.isArray(routeChainNow.stops)) {
+        for (const st of routeChainNow.stops) {
+          if (st && st.floor) routeFloorSet.add(String(st.floor).toUpperCase());
+        }
+      }
+    }
     if ($("fl-list")){
       $("fl-list").innerHTML = floors.map(f => {
         const isAct = f.floor === floorObj.floor;
         const isHereFl = Boolean(hereFl && hereFl === f.floor);
         const isDestFl = Boolean(destFl && destFl === f.floor);
+        const onRoute = hasMultiFloorRoute && routeFloorSet.has(f.floor);
+        const offRoute = hasMultiFloorRoute && !onRoute && !isAct;
         const dots = [];
         if (isHereFl) dots.push('<span class="fl-dot here" title="Start / You"></span>');
         if (isDestFl) dots.push('<span class="fl-dot dest" title="Destination"></span>');
-        const roleNote = (isHereFl && isDestFl) ? " · Start & Destination" : (isHereFl ? " · Start / You" : (isDestFl ? " · Destination" : ""));
+        const roleNote = (isHereFl && isDestFl) ? " · Start & Destination" : (isHereFl ? " · Start / You" : (isDestFl ? " · Destination" : (onRoute ? " · On Active Route" : "")));
         const flTitle = (f.label || f.floor) + roleNote;
-        const cls = "fl-btn" + (isAct ? " active" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "");
-        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '">' +
+        const cls = "fl-btn" + (isAct ? " active" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "") + (onRoute ? " on-route" : "") + (offRoute ? " off-route" : "");
+        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '"' + (offRoute ? ' style="opacity:0.52"' : '') + '>' +
           escapeHtml(f.shortLabel || f.floor) +
           (dots.length ? ('<span class="fl-dots" aria-hidden="true">' + dots.join("") + '</span>') : "") +
         '</button>';
@@ -2229,7 +2304,23 @@
   });
   if ($("indoor-handoff-btn")) $("indoor-handoff-btn").addEventListener("click", () => {
     const jf = $("indoor-handoff-btn").dataset.jumpFloor;
-    if (jf) setIndoorFloor(jf);
+    if (!jf) return;
+    const map = getMap();
+    if (map && state.mapReady && window.IndoorStepCommercial && typeof window.IndoorStepCommercial.animateFloorTransition3D === "function"){
+      const ch = getActiveRouteChain();
+      const shaftStop = ch && Array.isArray(ch.stops)
+        ? ch.stops.find(s => /lift|elev|ramp|escalat|stair/i.test((s.note || "") + " " + (s.spot || "") + " " + (s.edgeType || "") + " " + (s.category || "")))
+        : null;
+      const destStop = (state.savedTarget && isFinite(state.savedTarget.lon) && isFinite(state.savedTarget.lat)) ? [state.savedTarget.lon, state.savedTarget.lat] : null;
+      window.IndoorStepCommercial.animateFloorTransition3D(map, {
+        shaftCoord: shaftStop && isFinite(shaftStop.lon) && isFinite(shaftStop.lat) ? [shaftStop.lon, shaftStop.lat] : undefined,
+        destCoord: destStop || undefined,
+        keep3d: Boolean(state.indoor3D || state.view3D),
+        onSwitchFloor: () => setIndoorFloor(jf)
+      });
+      return;
+    }
+    setIndoorFloor(jf);
   });
   if ($("indoor-exit-btn")) $("indoor-exit-btn").addEventListener("click", () => {
     state.floorFocus = false;

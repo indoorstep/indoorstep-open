@@ -10,7 +10,7 @@ Unlike closed-source indoor mapping vendors (where your floorplan geometry, rout
 
 | Layer | Ownership & License | Survives if `indoorstep.org` shuts down? |
 |---|---|---|
-| **1. Your Building Map (`.isdir.json`)** | **100% Venue-Owned** open JSON file (exportable anytime) | **Yes** — plain UTF-8 JSON with floors, rooms, corridors, lifts, frozen `routingContract` (`graphFrozen: true`), hours & aliases. |
+| **1. Your Building Map (`.isdir.json` + `.imdf.zip`)** | **100% Venue-Owned** open JSON & **OGC / Apple IMDF 1.0** export (downloadable anytime) | **Yes** — plain UTF-8 JSON with floors, rooms, corridors, lifts, frozen `routingContract` (`graphFrozen: true`), hours & aliases — plus 1-click standards-compliant `GET /v1/packs/<id>/export.imdf.zip` compatible with Apple Maps Indoor & any IMDF viewer. |
 | **2. IndoorStep Code Standard & SDKs** | **CC0-1.0 / Apache-2.0** (`spec/`, `packages/js`, `python`, `go`) | **Yes** — frozen v1.0 math + SHA-256 city registry; decodes offline in `< 0.2 ms`. |
 | **3. Offline 3D Viewer & Continuity Server** | **AGPL-3.0** (`viewer/`, `server/open-server.js`, `Dockerfile`) | **Yes** — zero-dependency Node.js (~40 MB RAM) OR static HTML/JS/CSS on Nginx/S3/Cloudflare Pages. |
 | **4. Live Lift / Escalator Outages** | Plain local JSON file (`packs/<packId>.status.json`) | **Yes** — edit 1 JSON line to close a lift or trigger a fire evacuation banner. |
@@ -41,7 +41,7 @@ Open:
 - **3D Interactive Map:** `http://localhost:8787/app?packId=my-venue`
 - **Direct QR Deep-Link:** `http://localhost:8787/GBLON-N398-E843-30-U1`
 - **Health Check:** `http://localhost:8787/v1/health`
-- **Website Embed:** `<iframe src="https://map.yourvenue.co.uk/app?packId=my-venue&embed=1" ...></iframe>`
+- **Website Embed (3-Line SDK or Direct Iframe):** `<script src="https://map.yourvenue.co.uk/embed.js" defer></script>` or `<iframe src="https://map.yourvenue.co.uk/app?packId=my-venue&embed=1" ...></iframe>`
 
 ---
 

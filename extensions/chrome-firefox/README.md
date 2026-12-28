@@ -22,6 +22,6 @@
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on…** and select `manifest.json`.
 
-## Privacy
+## Privacy & Core Parity
 - Uses **zero** `<all_urls>` or remote host permissions (`contextMenus`, `activeTab`, `scripting`, `clipboardWrite` only).
-- Bundles `indoorstep.js` + all **39,671 canonical world cities** (`indoorstep-cities.js`, Apache-2.0) and self-hosted Lato & Source Code Pro fonts locally — zero analytics or external requests.
+- Bundles `indoorstep.js` (automatically SHA-256 synced from `packages/js/indoorstep.js` by `scripts/build-all.js` and enforced by `scripts/check-contracts.js`) + all **39,671 canonical world cities** (`indoorstep-cities.js`, Apache-2.0) and self-hosted Lato & Source Code Pro fonts locally — zero analytics or external requests.

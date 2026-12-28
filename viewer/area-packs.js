@@ -1198,6 +1198,34 @@
           expiresAt: rawObj.featuredSpot.expiresAt ? String(rawObj.featuredSpot.expiresAt).slice(0, 40) : null,
           updatedAt: rawObj.featuredSpot.updatedAt ? String(rawObj.featuredSpot.updatedAt).slice(0, 40) : null
         } : undefined,
+        commercial: (rawObj.commercial && typeof rawObj.commercial === "object") ? {
+          sponsors: Array.isArray(rawObj.commercial.sponsors) ? rawObj.commercial.sponsors.slice(0, 20).map(s => ({
+            spotId: String((s && (s.spotId || s.unitId)) || "").slice(0, 80),
+            unitId: s && s.unitId ? String(s.unitId).slice(0, 80) : undefined,
+            tier: Math.max(1, Math.min(3, Number(s && s.tier) || 2)),
+            badge: String((s && s.badge) || "Sponsored").slice(0, 32),
+            tagline: cleanText((s && s.tagline) || "", 140, CP),
+            ctaLabel: cleanText((s && s.ctaLabel) || "", 40, CP),
+            ctaUrl: (s && /^https?:\/\//i.test(String(s.ctaUrl || ""))) ? String(s.ctaUrl).slice(0, 240) : undefined,
+            accentColor: (s && /^#[0-9a-f]{3,8}$/i.test(String(s.accentColor || ""))) ? String(s.accentColor) : "#2340EA",
+            startsAt: s && s.startsAt ? String(s.startsAt).slice(0, 40) : undefined,
+            endsAt: s && s.endsAt ? String(s.endsAt).slice(0, 40) : undefined
+          })).filter(s => s.spotId) : [],
+          vacantUnits: Array.isArray(rawObj.commercial.vacantUnits) ? rawObj.commercial.vacantUnits.slice(0, 50).map(v => ({
+            unitId: String((v && (v.unitId || v.spotId)) || "").slice(0, 80),
+            spotId: v && v.spotId ? String(v.spotId).slice(0, 80) : undefined,
+            floor: String((v && v.floor) || "U0").toUpperCase().slice(0, 10),
+            label: cleanText((v && v.label) || "Retail Unit To Let", 80, CP) || "Retail Unit To Let",
+            areaSqM: (v && isFinite(Number(v.areaSqM))) ? Math.round(Number(v.areaSqM)) : undefined,
+            frontageM: (v && isFinite(Number(v.frontageM))) ? Number(Number(v.frontageM).toFixed(1)) : undefined,
+            depthM: (v && isFinite(Number(v.depthM))) ? Number(Number(v.depthM).toFixed(1)) : undefined,
+            rentHint: cleanText((v && v.rentHint) || "", 60, CP) || undefined,
+            inquiryUrl: (v && /^https?:\/\//i.test(String(v.inquiryUrl || ""))) ? String(v.inquiryUrl).slice(0, 240) : undefined,
+            inquiryEmail: (v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v.inquiryEmail || ""))) ? String(v.inquiryEmail).slice(0, 120) : undefined,
+            status: (v && /^(available|under_offer|coming_soon)$/i.test(String(v.status || ""))) ? String(v.status).toLowerCase() : "available"
+          })).filter(v => v.unitId || v.label) : [],
+          updatedAt: rawObj.commercial.updatedAt ? String(rawObj.commercial.updatedAt).slice(0, 40) : undefined
+        } : undefined,
         recommendedParking: (rawObj.recommendedParking && typeof rawObj.recommendedParking === "object" && rawObj.recommendedParking.code) ? {
           code: String(rawObj.recommendedParking.code).slice(0, 80),
           label: cleanText(rawObj.recommendedParking.label || "Recommended Visitor Parking", 64, CP) || "Recommended Visitor Parking",
@@ -4175,6 +4203,8 @@
             if (!ma || !mb || ma.floor !== mb.floor) continue;
             // Always clear stale cutsOutsideShell from older revs before re-evaluating geometry
             if (e.cutsOutsideShell) delete e.cutsOutsideShell;
+            // Outdoor footpaths & campus roads are intentionally outside indoor building shells
+            if (e.outdoor === true || String(e.environment || "").toLowerCase() === "outdoor") continue;
             const dM = CP.haversineMeters ? CP.haversineMeters(ma.lat, ma.lon, mb.lat, mb.lon) : 0;
             if (dM < 12) continue;
             const flShells = shellsByFl.get(ma.floor) || [];

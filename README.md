@@ -20,9 +20,9 @@
 | `spec/` (v1.0 math, grammar, registry SHA-256, test vectors) | **[CC0-1.0](LICENSE-SPEC-CC0)** (Public Domain) | Unrestricted worldwide use, zero royalties, patent-safe. |
 | `packages/js`, `packages/python`, `packages/go`, `examples/`, `extensions/` | **[Apache-2.0](LICENSE)** | Embed freely in closed-source, commercial, or government software. |
 | `viewer/`, `server/open-server.js`, `Dockerfile`, `docker-compose.yml`, `deploy/` | **[AGPL-3.0](LICENSE-VIEWER-AGPL3)** | **Free forever (£0)** for venues to self-host unmodified maps & embeds; requires modified network-served forks to share viewer/server source changes under AGPL-3.0. |
-| **Venue Map Files (`.isdir.json`, `.status.json`)** | **Owned by the Venue** | Your floorplans and operational data remain 100% yours; AGPL does **not** cover your JSON data files. |
+| **Venue Map Files (`.isdir.json`, `.imdf.zip`, `.status.json`)** | **Owned by the Venue** | Your floorplans (including 1-click **OGC / Apple IMDF 1.0 `.imdf.zip`** exports) and operational data remain 100% yours; AGPL does **not** cover your data files. |
 
-*Note: Optional commercial cloud automation — including IndoorStep's AI Floorplan Studio, multi-wing auto-stitching, AI natural-language pack editing, multi-tenant `/venue-admin` staff portal, `istep.to` expiring vanity shortlinks, and managed 24h update SLA — is operated separately as IndoorStep Managed Cloud at **[indoorstep.org](https://indoorstep.org)** by **INDOTEC LIMITED** (UK Co. No. 16181089).*
+*Note: Optional commercial cloud automation — including IndoorStep's AI Floorplan Studio, Universal AutoCAD `.dxf` / OSM / IMDF 1.0 Converter, multi-wing auto-stitching, AI natural-language pack editing, multi-tenant `/venue-admin` staff portal (with Featured Sponsors & Vacant Units "To Let" leasing cards), `istep.to` expiring vanity shortlinks, and managed 24h update SLA — is operated separately as IndoorStep Managed Cloud at **[indoorstep.org](https://indoorstep.org)** by **INDOTEC LIMITED** (UK Co. No. 16181089).*
 
 ---
 

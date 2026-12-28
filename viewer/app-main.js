@@ -367,12 +367,15 @@
   function hydrateExtrasGlobals(){
     if (window.IndoorStepOffline) OFFLINE = window.IndoorStepOffline;
     if (window.IndoorStepTrust) TRUST = window.IndoorStepTrust;
-    if (typeof initStorageUiIfReady === "function") initStorageUiIfReady();
-    if (typeof initSecondaryUiIfReady === "function") initSecondaryUiIfReady();
+    if (typeof initStorageUiIfReady === "function") { try { initStorageUiIfReady(); } catch (_) {} }
+    if (typeof initSecondaryUiIfReady === "function") { try { initSecondaryUiIfReady(); } catch (_) {} }
+    if (typeof initRadarIfReady === "function") { try { initRadarIfReady(); } catch (_) {} }
+    if (typeof initAdminControlsIfReady === "function") { try { initAdminControlsIfReady(); } catch (_) {} }
+    if (typeof initRumAndEmbedIfReady === "function") { try { initRumAndEmbedIfReady(); } catch (_) {} }
     if (OFFLINE && window.maplibregl && typeof OFFLINE.registerProtocols === "function"){
       try { OFFLINE.registerProtocols(window.maplibregl); } catch (_) {}
     }
-    _extrasHydrated = Boolean(OFFLINE || TRUST || window.IndoorStepStorageUI || window.IndoorStepSecondaryUI || window.IndoorStepGoogleMaps);
+    _extrasHydrated = Boolean(OFFLINE || TRUST || window.IndoorStepStorageUI || window.IndoorStepSecondaryUI || window.IndoorStepGoogleMaps || window.IndoorStepCommercial || window.IndoorStepEmbedBridge);
     return _extrasHydrated;
   }
   function ensureExtrasChunkLoaded(){
@@ -2962,6 +2965,9 @@
   }
   async function refreshLivePackStatus(packArg, opts){
     const pk = packArg || (state.indoorHidden ? null : getActiveIndoorPack());
+    if (pk && pk.commercial && ((pk.commercial.sponsors && pk.commercial.sponsors.length) || (pk.commercial.vacantUnits && pk.commercial.vacantUnits.length)) && !window.IndoorStepCommercial && typeof ensureExtrasChunkLoaded === "function"){
+      ensureExtrasChunkLoaded().catch(() => {});
+    }
     if (!pk || !pk.id || pk._localOnly || pk._imported) { renderLiveSafetyBanner(pk); return; }
     if (navigator.onLine === false || liveStatusFetchInFlight) return;
     if (!isHostedRegistryPack(pk)) { renderLiveSafetyBanner(pk); return; }
@@ -2986,16 +2992,36 @@
       const prevEff = resolveEffectiveOutagesClient(pk.outages);
       const prevBannerSig = makeOutageBannerSig(prevEff);
       const prevRoutingSig = makeOutageRoutingSig(prevEff);
+      const prevCommercialSig = JSON.stringify(pk.commercial || null);
       pk.outages = j.outages;
       pk._crowdWarnings = Array.isArray(j.crowdWarnings) ? j.crowdWarnings : [];
+      if (j.commercial && typeof j.commercial === "object") pk.commercial = j.commercial;
       if (state.indoorPack && state.indoorPack.id === pk.id){
         state.indoorPack.outages = j.outages;
         state.indoorPack._crowdWarnings = pk._crowdWarnings;
+        if (j.commercial && typeof j.commercial === "object") state.indoorPack.commercial = j.commercial;
       }
       if (Array.isArray(state.areaPacks)){
         for (const ap of state.areaPacks){
-          if (ap && ap.id === pk.id){ ap.outages = j.outages; ap._crowdWarnings = pk._crowdWarnings; }
+          if (ap && ap.id === pk.id){
+            ap.outages = j.outages;
+            ap._crowdWarnings = pk._crowdWarnings;
+            if (j.commercial && typeof j.commercial === "object") ap.commercial = j.commercial;
+          }
         }
+      }
+      const nextCommercialSig = JSON.stringify(pk.commercial || null);
+      const hasCommercialData = Boolean(pk.commercial && ((pk.commercial.sponsors && pk.commercial.sponsors.length) || (pk.commercial.vacantUnits && pk.commercial.vacantUnits.length)));
+      if (hasCommercialData && !window.IndoorStepCommercial && typeof ensureExtrasChunkLoaded === "function"){
+        ensureExtrasChunkLoaded().then(() => {
+          if (state.selectedIndoorRoom && typeof findIndoorRoomById === "function"){
+            const selHit = findIndoorRoomById(state.selectedIndoorRoom);
+            if (selHit) renderPinRoomBadges(selHit.room, selHit.floorObj);
+          }
+        }).catch(() => {});
+      } else if (prevCommercialSig !== nextCommercialSig && state.selectedIndoorRoom && typeof findIndoorRoomById === "function"){
+        const selHit = findIndoorRoomById(state.selectedIndoorRoom);
+        if (selHit) renderPinRoomBadges(selHit.room, selHit.floorObj);
       }
       if (outageItemLookupCache) outageItemLookupCache.delete(pk);
       const nextEff = resolveEffectiveOutagesClient(pk.outages);
@@ -9364,240 +9390,27 @@
     }
   }
 
-  // 100% Offline Interactive Compass & Floorplan Radar Canvas (zero WebGL / network required!)
-  function drawRadar(){
-    const cv = $("radar"); if (!cv) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || 400;
-    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 24, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    bg.addColorStop(0, "#132038");
-    bg.addColorStop(1, "#0B1220");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    const e = state.enc; if (!e) return;
-    const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.35;
-
-    // Helper: project active indoor floorplan shells & corridors subtly onto the 2D Radar
-    const drawRadarFloorPlan = (originLat, originLon, rangeM, flCode) => {
-      try {
-        const pk = (typeof getActiveIndoorPack === "function") ? getActiveIndoorPack({ lat: originLat, lon: originLon }) : null;
-        if (!pk || typeof getFloorPlanNavGeometry !== "function") return;
-        const fg = getFloorPlanNavGeometry(pk, flCode || state.indoorFloor || "U0");
-        if (!fg) return;
-        const mLat = CP.mPerDegLat(originLat), mLon = CP.mPerDegLon(originLat);
-        const tracePoly = (poly) => {
-          if (!Array.isArray(poly) || poly.length < 4) return false;
-          ctx.beginPath();
-          for (let i = 0; i < poly.length; i++){
-            const px = cx + (CP.wrapDeltaLon(poly[i][0] - originLon) * mLon / rangeM) * R;
-            const py = cy - ((poly[i][1] - originLat) * mLat / rangeM) * R;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          return true;
-        };
-        ctx.save();
-        ctx.beginPath(); ctx.arc(cx, cy, R * 1.04, 0, Math.PI * 2); ctx.clip();
-        for (let i = 0; i < Math.min(4, (fg.shells || []).length); i++){
-          if (!tracePoly(fg.shells[i].poly)) continue;
-          ctx.fillStyle = "rgba(148,163,184,0.08)";
-          ctx.strokeStyle = "rgba(148,163,184,0.26)";
-          ctx.lineWidth = 1;
-          ctx.fill(); ctx.stroke();
-        }
-        for (let i = 0; i < Math.min(48, (fg.corridors || []).length); i++){
-          if (!tracePoly(fg.corridors[i].poly)) continue;
-          ctx.fillStyle = "rgba(226,232,240,0.12)";
-          ctx.strokeStyle = "rgba(226,232,240,0.22)";
-          ctx.lineWidth = 0.8;
-          ctx.fill(); ctx.stroke();
-        }
-        ctx.restore();
-      } catch (err) {}
-    };
-
-    const isInternalRadarNode = (pt) => {
-      if (!pt) return true;
-      const cat = String(pt.category || pt.summary || "").toLowerCase();
-      if (cat === "corridor" || cat === "waypoint") return true;
-      const nm = String(pt.note || pt.spot || "").trim();
-      return /^(?:CORR[-_\s]|C\d{1,4}\b|WP[-_\s]?\d+)/i.test(nm);
-    };
-
-    // Dedicated Indoor/Local Wayfinding Radar when Last Scan + Saved Target are active!
-    if (state.savedTarget && state.lastScan && CP.navigate3D){
-      const nav = safeNavigate3D(state.lastScan, state.savedTarget);
-      const maxRange = nav.horizontalMeters <= 80 ? 100
-        : (nav.horizontalMeters <= 200 ? 250
-        : (nav.horizontalMeters <= 450 ? 500
-        : (nav.horizontalMeters <= 900 ? 1000
-        : (nav.horizontalMeters <= 2200 ? 2500 : 10000))));
-
-      drawRadarFloorPlan(state.lastScan.lat, state.lastScan.lon, maxRange, state.indoorFloor || state.lastScan.floor || "U0");
-
-      ctx.strokeStyle = "rgba(148,163,184,0.16)"; ctx.lineWidth = 1;
-      [0.25, 0.5, 0.75, 1].forEach(f => {
-        ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = "rgba(203,213,225,0.52)"; ctx.font = "600 10.5px 'Geist','Lato',sans-serif"; ctx.textAlign = "left";
-        const rVal = maxRange * f;
-        ctx.fillText(fmtDist(rVal, { precision: 1 }), cx + 4, cy - R * f + 12);
+  // 100% Offline Interactive Compass & Floorplan Radar Canvas (lazy-loaded in web/app-radar.js via extras chunk!)
+  let _radarCtrl = null;
+  function initRadarIfReady(){
+    if (_radarCtrl) return _radarCtrl;
+    if (window.IndoorStepRadar && typeof window.IndoorStepRadar.init === "function"){
+      _radarCtrl = window.IndoorStepRadar.init({
+        $, CP, state,
+        getActiveIndoorPack, getFloorPlanNavGeometry, optimizeIndoorCorridorCoords,
+        safeNavigate3D, fmtDist, getActiveVias, compactStopTag, activeCode,
+        openPinCard, renderUI
       });
-      ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
-      ctx.fillStyle = "#F87171"; ctx.font = "700 12px 'Geist','Lato',sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("N", cx, cy - R - 10);
-      ctx.fillStyle = "rgba(203,213,225,0.68)";
-      ctx.fillText("S", cx, cy + R + 18);
-      ctx.fillText("W", cx - R - 14, cy + 4); ctx.fillText("E", cx + R + 14, cy + 4);
-
-      const tx = cx + Math.max(-R, Math.min(R, (nav.deltaE / maxRange) * R));
-      const ty = cy - Math.max(-R, Math.min(R, (nav.deltaN / maxRange) * R));
-      const allVias = getActiveVias().filter(v => CP.haversineMeters(v.lat, v.lon, state.lastScan.lat, state.lastScan.lon) >= 1.5 && CP.haversineMeters(v.lat, v.lon, state.savedTarget.lat, state.savedTarget.lon) >= 1.5);
-      const viaXY = allVias.map(v => {
-        const vn = safeNavigate3D(state.lastScan, v);
-        return {
-          x: cx + Math.max(-R, Math.min(R, (vn.deltaE / maxRange) * R)),
-          y: cy - Math.max(-R, Math.min(R, (vn.deltaN / maxRange) * R)),
-          pt: v,
-          isInternal: isInternalRadarNode(v)
-        };
-      });
-      // Project same-floor indoor legs through optimizeIndoorCorridorCoords so Radar also hugs concave floorplan shells!
-      const rawRadarPts = [state.lastScan].concat(allVias).concat([state.savedTarget]);
-      const radarPack = (typeof getActiveIndoorPack === "function") ? getActiveIndoorPack({ lat: state.lastScan.lat, lon: state.lastScan.lon }) : null;
-      const mLatR = CP.mPerDegLat(state.lastScan.lat), mLonR = CP.mPerDegLon(state.lastScan.lat);
-      const coordToRadarXY = (lon, lat) => ({
-        x: cx + Math.max(-R, Math.min(R, ((CP.wrapDeltaLon(lon - state.lastScan.lon) * mLonR) / maxRange) * R)),
-        y: cy - Math.max(-R, Math.min(R, (((lat - state.lastScan.lat) * mLatR) / maxRange) * R))
-      });
-      const chainXY = [];
-      for (let i = 0; i < rawRadarPts.length - 1; i++){
-        const a = rawRadarPts[i], b = rawRadarPts[i + 1];
-        const fa = String(a.floor || "U0").toUpperCase(), fb = String(b.floor || "U0").toUpperCase();
-        let segCoords = [[a.lon, a.lat], [b.lon, b.lat]];
-        if (radarPack && fa === fb && typeof getFloorPlanNavGeometry === "function" && typeof optimizeIndoorCorridorCoords === "function"){
-          const fg = getFloorPlanNavGeometry(radarPack, fa);
-          if (fg) segCoords = optimizeIndoorCorridorCoords(segCoords, fg);
-        }
-        const startK = chainXY.length ? 1 : 0;
-        for (let k = startK; k < segCoords.length; k++) chainXY.push(coordToRadarXY(segCoords[k][0], segCoords[k][1]));
-      }
-      if (chainXY.length < 2){
-        chainXY.length = 0;
-        chainXY.push({ x: cx, y: cy });
-        viaXY.forEach(v => chainXY.push({ x: v.x, y: v.y }));
-        chainXY.push({ x: tx, y: ty });
-      }
-
-      // High-contrast cased Navigation Blue route line + directional chevrons on 2D Floorplan Radar
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = "rgba(255,255,255,0.92)"; ctx.lineWidth = 8;
-      ctx.beginPath(); chainXY.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
-      ctx.strokeStyle = "#1D63ED"; ctx.lineWidth = 5;
-      ctx.beginPath(); chainXY.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
-      for (let i = 0; i < chainXY.length - 1; i++){
-        const a = chainXY[i], b = chainXY[i + 1];
-        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-        if (len < 18) continue;
-        const ang = Math.atan2(dy, dx);
-        const steps = Math.max(1, Math.floor(len / 42));
-        for (let k = 1; k <= steps; k++){
-          const t = k / (steps + 1);
-          const ax = a.x + dx * t, ay = a.y + dy * t;
-          ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.beginPath(); ctx.moveTo(-4, -3.5); ctx.lineTo(-0.5, -3.5); ctx.lineTo(4.5, 0); ctx.lineTo(-0.5, 3.5); ctx.lineTo(-4, 3.5); ctx.lineTo(0.8, 0); ctx.closePath();
-          ctx.fill(); ctx.restore();
-        }
-      }
-
-      // Emerald YOU halo + dot
-      ctx.fillStyle = "rgba(16,185,129,0.26)"; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#0F9D58"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4; ctx.stroke();
-      ctx.fillStyle = "#6EE7B7"; ctx.font = "600 11px 'Geist','Lato',sans-serif";
-      ctx.fillText(compactStopTag("YOU", state.lastScan), cx, cy + 23);
-
-      // Human-meaningful connector VIA hubs only (never clutter with internal CORR-* / C42 debug nodes!)
-      const visibleVias = viaXY.filter(v => !v.isInternal);
-      const placedViaPts = [{ x: cx, y: cy + 23 }, { x: tx, y: ty - 16 }];
-      visibleVias.forEach((v, idx) => {
-        ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = "#1D63ED"; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.rect(-6, -6, 12, 12); ctx.fill(); ctx.stroke();
-        ctx.restore();
-        const ly = placedViaPts.some(p => Math.abs(p.x - v.x) < 70 && Math.abs(p.y - (v.y + 20)) < 16) ? (v.y - 16) : (v.y + 20);
-        placedViaPts.push({ x: v.x, y: ly });
-        ctx.fillStyle = "#93C5FD"; ctx.font = "600 10.5px 'Geist','Lato',sans-serif";
-        ctx.fillText(compactStopTag(visibleVias.length > 1 ? ("VIA " + (idx + 1)) : "VIA", v.pt), v.x, ly);
-      });
-
-      // Coral-Orange TARGET bullseye dot
-      ctx.fillStyle = "#EA580C"; ctx.beginPath(); ctx.arc(tx, ty, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(tx, ty, 3.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.font = "600 11.5px 'Geist','Lato',sans-serif";
-      const tLbl = compactStopTag("TARGET", state.savedTarget);
-      ctx.fillText(tLbl, tx, ty - 16);
-      const vBadge = (nav.verticalAction === "up" ? "▲ " : (nav.verticalAction === "down" ? "▼ " : "✓ ")) + nav.verticalHeadline + " · " + nav.horizontalHeadline;
-      ctx.fillStyle = "#93C5FD"; ctx.font = "600 12px 'Geist','Lato',sans-serif";
-      ctx.fillText(vBadge, cx, cy + R + 38);
-      return;
     }
-
-    drawRadarFloorPlan(e.center.lat, e.center.lon, 250, e.floor || state.indoorFloor || "U0");
-
-    ctx.strokeStyle = "rgba(148,163,184,0.14)"; ctx.lineWidth = 1;
-    [0.25, 0.5, 0.75, 1].forEach(f => {
-      ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "rgba(203,213,225,0.48)"; ctx.font = "600 10.5px 'Geist','Lato',sans-serif";
-      ctx.fillText(fmtDist(f * 10000, { precision: 1 }), cx + 4, cy - R * f + 12);
-    });
-    ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
-    ctx.fillStyle = "#F87171"; ctx.font = "700 12px 'Geist','Lato',sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("N", cx, cy - R - 10);
-    ctx.fillStyle = "rgba(203,213,225,0.68)";
-    ctx.fillText("S", cx, cy + R + 18);
-    ctx.fillText("W", cx - R - 14, cy + 4); ctx.fillText("E", cx + R + 14, cy + 4);
-    ctx.fillStyle = "#0F9D58"; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#CBD5E1"; ctx.font = "600 11.5px 'Geist','Lato',sans-serif";
-    ctx.fillText(e.anchor.name + " (" + e.anchor.id + ")", cx, cy + 20);
-    const dN = (e.center.lat - e.anchor.lat) * CP.mPerDegLat(e.anchor.lat);
-    const dE = CP.wrapDeltaLon(e.center.lon - e.anchor.lon) * CP.mPerDegLon(e.center.lat);
-    const px = cx + Math.max(-R, Math.min(R, (dE / 10000) * R));
-    const py = cy - Math.max(-R, Math.min(R, (dN / 10000) * R));
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#60A5FA"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#EA580C"; ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4; ctx.stroke();
-    const rLbl = activeCode();
-    ctx.font = "600 11.5px 'Geist','Lato',sans-serif";
-    const rTw = ctx.measureText(rLbl).width + 14;
-    const rLx = Math.max(8 + rTw / 2, Math.min(w - 8 - rTw / 2, px));
-    const rLy = (py < cy - 12) ? (py - 22) : (py + 25);
-    ctx.fillStyle = "rgba(15,23,42,0.88)";
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(rLx - rTw / 2, rLy - 10, rTw, 20, 6);
-    else ctx.rect(rLx - rTw / 2, rLy - 10, rTw, 20);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(rLbl, rLx, rLy);
+    return _radarCtrl;
   }
-
-  $("radar").addEventListener("click", ev => {
-    if (!state.enc) return;
-    const r = $("radar").getBoundingClientRect();
-    const cx = r.width / 2, cy = r.height / 2, rad = Math.min(r.width, r.height) * 0.36;
-    const dE = Math.max(-9900, Math.min(9900, ((ev.clientX - r.left - cx) / rad) * 10000));
-    const dN = Math.max(-9900, Math.min(9900, ((cy - (ev.clientY - r.top)) / rad) * 10000));
-    const anc = state.enc.anchor;
-    state.lat = Math.max(-89.99, Math.min(89.99, anc.lat + dN / CP.mPerDegLat(anc.lat)));
-    state.lon = CP.wrapDeltaLon(anc.lon + dE / CP.mPerDegLon(state.lat));
-    openPinCard();
-    renderUI(false);
-  });
+  function drawRadar(){
+    const rc = initRadarIfReady();
+    if (rc) return rc.drawRadar();
+    if (typeof ensureExtrasChunkLoaded === "function"){
+      ensureExtrasChunkLoaded().then(() => { const r2 = initRadarIfReady(); if (r2) r2.drawRadar(); }).catch(() => {});
+    }
+  }
 
   function getOnlineStyleUrl(){
     const cfg = getMergedClientConfig();
@@ -12351,6 +12164,9 @@
       // Still allow explicit pasted IndoorStep codes, URLs, or GPS coordinates even while inside a Location
       const looksExplicitGeo = /https?:\/\/|^[A-Z0-9]{5}-[NS]\d{3}-[EW]\d{3}|^-?\d+\.\d+\s*,\s*-?\d+\.\d+/i.test(q);
       if (!looksExplicitGeo){
+        if (window.IndoorStepRum && typeof window.IndoorStepRum.record === "function"){
+          window.IndoorStepRum.record("zero_search", { packId: indPack.id, meta: { qLen: q.length } });
+        }
         const concRow = (navigator.onLine !== false && q.length >= 2)
           ? ('<button class="ac-row is-concierge" type="button" data-ai-concierge-q="' + escapeHtml(q) + '"><span>&#x2728; <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(q) + '&rdquo;<small style="display:block;margin-top:2px">Find matching shop, service, or facility inside ' + escapeHtml(shortVenueLabel(indPack)) + '</small></span><span class="ac-code">AI</span></button>')
           : ('<div class="ac-row" style="cursor:default;color:var(--muted);font-size:12.4px"><span>No match for &ldquo;' + escapeHtml(q) + '&rdquo; inside <strong>' + escapeHtml(indPack.name) + '</strong></span></div>');
@@ -13074,13 +12890,16 @@
       return a.effDist - b.effDist;
     });
     const seen = new Set();
-    const allPicked = [];
+    let allPicked = [];
     const maxUnscoped = 7;
     for (const c of cands){
       if (seen.has(c.nameKey)) continue;
       seen.add(c.nameKey);
       allPicked.push(c);
       if (!indPack && allPicked.length >= maxUnscoped) break;
+    }
+    if (indPack && window.IndoorStepCommercial && typeof window.IndoorStepCommercial.sortSearchResultsWithSponsors === "function"){
+      allPicked = window.IndoorStepCommercial.sortSearchResultsWithSponsors(allPicked, v, indPack);
     }
     const isBroadCat = Boolean(indPack && isBroadCategoryOrIntentQuery(v));
     const initShowCap = indPack ? 12 : maxUnscoped;
@@ -13090,10 +12909,17 @@
         return '<button class="ac-row is-saved-car" type="button" data-ac-car-ret="1"><span>&#x1F697; <strong>' + escapeHtml(c.name) + '</strong>' + (c.sub ? (' <small style="color:var(--muted)">· ' + escapeHtml(c.sub) + '</small>') : '') + '</span><span class="ac-code" style="display:inline-flex;align-items:center;gap:4px">' + DIR_DIAMOND_IC_12 + '<span>Route</span></span></button>';
       }
       if (c.kind === "room"){
+        const comm = indPack && window.IndoorStepCommercial;
+        const rProbe = { id: c.roomId, code: c.code, label: c.rawName || c.name, name: c.name };
+        const spHit = (comm && typeof comm.findSponsorForSpot === "function") ? comm.findSponsorForSpot(indPack, rProbe) : null;
+        const vacHit = (!spHit && comm && typeof comm.findVacantForSpot === "function") ? comm.findVacantForSpot(indPack, rProbe) : null;
+        const badgeTag = spHit
+          ? (' <span style="display:inline-block;padding:1px 6px;border-radius:999px;background:' + escapeHtml(spHit.accentColor || "#2340EA") + ';color:#fff;font-size:10px;font-weight:700;vertical-align:middle">' + escapeHtml(spHit.badge || "Sponsored") + '</span>')
+          : (vacHit ? ' <span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0f766e;color:#fff;font-size:10px;font-weight:700;vertical-align:middle">TO LET</span>' : '');
         const subMeta = [c.tag, c.sub].filter(Boolean).join(" · ");
         return '<div class="ac-row-wrap">' +
           '<button class="ac-row" type="button" data-room-id="' + escapeHtml(c.roomId) + '" data-room-fl="' + escapeHtml(c.roomFl) + '" data-nm="' + escapeHtml(c.name) + '">' +
-            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><strong>' + highlightSearchText(c.name, v) + '</strong>' + hrs + (subMeta ? (' <small style="color:var(--muted)">· ' + escapeHtml(subMeta) + '</small>') : '') + '</span>' +
+            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><strong>' + highlightSearchText(c.name, v) + '</strong>' + badgeTag + hrs + (subMeta ? (' <small style="color:var(--muted)">· ' + escapeHtml(subMeta) + '</small>') : '') + '</span>' +
           '</button>' +
           '<button class="ac-row-route" type="button" data-ac-cand-route="' + idx + '" title="Directions to ' + escapeHtml(c.name) + '">' + DIR_DIAMOND_IC_12 + '<span>Route</span></button>' +
         '</div>';
@@ -13102,10 +12928,17 @@
         return '<button class="ac-row" type="button" data-ac-venue-kind="' + escapeHtml(c.venueKind) + '" data-ac-venue-id="' + escapeHtml(c.venueId) + '" data-ac-venue-demo="' + escapeHtml(c.venueDemo) + '" data-nm="' + escapeHtml(c.rawName) + '"><span>🏛 <strong>' + highlightSearchText(c.name, v) + '</strong>' + (c.sub ? (' <small style="color:var(--muted)">· ' + escapeHtml(c.sub) + '</small>') : '') + '</span><span class="ac-code">' + escapeHtml(c.tag) + '</span></button>';
       }
       if (c.kind === "spot"){
+        const comm = indPack && window.IndoorStepCommercial;
+        const sProbe = { code: c.code, id: c.id, spot: c.spot, label: c.rawName || c.name };
+        const spHit = (comm && typeof comm.findSponsorForSpot === "function") ? comm.findSponsorForSpot(indPack, sProbe) : null;
+        const vacHit = (!spHit && comm && typeof comm.findVacantForSpot === "function") ? comm.findVacantForSpot(indPack, sProbe) : null;
+        const spTag = spHit
+          ? (' <span style="display:inline-block;padding:1px 6px;border-radius:999px;background:' + escapeHtml(spHit.accentColor || "#2340EA") + ';color:#fff;font-size:10px;font-weight:700;vertical-align:middle">' + escapeHtml(spHit.badge || "Sponsored") + '</span>')
+          : (vacHit ? ' <span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0f766e;color:#fff;font-size:10px;font-weight:700;vertical-align:middle">TO LET</span>' : '');
         const subMeta = [c.tag, c.sub].filter(Boolean).join(" · ");
         return '<div class="ac-row-wrap">' +
-          '<button class="ac-row" type="button" data-exact="1" data-lat="' + c.lat + '" data-lon="' + c.lon + '" data-fl="' + escapeHtml(c.floor || "") + '" data-nm="' + escapeHtml(c.rawName) + '">' +
-            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><strong>' + highlightSearchText(c.name, v) + '</strong>' + hrs + (subMeta ? (' <small style="color:var(--muted)">· ' + escapeHtml(subMeta) + '</small>') : '') + '</span>' +
+          '<button class="ac-row" type="button" data-exact="1" data-lat="' + c.lat + '" data-lon="' + c.lon + '" data-fl="' + escapeHtml(c.floor || "") + '" data-code="' + escapeHtml(c.code || "") + '" data-spot="' + escapeHtml(c.spot || "") + '" data-nm="' + escapeHtml(c.rawName) + '">' +
+            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><strong>' + highlightSearchText(c.name, v) + '</strong>' + spTag + hrs + (subMeta ? (' <small style="color:var(--muted)">· ' + escapeHtml(subMeta) + '</small>') : '') + '</span>' +
           '</button>' +
           '<button class="ac-row-route" type="button" data-ac-cand-route="' + idx + '" title="Directions to ' + escapeHtml(c.rawName || c.name) + '">' + DIR_DIAMOND_IC_12 + '<span>Route</span></button>' +
         '</div>';
@@ -13604,12 +13437,23 @@
     state.note = b.dataset.nm || "";
     if (looksLikePlaceName(b.dataset.nm)) state.lastTypedPlaceQuery = b.dataset.nm.trim();
     setFloorSelectValue(b.dataset.fl || "");
-    state.spot = "";
-    if ($("spot-in")) $("spot-in").value = "";
-    if ($("pc-spot-quick")) $("pc-spot-quick").value = "";
+    state.spot = b.dataset.spot || "";
+    if ($("spot-in")) $("spot-in").value = state.spot;
+    if ($("pc-spot-quick")) $("pc-spot-quick").value = state.spot;
     if ($("pc-spot-warn")) $("pc-spot-warn").classList.remove("show");
     openPinCard();
     renderUI(b.dataset.exact === "1" ? "exact" : "city");
+    const pkAfterSpot = getActiveIndoorPack();
+    if (pkAfterSpot && (!pkAfterSpot.center || CP.haversineMeters(pkAfterSpot.center.lat, pkAfterSpot.center.lon, nextLat, nextLon) <= 550)){
+      const flCodeS = String(b.dataset.fl || state.indoorFloor || "U0").toUpperCase();
+      const flObjS = (Array.isArray(pkAfterSpot.indoorFloors) && pkAfterSpot.indoorFloors.find(f => String(f.floor || "").toUpperCase() === flCodeS)) ||
+        { floor: flCodeS, shortLabel: shortFloorTag(flCodeS), label: prettyFloorName(flCodeS) };
+      const spotItemS = { name: b.dataset.nm || "", label: b.dataset.nm || "", code: b.dataset.code || "", spot: b.dataset.spot || "", floor: flCodeS, category: "room", stepFree: true };
+      renderPinRoomBadges(spotItemS, flObjS);
+      renderPinFeaturedBox(null, spotItemS, pkAfterSpot);
+    } else {
+      renderPinRoomBadges(null, null);
+    }
   });
   $("q-clear").addEventListener("click", () => { $("q-in").value = ""; state.lastTypedPlaceQuery = ""; state.searchBoxRev = 0; syncSearchTypingState(); hideAC(); $("typo-banner").classList.remove("show"); $("q-in").focus(); });
 
@@ -18906,6 +18750,7 @@
         getOffline: () => OFFLINE,
         getMap: () => map,
         getOffDrag: () => offDrag,
+        getQr: () => (typeof QR !== "undefined" ? QR : null),
         getActiveIndoorPack, getActiveScopedPack, getDecodedPackSpots, ensureExtrasChunkLoaded,
         escapeHtml, fmtDist, copyText, toast, shortFloorTag, prettyFloorName,
         cleanLandmarkName, activeCode, appApiUrl, makeStandardPoint,
@@ -21362,124 +21207,53 @@
     openAreaDirModal("packs");
   });
 
-  // ---- AUTHENTICATED SHARED PACK DELETE / RESTORE / ADMIN PENDING QUEUE ----
+  // ---- AUTHENTICATED SHARED PACK DELETE / RESTORE / ADMIN PENDING QUEUE (lazy-loaded in web/app-admin-controls.js via extras chunk!) ----
+  let _adminCtrl = null;
+  function initAdminControlsIfReady(){
+    if (_adminCtrl) return _adminCtrl;
+    if (window.IndoorStepAdminControls && typeof window.IndoorStepAdminControls.init === "function"){
+      _adminCtrl = window.IndoorStepAdminControls.init({
+        $, state, PACKS,
+        getActiveIndoorPack, isEffectiveAppAdmin, appApiUrl, escapeHtml, toast,
+        refreshSharedRegistryPacks, launchSharedPackById, renderLiveSafetyBanner,
+        syncIndoorMapView, syncActiveVenueBadge, renderVenuesPanel,
+        syncDesktopPhoneQr, scheduleNavHistorySync
+      });
+    }
+    return _adminCtrl;
+  }
   function getAdminSessionToken(){
-    const inp = $("venues-admin-tok");
-    const v = inp ? inp.value.trim() : "";
-    if (v) { try { sessionStorage.setItem("indoorstep_admin_tok", v); } catch (e) {} return v; }
-    try { return sessionStorage.getItem("indoorstep_admin_tok") || ""; } catch (e) { return ""; }
+    const ac = initAdminControlsIfReady();
+    if (ac) return ac.getAdminSessionToken();
+    try { return sessionStorage.getItem("indoorstep_admin_tok") || ""; } catch (_e) { return ""; }
   }
   function syncLocalDeleteButton(){
+    const ac = initAdminControlsIfReady();
+    if (ac) return ac.syncLocalDeleteButton();
     const btn = $("btn-local-del-active");
     if (!btn) return;
     const pk = state.indoorHidden ? null : getActiveIndoorPack();
     const isBuiltIn = pk && /^(?:st-marys-paddington-indoor|oxford-science-campus-indoor|bluewater-shopping-centre-kent|hamad-airport-doha-indoor)(?:-(?:public|courier|staff))?$/.test(String(pk.id || "").toLowerCase());
     btn.style.display = (pk && !isBuiltIn) ? "block" : "none";
   }
-  if ($("venues-admin-tok")){
-    try { const s = sessionStorage.getItem("indoorstep_admin_tok"); if (s) $("venues-admin-tok").value = s; } catch (e) {}
-  }
   async function loadAdminPendingQueue(){
-    const st = $("venues-admin-st");
-    const list = $("venues-admin-pend-list");
-    const tok = getAdminSessionToken();
-    const hasCookie = isEffectiveAppAdmin();
-    if (!tok && !hasCookie) { if (st) st.textContent = "Sign in at /admin first to view pending approvals."; return; }
-    if (st) st.textContent = "Loading pending approval requests...";
-    try {
-      const hdrs = tok ? { "Authorization": "Bearer " + tok } : {};
-      const r = await fetch(appApiUrl("/v1/packs/pending"), { credentials: "same-origin", headers: hdrs });
-      const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
-      if (!r.ok || !j.ok) { if (st) st.textContent = (j && j.error) || ("Auth failed (HTTP " + r.status + ")"); return; }
-      if (st) st.innerHTML = "<strong>" + j.count + " pending</strong> request(s) &middot; Decide in <a href=\"./admin.html\" target=\"_blank\" rel=\"noopener\"><strong>/admin</strong> &nearr;</a>";
-      if (list){
-        list.innerHTML = (j.pending || []).map(p => {
-          const ex = p.diff && p.diff.existing, pr = p.diff && p.diff.proposed;
-          const summary = p.action === "delete"
-            ? (p.supersededByPackId
-              ? ("AUTO-DELETE OLD VERSION · replaced by " + p.supersededByPackId + " (" + (ex ? ex.spots : 0) + " → " + (pr ? pr.spots : 0) + " spots)")
-              : ("DELETE · currently " + (ex ? ex.spots : 0) + " spots"))
-            : ("OVERWRITE · " + (ex ? ex.spots : 0) + " → " + (pr ? pr.spots : 0) + " spots");
-          return '<div class="v-pend-item">' +
-            '<div><strong>' + escapeHtml(p.venueName || p.targetPackId) + '</strong> <code>' + escapeHtml(p.requestId) + '</code></div>' +
-            '<div style="color:var(--muted)">' + escapeHtml(summary) + '</div>' +
-            '<div><a href="./admin.html" target="_blank" rel="noopener">Review &amp; Approve in /admin &nearr;</a></div>' +
-          '</div>';
-        }).join("") || '<div style="font-size:11px;color:var(--muted)">No pending overwrite or delete requests.</div>';
-      }
-    } catch (e) {
-      if (st) st.textContent = "Queue fetch failed: " + e.message;
+    let ac = initAdminControlsIfReady();
+    if (!ac && typeof ensureExtrasChunkLoaded === "function"){
+      await ensureExtrasChunkLoaded();
+      ac = initAdminControlsIfReady();
     }
+    if (ac) return ac.loadAdminPendingQueue();
   }
-  if ($("btn-admin-load-pend")) $("btn-admin-load-pend").addEventListener("click", loadAdminPendingQueue);
-  if ($("btn-admin-req-del")) $("btn-admin-req-del").addEventListener("click", async () => {
-    const st = $("venues-admin-st");
-    const pk = state.indoorHidden ? null : getActiveIndoorPack();
-    if (!pk || !pk.id) { if (st) st.textContent = "Open the shared venue pack you want to delete first."; return; }
-    const tok = getAdminSessionToken();
-    const hasCookie = isEffectiveAppAdmin();
-    if (!tok && !hasCookie) { if (st) st.textContent = "Sign in at /admin first to authenticate delete requests."; return; }
-    if (st) st.textContent = "Queueing delete request in /admin...";
-    try {
-      const hdrs = { "Content-Type": "application/json" };
-      if (tok) hdrs["Authorization"] = "Bearer " + tok;
-      const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pk.id) + "/request-delete"), {
-        method: "POST",
-        credentials: "same-origin",
-        headers: hdrs,
-        body: JSON.stringify({ requestedBy: "Admin Web App", reason: "Requested delete of " + pk.name + " from Locations panel" })
-      });
-      const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
-      if (!r.ok || !j.ok) { if (st) st.textContent = (j && j.error) || ("Delete request failed (HTTP " + r.status + ")"); return; }
-      if (st) st.innerHTML = '&#x23F3; Delete request queued (<code>' + escapeHtml(j.requestId) + '</code>). <a href="./admin.html" target="_blank" rel="noopener">Review &amp; Approve in /admin &nearr;</a>';
-      toast("Delete request queued — approve in /admin");
-      loadAdminPendingQueue();
-    } catch (e) {
-      if (st) st.textContent = "Request failed: " + e.message;
-    }
-  });
-  if ($("btn-admin-restore")) $("btn-admin-restore").addEventListener("click", async () => {
-    const st = $("venues-admin-st");
-    const pk = state.indoorHidden ? null : getActiveIndoorPack();
-    const targetId = (pk && pk.id) || prompt("Enter Pack ID to restore from 30-day backup (e.g. festival-place-public):");
-    if (!targetId) return;
-    const tok = getAdminSessionToken();
-    const hasCookie = isEffectiveAppAdmin();
-    if (!tok && !hasCookie) { if (st) st.textContent = "Sign in at /admin first to restore backups."; return; }
-    try {
-      const hdrs = { "Content-Type": "application/json" };
-      if (tok) hdrs["Authorization"] = "Bearer " + tok;
-      const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(targetId.trim()) + "/restore"), {
-        method: "POST",
-        credentials: "same-origin",
-        headers: hdrs,
-        body: JSON.stringify({})
-      });
-      const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
-      if (!r.ok || !j.ok) { if (st) st.textContent = (j && j.error) || ("Restore failed (HTTP " + r.status + ")"); return; }
-      if (st) st.textContent = "✓ Restored " + j.packId + " to v" + j.version + " (from " + j.restoredFrom + ")";
-      toast("♻ Restored " + j.packId + " (v" + j.version + ") ✓");
-      await refreshSharedRegistryPacks("hard");
-      await launchSharedPackById(j.packId);
-    } catch (e) {
-      if (st) st.textContent = "Restore failed: " + e.message;
-    }
-  });
-  if ($("btn-local-del-active")) $("btn-local-del-active").addEventListener("click", () => {
-    const pk = state.indoorHidden ? null : getActiveIndoorPack();
-    if (!pk || !pk.id || !PACKS || !PACKS.deleteStoredPack) return;
-    PACKS.deleteStoredPack(pk.id);
-    state.indoorPack = null;
-    state.indoorHidden = true;
-    state.venuesDrill = { packId: "", wing: "" };
-    renderLiveSafetyBanner(null);
-    syncIndoorMapView();
-    syncActiveVenueBadge(null);
-    renderVenuesPanel();
-    syncLocalDeleteButton();
-    if (typeof syncDesktopPhoneQr === "function") syncDesktopPhoneQr();
-    if (typeof scheduleNavHistorySync === "function") scheduleNavHistorySync("replace");
-    toast("Removed \"" + pk.name + "\" from this device");
+  ["btn-admin-load-pend", "btn-admin-req-del", "btn-admin-restore", "btn-local-del-active"].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("click", async () => {
+      if (initAdminControlsIfReady()) return;
+      if (typeof ensureExtrasChunkLoaded === "function"){
+        await ensureExtrasChunkLoaded();
+        if (initAdminControlsIfReady()) el.click();
+      }
+    }, { once: true });
   });
   // Defer 295 KB global /v1/packs catalog sync so fresh QR/shortlink boots never contend with map tiles & pack JSON!
   // Skip automatic background catalog fetch entirely on focused personal shortlinks (?sl=1 / ?packId=area-*), ?embed=1, or ?kiosk=1.
@@ -22004,6 +21778,8 @@
   // with camera memory, URL query sync (?packId=, ?demo=, ?fl=, ?pin=, ?dir=1, ?from=, ?to=, ?cat=, ?q=),
   // dynamic Directions back pill, and anti-bloat replaceState coalescing.
   let scheduleNavHistorySync = function(){};
+  let _syncDesktopPhoneQrImpl = null;
+  function syncDesktopPhoneQr(targetUrl, snap){ if (_syncDesktopPhoneQrImpl) return _syncDesktopPhoneQrImpl(targetUrl, snap); }
   let scheduleNavCameraSave = function(){};
   let syncNavCameraTarget = function(){};
   let navigateAppBack = function(fallback){ if (typeof fallback === "function") fallback(); };
@@ -22309,7 +22085,7 @@
     // Strictly hidden & cleared whenever NO place, venue pack, pin, or active route is selected so stale/irrelevant QRs never appear!
     let _lastDeskQrUrl = "";
     let _deskQrTimer = null;
-    function syncDesktopPhoneQr(targetUrl, snap){
+    _syncDesktopPhoneQrImpl = function(targetUrl, snap){
       const wrap = $("desk-phone-qr");
       const svgBox = $("dpq-svg");
       if (!wrap || !svgBox) return;
@@ -22372,7 +22148,7 @@
           }
         } catch (_e) {}
       }, 160);
-    }
+    };
     (function initDesktopPhoneQrControls(){
       const wrap = $("desk-phone-qr");
       if (!wrap) return;
@@ -24248,58 +24024,129 @@
     } catch (_) {}
   })();
 
-  // --- #8. PERSISTENT OFFLINE "SAVED CAR CARD" PNG EXPORT ---
+  // --- #8. PERSISTENT OFFLINE "SAVED CAR CARD" PNG EXPORT (lazy-loaded in web/app-secondary-ui.js) ---
   async function exportSavedCarCardPng(){
-    const ra = state.returnAnchor;
-    if (!ra || !ra.code || !VUX || typeof VUX.renderSavedCarCardCanvas !== "function"){
-      toast("Save your parked car spot first");
-      return;
-    }
-    const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
-    const qPack = (pk && pk.id) ? ("&packId=" + encodeURIComponent(pk.id)) : "";
-    const retUrl = location.origin + "/app.html?pin=" + encodeURIComponent(ra.urlCode || ra.code) + qPack;
-    const qrSvg = (typeof QR !== "undefined" && typeof QR.makeSvg === "function") ? QR.makeSvg(retUrl) : "";
-    const photoObj = typeof VUX.loadCarPhoto === "function" ? VUX.loadCarPhoto() : null;
-    try {
-      const cv = await VUX.renderSavedCarCardCanvas({
-        code: ra.code,
-        floorLabel: ra.floor ? prettyFloorName(ra.floor) : "Ground Floor",
-        bayNote: ra.bayNote || cleanLandmarkName(ra, "My Parked Car"),
-        deckLabel: ra.deckLabel || "",
-        venueName: (pk && pk.name) ? shortVenueLabel(pk) : "",
-        qrSvgString: qrSvg,
-        photoDataUrl: photoObj ? photoObj.dataUrl : ""
-      });
-      const blob = await new Promise(res => cv.toBlob(res, "image/png"));
-      if (!blob){ toast("Could not generate PNG card"); return; }
-      const fileName = "indoorstep-parked-car.png";
-      if (navigator.share && typeof File !== "undefined"){
-        const f = new File([blob], fileName, { type: "image/png" });
-        if (!navigator.canShare || navigator.canShare({ files: [f] })){
-          try {
-            await navigator.share({ title: "My Parked Car — IndoorStep", text: "IndoorStep Code: " + ra.code, files: [f] });
-            toast("🖼 Saved Car Card shared ✓");
-            return;
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === "AbortError") return;
-          }
-        }
-      }
-      const dlUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = dlUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
-      toast("🖼 Offline Parked Car Card PNG downloaded ✓");
-    } catch (_) {
-      toast("Could not export Parked Car Card PNG");
-    }
+    const ui = await ensureSecondaryUiReady();
+    if (ui && typeof ui.exportSavedCarCardPng === "function") return ui.exportSavedCarCardPng();
   }
   if ($("car-save-card-btn")) $("car-save-card-btn").addEventListener("click", () => { exportSavedCarCardPng(); });
   if ($("car-save-card-edit-btn")) $("car-save-card-edit-btn").addEventListener("click", () => { exportSavedCarCardPng(); });
+
+  // --- #9. ZERO-PII RUM BEACON + IFRAME EMBED BRIDGE (`indoorstep-embed` v1 — lazy-loaded in extras chunk!) ---
+  let _rumAndEmbedInitDone = false;
+  let _embedBridge = null;
+  function initRumAndEmbedIfReady(){
+    if (_rumAndEmbedInitDone) return;
+    if (!window.IndoorStepRum && !window.IndoorStepEmbedBridge) return;
+    _rumAndEmbedInitDone = true;
+    if (window.IndoorStepRum && typeof window.IndoorStepRum.init === "function"){
+      window.IndoorStepRum.init({ endpoint: appApiUrl("/v1/rum/beacon") });
+      try {
+        const nav = performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        const pk = getActiveIndoorPack();
+        window.IndoorStepRum.record("boot", {
+          packId: pk && pk.id,
+          ms: nav ? Math.round(nav.domContentLoadedEventEnd) : undefined,
+          meta: { embed: Boolean(IS_EMBED_MODE), mobile: window.innerWidth <= 768 }
+        });
+      } catch (_e) {}
+    }
+    if (window.IndoorStepEmbedBridge && typeof window.IndoorStepEmbedBridge.attach === "function" && window.parent !== window){
+      const resolveSpotByQuery = (qStr) => {
+        const pk = getActiveIndoorPack();
+        if (!pk || !qStr) return null;
+        const spots = typeof getDecodedPackSpots === "function" ? getDecodedPackSpots(pk) : (pk.spots || []);
+        const q = String(qStr).trim().toLowerCase();
+        return spots.find(s => s && (
+          String(s.code || "").toLowerCase() === q ||
+          String(s.id || "").toLowerCase() === q ||
+          String(s.spot || "").toLowerCase() === q ||
+          String(s.label || "").toLowerCase() === q
+        )) || spots.find(s => s && String(s.label || "").toLowerCase().includes(q)) || null;
+      };
+      _embedBridge = window.IndoorStepEmbedBridge.attach({
+        getState: () => {
+          const pk = getActiveIndoorPack();
+          const is3dNow = (pk && !state.indoorHidden) ? Boolean(state.indoor3D) : Boolean(state.view3D);
+          return {
+            packId: pk ? pk.id : null,
+            floor: state.indoorFloor || "U0",
+            view: is3dNow ? "3d" : "2d",
+            stepFree: Boolean(state.stepFree),
+            poiId: state.savedTarget ? (state.savedTarget.code || "") : null,
+            poiLabel: state.savedTarget ? (state.savedTarget.note || state.savedTarget.spot || "") : "",
+            route: (state.lastScan && state.savedTarget)
+              ? { from: state.lastScan.code || "", to: state.savedTarget.code || "", stepFree: Boolean(state.stepFree) }
+              : null
+          };
+        },
+        onCommand: async (cmd) => {
+          if (cmd.type === "SET_FLOOR") {
+            setIndoorFloor(cmd.floor);
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "SET_STEP_FREE") {
+            if (typeof syncStepFreeToggles === "function") syncStepFreeToggles(Boolean(cmd.enabled), false);
+            else {
+              state.stepFree = Boolean(cmd.enabled);
+              if ($("dir-stepfree")) $("dir-stepfree").checked = state.stepFree;
+              if (state.lastScan && state.savedTarget && typeof computeDirectionsBetween === "function"){
+                computeDirectionsBetween(state.lastScan, state.savedTarget, { openPanel: true });
+              }
+            }
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "SET_VIEW") {
+            const want3d = cmd.view === "3d";
+            const pkNow = getActiveIndoorPack();
+            const is3dNow = (pkNow && !state.indoorHidden) ? Boolean(state.indoor3D) : Boolean(state.view3D);
+            if (is3dNow !== want3d) {
+              if ($("btn-view-3d")) $("btn-view-3d").click();
+              else if ($("btn-indoor-3d")) $("btn-indoor-3d").click();
+              // Honor caller preference even if MapLibre tiles are still loading on first paint
+              state.indoor3D = want3d;
+              state.view3D = want3d;
+              if (typeof syncIndoorMapView === "function") try { syncIndoorMapView(); } catch (_e) {}
+            }
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "SET_LANG") {
+            if (I18N && typeof I18N.setLang === "function") {
+              await Promise.resolve(I18N.setLang(cmd.lang));
+              if (typeof I18N.applyDom === "function") I18N.applyDom(document);
+            }
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "CLEAR_ROUTE") {
+            if ($("btn-dir-clr")) $("btn-dir-clr").click();
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "SELECT_POI") {
+            const sp = resolveSpotByQuery(cmd.poiId);
+            if (sp && typeof setDestinationFromItem === "function") setDestinationFromItem(sp, false);
+            if (_embedBridge) _embedBridge.notifyChange();
+          } else if (cmd.type === "ROUTE_TO") {
+            const toSp = resolveSpotByQuery(cmd.to);
+            const fromSp = cmd.from ? resolveSpotByQuery(cmd.from) : state.lastScan;
+            if (typeof cmd.stepFree === "boolean") {
+              if (typeof syncStepFreeToggles === "function") syncStepFreeToggles(cmd.stepFree, false);
+              else state.stepFree = cmd.stepFree;
+            }
+            if (toSp && typeof setDestinationFromItem === "function") setDestinationFromItem(toSp, false);
+            if (toSp && fromSp && typeof computeDirectionsBetween === "function"){
+              computeDirectionsBetween(fromSp, toSp, { openPanel: true });
+            }
+            if (_embedBridge) _embedBridge.notifyChange();
+          }
+        }
+      });
+    }
+  }
+  initRumAndEmbedIfReady();
+  if (window.parent !== window && typeof ensureExtrasChunkLoaded === "function"){
+    ensureExtrasChunkLoaded().then(initRumAndEmbedIfReady).catch(() => {});
+  } else {
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        if (typeof ensureExtrasChunkLoaded === "function") ensureExtrasChunkLoaded().then(initRumAndEmbedIfReady).catch(() => {});
+      }, 4500);
+    }, { once: true });
+  }
 
   // Defer Service Worker registration until after initial map idle (never block first paint or waste bandwidth inside ?embed=1)
   let _swRegScheduled = false;

@@ -7,7 +7,7 @@
  *   - Preserves user-downloaded offline street packs ("indoorstep-offline-streets-v1") across SW upgrades
  *   - Intercepts POST /share-target so shared QR screenshots / .isdir packs open straight in app.html
  */
-const CACHE = "indoorstep-v4.6.149-f8fbac70";
+const CACHE = "indoorstep-v4.6.149-0c82ac29";
 const IMMUTABLE_CACHE = "indoorstep-immutable-v1";
 const TILE_CACHE = "indoorstep-tiles-v1";
 const TILE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Respect >=7 day tile caching without re-fetching every pan
@@ -31,6 +31,11 @@ const CORE_ASSETS = [
   "./app.css",
   "./app-theme.css",
   "./app-main.js",
+  "./app-commercial.js",
+  "./app-embed.js",
+  "./app-rum.js",
+  "./app-radar.js",
+  "./app-admin-controls.js",
   "./app-venue-ux.js",
   "./app-storage-ui.js",
   "./app-secondary-ui.js",
@@ -66,8 +71,8 @@ const CORE_ASSETS = [
 
 // Production minified content-hashed bundles (auto-synced by scripts/build-all.js).
 // Immutable vendor/bundle/font files live in IMMUTABLE_CACHE (never purged on shell/marketing deploys!).
-const BUNDLE_ASSETS = ["./bundles/app.5e2bfc3a.min.css", "./bundles/app.0ead8eff.min.js"];
-const ACTIVE_LAZY_BUNDLES = ["./bundles/demos.77935633.min.js", "./bundles/pack-healer.6399b864.min.js", "./bundles/extras.964451fe.min.js", "./bundles/nav-3d.2c54cb1e.min.js", "./bundles/installer-verify.57eeb79f.min.js", "./bundles/i18n/es.f1d06472.min.js", "./bundles/i18n/fr.23283c67.min.js", "./bundles/i18n/de.89f69e56.min.js", "./bundles/i18n/pt.443c9167.min.js", "./bundles/i18n/it.7a7f388c.min.js", "./bundles/i18n/ja.71af33f2.min.js", "./bundles/i18n/ko.c35d409d.min.js", "./bundles/i18n/zh.c414b97f.min.js", "./bundles/i18n/zh-TW.ecfc68bf.min.js", "./bundles/i18n/ar.7af00234.min.js", "./bundles/i18n/tr.9a9eed0b.min.js", "./bundles/i18n/id.12752620.min.js"];
+const BUNDLE_ASSETS = ["./bundles/app.b05f6229.min.css", "./bundles/app.8ef732ee.min.js"];
+const ACTIVE_LAZY_BUNDLES = ["./bundles/demos.77935633.min.js", "./bundles/pack-healer.ef48e353.min.js", "./bundles/extras.624c3937.min.js", "./bundles/nav-3d.2c54cb1e.min.js", "./bundles/installer-verify.57eeb79f.min.js", "./bundles/i18n/es.f1d06472.min.js", "./bundles/i18n/fr.23283c67.min.js", "./bundles/i18n/de.89f69e56.min.js", "./bundles/i18n/pt.443c9167.min.js", "./bundles/i18n/it.7a7f388c.min.js", "./bundles/i18n/ja.71af33f2.min.js", "./bundles/i18n/ko.c35d409d.min.js", "./bundles/i18n/zh.c414b97f.min.js", "./bundles/i18n/zh-TW.ecfc68bf.min.js", "./bundles/i18n/ar.7af00234.min.js", "./bundles/i18n/tr.9a9eed0b.min.js", "./bundles/i18n/id.12752620.min.js"];
 const SHELL_INSTALL_ASSETS = BUNDLE_ASSETS.length > 0
   ? ["./app.html", "./manifest.webmanifest"]
   : CORE_ASSETS;
@@ -362,13 +367,27 @@ self.addEventListener("fetch", (event) => {
 
       const isAppShellRoute = pLow === "/app" || pLow === "/map" || pLow === "/app.html";
       const isRawDebugReq = url.searchParams.get("raw") === "1" || url.searchParams.get("unbundled") === "1";
+      const isEmbedOrKioskReq = url.searchParams.get("embed") === "1" || url.searchParams.get("kiosk") === "1";
       const warmFallback = await matchShellCache();
+      const makeEmbedSafeOfflineResp = (resp) => {
+        if (!resp || !isEmbedOrKioskReq) return resp;
+        try {
+          const hdrs = new Headers(resp.headers);
+          hdrs.delete("x-frame-options");
+          const csp = hdrs.get("content-security-policy");
+          if (csp) hdrs.set("content-security-policy", csp.replace(/frame-ancestors\s+'self'/i, "frame-ancestors *"));
+          return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: hdrs });
+        } catch (_) {
+          return resp;
+        }
+      };
 
       // App Shell Instant-Boot SWR for /app, /map, /app.html:
       // Returning & offline/lie-fi users get <5 ms instant boot from Cache Storage (eliminates 1.8 s basement stalls
       // and Cloud Run TTFB waits!) while checking lightweight ./bundles/manifest.json (~500 B / 304 = 0 B) before
       // ever re-downloading the 31 KB app.html shell!
-      if (isAppShellRoute && !isRawDebugReq && warmFallback) {
+      // Skip SWR for ?embed=1 / ?kiosk=1 so cached X-Frame-Options: SAMEORIGIN headers NEVER block third-party iframes!
+      if (isAppShellRoute && !isRawDebugReq && !isEmbedOrKioskReq && warmFallback) {
         if (typeof navigator === "undefined" || navigator.onLine !== false) {
           const bgRefresh = (async () => {
             try {
@@ -426,7 +445,7 @@ self.addEventListener("fetch", (event) => {
           // Never cache /map.html or /mobile.html redirect stubs over ./app.html (prevents offline boot cache poisoning).
           const isRedirectAlias = pLow === "/map.html" || pLow === "/mobile.html";
           const isCleanEditorial = /^\/(?:pricing|onboarding|use-cases|case-studies|arrival|examples|runbooks|ai-planner|studio|tools|why|how-it-works|delivery|buildings|get-started|compare|faq|docs|paper|developers|deploy|privacy|3d-architecture|indoor-maze)$/.test(pLow);
-          if (isAppShellRoute && !isRawDebugReq) {
+          if (isAppShellRoute && !isRawDebugReq && !isEmbedOrKioskReq) {
             const respCopy = resp.clone();
             const respToStore = resp.clone();
             respCopy.text().then((bodyTxt) => {
@@ -434,7 +453,7 @@ self.addEventListener("fetch", (event) => {
                 caches.open(CACHE).then((cache) => cache.put("./app.html", respToStore)).catch(() => {});
               }
             }).catch(() => {});
-          } else if (!isRedirectAlias && (/\.(?:html|css|js|webmanifest)$/.test(pLow) || isCleanEditorial)) {
+          } else if (!isRedirectAlias && !isEmbedOrKioskReq && (/\.(?:html|css|js|webmanifest)$/.test(pLow) || isCleanEditorial)) {
             const cache = await caches.open(CACHE);
             const cleanKey = new URL(url.pathname, url.origin).href;
             cache.put(cleanKey, resp.clone()).catch(() => {});
@@ -442,10 +461,10 @@ self.addEventListener("fetch", (event) => {
           return resp;
         }
         const fallback = await matchShellCache();
-        return fallback || resp;
+        return makeEmbedSafeOfflineResp(fallback) || resp;
       } catch (err) {
         const cached = await matchShellCache();
-        if (cached) return cached;
+        if (cached) return makeEmbedSafeOfflineResp(cached);
         // Offline deep-link fallback (e.g. indoorstep.org/GBOXF-N016-E026-7Q-U1 or /X1/X2/X3 in Airplane Mode):
         // Serve cached app.html with <base href="/"> so relative scripts resolve cleanly on multi-segment paths!
         if (event.request.mode === "navigate") {

@@ -601,7 +601,7 @@ body.is-sat-map .istep-rmk-fl-tag{background:rgba(20,27,34,.92);color:#F8FAFC;bo
 .istep-rmk-target{z-index:48}
 .istep-rmk-target .istep-rmk-in{width:40px;height:48px;align-items:flex-end}
 /* Always-on-top Live Current-Location Puck (strictly ABOVE Escalator/Lift badges, pins & room pills!) */
-.istep-rmk-live-you{z-index:65!important;width:30px;height:30px;display:grid;place-items:center;pointer-events:none;position:relative}
+.istep-rmk-live-you{z-index:65!important;width:30px;height:30px;display:grid;place-items:center;pointer-events:none}
 .istep-live-you-pulse{position:absolute;inset:-7px;border-radius:50%;background:rgba(29,99,237,.22);border:2px solid rgba(37,99,235,.55);animation:istepYouPulse 2.2s ease-out infinite}
 .istep-rmk-live-you.is-aligned .istep-live-you-pulse{background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.62)}
 .istep-live-you-core{position:relative;z-index:2;width:22px;height:22px;border-radius:50%;background:#1D63ED;border:3px solid #FFFFFF;box-shadow:0 3px 12px rgba(15,23,42,.52),0 0 0 1.5px rgba(29,99,237,.45);display:grid;place-items:center}
@@ -999,11 +999,11 @@ body.has-mm-panel .indoor-hud,body.has-route-docked .indoor-hud,body.has-wayfind
 .indoor-x-btn{border:none;background:rgba(255,255,255,.14);color:#CBD5E1;width:22px;height:22px;border-radius:50%;font-size:13px;cursor:pointer;display:inline-grid;place-items:center;padding:0;line-height:1}
 .indoor-x-btn:hover{background:rgba(255,255,255,.26);color:#fff}
 
-.istep-rm-lbl{cursor:pointer;user-select:none;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.94);color:#3C4043;border:1px solid rgba(24,26,23,.18);font-family:var(--map-sans);font-size:11px;font-weight:400;white-space:nowrap;box-shadow:0 2px 8px rgba(24,26,23,.14);transition:transform .12s,background .12s,border-color .12s;max-width:165px;overflow:hidden;text-overflow:ellipsis}
-.istep-rm-lbl:hover{transform:scale(1.04);font-weight:500;border-color:#1A73E8;color:#1A73E8;z-index:20}
+.istep-rm-lbl{cursor:pointer;user-select:none;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.94);color:#3C4043;border:1px solid rgba(24,26,23,.18);font-family:var(--map-sans);font-size:11px;font-weight:400;white-space:nowrap;box-shadow:0 2px 8px rgba(24,26,23,.14);transition:background .12s,border-color .12s;max-width:165px;overflow:hidden;text-overflow:ellipsis}
+.istep-rm-lbl:hover{font-weight:500;border-color:#1A73E8;color:#1A73E8;z-index:20}
 .istep-rm-lbl.is-lift{background:#6B21A8;color:#fff;border-color:#fff;font-weight:500}
 .istep-rm-lbl.is-ent{background:#14533C;color:#fff;border-color:#fff;font-weight:500}
-.istep-rm-lbl.is-sel{background:#C93B2B;color:#fff;border-color:#fff;font-weight:500;transform:scale(1.06)}
+.istep-rm-lbl.is-sel{background:#C93B2B;color:#fff;border-color:#fff;font-weight:500}
 .istep-rm-lbl.is-staff{background:#7F1D1D;color:#FEE2E2;border-color:#FCA5A5}
 :root[data-theme="dark"] .fl-dim{background:#232823;color:#EBE7DF;border-color:#373F37}
 :root[data-theme="dark"] .istep-rm-lbl{background:rgba(24,28,24,.93);color:#F2EFE9;border-color:rgba(255,255,255,.22)}
@@ -1614,8 +1614,16 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .fl-list::-webkit-scrollbar{display:none}
 
 /* MAZEMAP ARCHITECTURAL MICRO-ICONS, CLEAN TYPOGRAPHY, WING LABELS & ROUTE TRANSITION BADGES */
-.istep-poi-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;border:1.8px solid #fff;box-shadow:0 2px 7px rgba(15,23,42,.3);cursor:pointer;contain:layout style;transition:transform .14s,box-shadow .14s}
-.istep-poi-ic:hover{transform:scale(1.16);z-index:25}
+/* Ironclad MapLibre Marker Invariant: NEVER allow CSS flow layout or standalone scale/translate/rotate
+   to multiply MapLibre's per-frame inline translate(x,y) and pull symbols off their geographic anchor. */
+.maplibregl-marker{position:absolute!important;top:0!important;left:0!important;scale:none!important;translate:none!important;rotate:none!important}
+.istep-poi-mk{width:26px;height:26px;display:grid;place-items:center;cursor:pointer;contain:layout style}
+.istep-poi-mk:hover{z-index:25}
+.istep-poi-mk.is-poi-hit{z-index:30}
+.istep-poi-mk.is-sel{z-index:32}
+.istep-poi-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;border:1.8px solid #fff;box-shadow:0 2px 7px rgba(15,23,42,.3);cursor:pointer;contain:layout style;transition:box-shadow .14s,opacity .14s}
+.istep-poi-mk>.istep-poi-ic{transition:transform .14s,box-shadow .14s,opacity .14s}
+.istep-poi-mk:hover>.istep-poi-ic{transform:scale(1.16)}
 .istep-poi-ic.cat-lift{background:#16A34A}
 .istep-poi-ic.cat-stairs{background:#15803D}
 .istep-poi-ic.cat-escalator{background:#B45309}
@@ -1630,8 +1638,10 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .istep-poi-ic.cat-pharmacy{background:#0D9488}
 .istep-poi-ic.cat-staff{background:#991B1B}
 .istep-poi-ic.cat-dock{background:#B45309}
-.istep-poi-ic.is-poi-hit{transform:scale(1.24);box-shadow:0 0 0 4px rgba(0,104,232,.42),0 4px 14px rgba(15,23,42,.4);z-index:30}
-.istep-poi-ic.is-sel{background:#C93B2B!important;transform:scale(1.22);z-index:32}
+.istep-poi-ic.is-poi-hit{box-shadow:0 0 0 4px rgba(0,104,232,.42),0 4px 14px rgba(15,23,42,.4);z-index:30}
+.istep-poi-mk>.istep-poi-ic.is-poi-hit{transform:scale(1.24)}
+.istep-poi-ic.is-sel{background:#C93B2B!important;z-index:32}
+.istep-poi-mk>.istep-poi-ic.is-sel{transform:scale(1.22)}
 
 .istep-rm-txt{cursor:pointer;user-select:none;contain:layout style;display:inline-block;width:max-content;font-family:var(--map-sans);font-size:11px;font-weight:500;letter-spacing:.005em;color:#202124;-webkit-font-smoothing:antialiased;text-shadow:0.75px 0 0 #FFFFFF,-0.75px 0 0 #FFFFFF,0 0.75px 0 #FFFFFF,0 -0.75px 0 #FFFFFF;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;padding:2px 5px;border-radius:6px;transition:background .12s,color .12s,opacity .12s}
 .istep-rm-txt:hover{background:rgba(255,255,255,.96);color:#1A73E8;font-weight:500;text-shadow:none!important;box-shadow:0 2px 6px rgba(15,23,42,.14);z-index:24}
@@ -1642,7 +1652,7 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .istep-rm-txt.is-poi-hit{background:#1A73E8!important;color:#fff!important;font-weight:500;text-shadow:none!important;border:1.5px solid #fff;padding:3px 8px;box-shadow:0 0 0 3px rgba(26,115,232,.26);z-index:29}
 .istep-rm-txt.is-point-pin.is-poi-hit{background:#1A73E8!important;color:#fff!important;font-weight:500;text-shadow:none!important;border:1.5px solid #fff;padding:3px 8px 3px 16px;box-shadow:0 0 0 3px rgba(26,115,232,.26);z-index:29}
 .istep-rm-txt.is-sky{color:#0F766E;font-size:10.4px;font-weight:500;letter-spacing:.015em;background:rgba(240,253,250,.96);border:1px solid #99F6E4;text-shadow:none!important;padding:2px 6px}
-.istep-rm-txt.is-point-pin{display:inline-block;position:relative;max-width:176px;background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.15);box-shadow:0 1px 3px rgba(15,23,42,.14);text-shadow:none!important;padding:2px 8px 2px 16px;border-radius:99px;font-size:11px;font-weight:500;color:#1F2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-font-smoothing:antialiased}
+.istep-rm-txt.is-point-pin{display:inline-block;max-width:176px;background:rgba(255,255,255,.97);border:1px solid rgba(15,23,42,.15);box-shadow:0 1px 3px rgba(15,23,42,.14);text-shadow:none!important;padding:2px 8px 2px 16px;border-radius:99px;font-size:11px;font-weight:500;color:#1F2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-font-smoothing:antialiased}
 .istep-rm-txt.is-point-pin::before{content:"";position:absolute;left:6px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:#1A73E8}
 .istep-rm-txt.is-point-pin.cat-dining::before,.istep-rm-txt.is-point-pin.cat-cafe::before{background:#D97706}
 .istep-rm-txt.is-point-pin.cat-cinema::before,.istep-rm-txt.is-point-pin.cat-anchor::before{background:#7C3AED}
@@ -1653,7 +1663,7 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .istep-rm-txt.is-point-pin.is-arrival-lm{max-width:190px;padding:3px 8px;font-size:11px;font-weight:500;background:rgba(255,255,255,.95);border:1.5px solid rgba(109,40,217,.35);box-shadow:0 2px 8px rgba(15,23,42,.2);z-index:22}
 :root[data-theme="dark"] .istep-rm-txt.is-point-pin.is-arrival-lm{background:#161C18;border-color:rgba(167,139,250,.65);color:#F8FAFC;text-shadow:none!important}
 /* Exact-anchored personal arrival pin: .iap-dot sits at (0,0) on the exact GPS coordinate; pill sits snugly beside it via a subtle leader stem */
-.istep-arrival-pin{position:relative;width:0;height:0;overflow:visible;cursor:pointer;z-index:24;--iap-c:#7C3AED;contain:layout style}
+.istep-arrival-pin{width:0;height:0;overflow:visible;cursor:pointer;z-index:24;--iap-c:#7C3AED;contain:layout style}
 .istep-arrival-pin:hover{z-index:44}
 .istep-arrival-pin.is-park{--iap-c:#1D4ED8;z-index:26}
 .istep-arrival-pin.is-target{--iap-c:#14533C;z-index:25}
@@ -1693,7 +1703,7 @@ body.has-wayfind .search-area-pill,body.has-mm-panel .search-area-pill{opacity:0
 .dir-zone-grp>summary::-webkit-details-marker{display:none}
 .dir-zone-grp>summary .dz-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
 .dir-zone-grp>summary .dz-cnt{margin-inline-start:auto;font-size:11px;font-weight:500;color:var(--muted)}
-body.is-map-dragging .istep-rm-txt,body.is-map-dragging .istep-rm-micro,body.is-map-dragging .istep-zone-pill,body.is-map-dragging .istep-poi-ic,body.is-map-dragging .istep-arrival-pin,body.is-map-dragging .istep-wing-lbl{pointer-events:none!important}
+body.is-map-dragging .istep-rm-txt,body.is-map-dragging .istep-rm-micro,body.is-map-dragging .istep-zone-pill,body.is-map-dragging .istep-poi-mk,body.is-map-dragging .istep-poi-ic,body.is-map-dragging .istep-arrival-pin,body.is-map-dragging .istep-wing-lbl{pointer-events:none!important}
 .istep-wing-lbl:hover{border-color:#0068E8;color:#0068E8}
 
 /* INLINE ROUTE TRANSITION CALLOUT PILLS (DOOR / LIFT / ESCALATOR / STAIRS / SKYBRIDGE)
@@ -3724,10 +3734,14 @@ body.has-dir-mode.has-active-route #nearby-venue-chip,
 body.has-dir-mode.has-active-route #first-welcome-bar,
 body.has-dir-mode.has-active-route #featured-venues-strip,
 body.has-dir-mode.has-active-route #top-ai-pill{display:none!important}
-.istep-rm-txt.is-route-quiet{opacity:.42}
-.istep-rm-txt.is-point-pin.is-route-quiet{opacity:.64}
-.istep-poi-ic.is-route-quiet{opacity:.48;scale:.88}
-.istep-poi-ic.is-route-quiet:hover{opacity:1;scale:1.12}
+.istep-rm-txt.is-route-quiet{opacity:.42!important}
+.istep-rm-txt.is-route-quiet:hover{opacity:1!important}
+.istep-rm-txt.is-point-pin.is-route-quiet{opacity:.64!important}
+.istep-rm-txt.is-point-pin.is-route-quiet:hover{opacity:1!important}
+.istep-rm-micro.is-route-quiet{opacity:.38!important}
+.istep-rm-micro.is-route-quiet:hover{opacity:1!important}
+.istep-poi-mk>.istep-poi-ic.is-route-quiet{opacity:.48;transform:scale(.86)}
+.istep-poi-mk:hover>.istep-poi-ic.is-route-quiet{opacity:1;transform:scale(1.12)}
 
 /* Optional Doorway / Landmark Photo Card on Pin Card & Arrival Card */
 .pc-photo-box{margin:6px 0 8px;border-radius:12px;overflow:hidden;border:1px solid rgba(15,23,42,.10);background:#F8FAFC;position:relative}
@@ -3757,7 +3771,7 @@ body.has-dir-mode.has-active-route #top-ai-pill{display:none!important}
 }
 .istep-rm-txt.is-in-unit:hover{
   background:rgba(255,255,255,.96);color:#1A73E8;font-weight:500;text-shadow:none!important;
-  box-shadow:0 2px 6px rgba(15,23,42,.14);scale:1.04;z-index:24;
+  box-shadow:0 2px 6px rgba(15,23,42,.14);z-index:24;
 }
 .istep-rm-txt.is-in-unit.is-sel{
   background:#C93B2B!important;color:#FFFFFF!important;font-weight:500;text-shadow:none!important;padding:3px 7px;border-radius:6px;

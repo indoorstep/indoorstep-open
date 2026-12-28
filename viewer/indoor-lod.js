@@ -366,6 +366,8 @@
     const roomMatchesPoi = typeof o.roomMatchesPoi === "function" ? o.roomMatchesPoi : (() => false);
     const isUtilFn = typeof o.isUtil === "function" ? o.isUtil : (() => false);
     const isUnofficialAi = Boolean(o.isUnofficialAi);
+    const isPitch3D = Boolean(o.isPitch3D);
+    const isRouteFocus = Boolean(o.isRouteFocus);
 
     if (zoomTier === 0) {
       // Semantic Tier 0: Wing/Building titles only — EXCEPT compact point-only landmark arrival packs (0 shells, <= 20 spots)
@@ -442,8 +444,9 @@
       }
 
       let prio = isRoomMicro ? 46 : (isPointPin ? 35 : 58);
+      const isGenericEntrance = catLow === "entrance" && /^entrance(?:\s*\d+)?$/i.test(String(rm.name || "").trim());
       if (catLow === "anchor" || catLow === "cinema") prio = 78;
-      else if (catLow === "entrance" || catLow === "transit") prio = 74;
+      else if (catLow === "entrance" || catLow === "transit") prio = isGenericEntrance ? 62 : 74;
       else if (catLow === "parking") prio = 68;
       else if (isUtil) prio = 56;
       else if (lodTier === 2) prio += 6;
@@ -534,7 +537,10 @@
           w = Math.max(46, Math.min(148, Math.round(String(c.rm.name).length * 6.5 + (c.isPointPin ? 24 : 14))));
           h = 21;
         }
-        const mPad = c.isRoomMicro ? 2 : padPx;
+        const utilZoomPad = (c.isUtil && !c.isSel && !c.isPoiHit && zoom < 17.4)
+          ? (isRouteFocus ? (isPitch3D ? 24 : 18) : (isPitch3D ? 18 : 10))
+          : padPx;
+        const mPad = c.isRoomMicro ? 2 : utilZoomPad;
         const box = [c.pt.x - w / 2 - mPad, c.pt.y - h / 2 - mPad, c.pt.x + w / 2 + mPad, c.pt.y + h / 2 + mPad];
         if (!c.isSel && !c.isPoiHit && collidesGrid(box)) continue;
         insertGrid(box);

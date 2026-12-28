@@ -13,7 +13,7 @@
   function initSecondaryUI(deps) {
     const {
       $, CP, VUX, state, IS_KIOSK_MODE, IS_EMBED_MODE,
-      getOffline, getMap, getOffDrag, getActiveIndoorPack, getActiveScopedPack,
+      getOffline, getMap, getOffDrag, getQr, getActiveIndoorPack, getActiveScopedPack,
       getDecodedPackSpots, ensureExtrasChunkLoaded,
       escapeHtml, fmtDist, copyText, toast, shortFloorTag, prettyFloorName,
       cleanLandmarkName, activeCode, appApiUrl, makeStandardPoint,
@@ -1320,6 +1320,57 @@
       toast("Cleared saved car location");
     });
 
+    async function exportSavedCarCardPng() {
+      const ra = state.returnAnchor;
+      if (!ra || !ra.code || !VUX || typeof VUX.renderSavedCarCardCanvas !== "function") {
+        toast("Save your parked car spot first");
+        return;
+      }
+      const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
+      const qPack = (pk && pk.id) ? ("&packId=" + encodeURIComponent(pk.id)) : "";
+      const retUrl = location.origin + "/app.html?pin=" + encodeURIComponent(ra.urlCode || ra.code) + qPack;
+      const qrMod = typeof getQr === "function" ? getQr() : null;
+      const qrSvg = (qrMod && typeof qrMod.makeSvg === "function") ? qrMod.makeSvg(retUrl) : "";
+      const photoObj = typeof VUX.loadCarPhoto === "function" ? VUX.loadCarPhoto() : null;
+      try {
+        const cv = await VUX.renderSavedCarCardCanvas({
+          code: ra.code,
+          floorLabel: ra.floor ? prettyFloorName(ra.floor) : "Ground Floor",
+          bayNote: ra.bayNote || cleanLandmarkName(ra, "My Parked Car"),
+          deckLabel: ra.deckLabel || "",
+          venueName: (pk && pk.name) ? shortVenueLabel(pk) : "",
+          qrSvgString: qrSvg,
+          photoDataUrl: photoObj ? photoObj.dataUrl : ""
+        });
+        const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+        if (!blob) { toast("Could not generate PNG card"); return; }
+        const fileName = "indoorstep-parked-car.png";
+        if (navigator.share && typeof File !== "undefined") {
+          const f = new File([blob], fileName, { type: "image/png" });
+          if (!navigator.canShare || navigator.canShare({ files: [f] })) {
+            try {
+              await navigator.share({ title: "My Parked Car — IndoorStep", text: "IndoorStep Code: " + ra.code, files: [f] });
+              toast("🖼 Saved Car Card shared ✓");
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") return;
+            }
+          }
+        }
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = dlUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
+        toast("🖼 Offline Parked Car Card PNG downloaded ✓");
+      } catch (_e) {
+        toast("Could not export Parked Car Card PNG");
+      }
+    }
+
     return {
       refreshOfflineUI,
       openFeedbackModal,
@@ -1330,7 +1381,8 @@
       loadLiveMeetRoom,
       renderLiveMeetCard,
       openCarSaverModal,
-      closeCarSaverModal
+      closeCarSaverModal,
+      exportSavedCarCardPng
     };
   }
 
