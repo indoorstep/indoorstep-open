@@ -215,10 +215,10 @@
 
   function updateButtons(pref, resolved){
     const meta = pref === "auto"
-      ? { icon: "◐", label: "Auto", title: "Theme: Auto (" + resolved + ") — click to switch to Dark" }
+      ? { icon: "◐", label: "Auto", title: "Theme: Auto (" + resolved + "). Click to switch to Dark" }
       : (pref === "dark"
-        ? { icon: "☾", label: "Dark", title: "Theme: Dark — click to switch to Light" }
-        : { icon: "☀", label: "Light", title: "Theme: Light — click to switch to Auto" });
+        ? { icon: "☾", label: "Dark", title: "Theme: Dark. Click to switch to Light" }
+        : { icon: "☀", label: "Light", title: "Theme: Light. Click to switch to Auto" });
 
     document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
       const isCompact = btn.classList.contains("compact");

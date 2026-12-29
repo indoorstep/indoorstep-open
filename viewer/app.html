@@ -9,20 +9,20 @@
 <meta name="theme-color" content="#181A17">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preload" href="./vendor/maplibre-gl.js" as="script">
-<title>IndoorStep — AI Indoor Mapping &amp; Live Offline Map App</title>
+<title>IndoorStep | AI Indoor Mapping &amp; Live Offline Map App</title>
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-<meta name="description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes — 100% offline with 1-tap Google &amp; Apple Maps handoff.">
+<meta name="description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes. 100% offline with 1-tap Google &amp; Apple Maps handoff.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IndoorStep">
 <meta property="og:url" content="https://indoorstep.org/">
-<meta property="og:title" content="IndoorStep — AI Indoor Mapping &amp; Live Offline Map App">
-<meta property="og:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes — 100% offline.">
+<meta property="og:title" content="IndoorStep | AI Indoor Mapping &amp; Live Offline Map App">
+<meta property="og:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes. 100% offline.">
 <meta property="og:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=5">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="IndoorStep — AI Indoor Mapping &amp; Live Offline Map App">
-<meta name="twitter:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes — 100% offline.">
+<meta name="twitter:title" content="IndoorStep | AI Indoor Mapping &amp; Live Offline Map App">
+<meta name="twitter:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes. 100% offline.">
 <meta name="twitter:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=5">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./vendor/maplibre-gl.css">
@@ -37,7 +37,7 @@
 <body>
 
 <div class="app">
-  <h1 class="sr-only">IndoorStep — Live Offline Map App, 3D Indoor Wayfinding &amp; Delivery Pins</h1>
+  <h1 class="sr-only">IndoorStep: Live Offline Map App, 3D Indoor Wayfinding &amp; Delivery Pins</h1>
   <div class="map-wrap">
     <div class="top-bar">
       <div class="mm-bar">
@@ -218,7 +218,7 @@
               <button type="button" class="info-ic-btn" data-info-toggle="dp-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety">&#x24D8;</button>
             </div>
             <div class="nav-disc-body nav-disc-drawer" id="dp-info-drawer" hidden>
-              <div class="nav-disc-txt">Guidance only &mdash; routes may be out of date. Always follow on-site signs &amp; staff. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
+              <div class="nav-disc-txt">Guidance only: routes may be out of date. Always follow on-site signs &amp; staff. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
               <div class="ai-src-inline" data-ai-src-slot></div>
             </div>
             <a class="dp-sl-cta" id="dp-shortlink-cta" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener" hidden>
@@ -282,7 +282,7 @@
             <button type="button" class="info-ic-btn" id="venues-terms-line" data-info-toggle="venues-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety" style="display:none">&#x24D8;</button>
           </div>
           <div class="nav-disc-body nav-disc-drawer" id="venues-info-drawer" hidden>
-            <div class="nav-disc-txt">Guidance only &mdash; AI-generated layout may be inaccurate. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
+            <div class="nav-disc-txt">Guidance only. AI-generated layout may be inaccurate. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
             <div class="ai-src-inline" data-ai-src-slot></div>
           </div>
         </div>
@@ -368,7 +368,7 @@
       <span class="ncb-ic" id="ncb-ic">&#x267F;</span>
       <div class="ncb-txt">
         <div class="ncb-name" id="ncb-name">Nearest Facility</div>
-        <div class="ncb-sub" id="ncb-sub">&mdash;</div>
+        <div class="ncb-sub" id="ncb-sub">-</div>
       </div>
       <button type="button" class="ncb-go" id="ncb-go">Route &rarr;</button>
       <button type="button" class="ncb-x" id="ncb-x" aria-label="Dismiss">&times;</button>
@@ -407,7 +407,7 @@
         <div id="iap-body"></div>
       </div>
       <div class="ip-unoff-row">
-        <button class="ip-unoff-btn" id="ip-unofficial-btn" type="button" title="Unofficial AI-generated map — click for generation date &amp; source details">&#x26A0; AI Map &#x24D8;</button>
+        <button class="ip-unoff-btn" id="ip-unofficial-btn" type="button" title="Unofficial AI-generated map. Click for generation date &amp; source details">&#x26A0; AI Map &#x24D8;</button>
         <button class="ip-claim-btn" id="btn-claim-venue-banner" type="button" data-open-claim-venue="1" title="Manage this venue? Claim &amp; verify official floorplans free">Claim</button>
       </div>
     </div>
@@ -597,7 +597,7 @@
       <div class="sh-vanity-card" id="share-vanity-card">
         <div class="sh-vanity-body">
           <div class="sh-vanity-title">&#x2728; Want a short link like <code>istep.to/your-name</code>?</div>
-          <div class="sh-vanity-desc">Turn this spot into a memorable expiring URL &amp; printable QR (from &pound;3) &mdash; with parking cues, landmarks &amp; 100 m privacy flip.</div>
+          <div class="sh-vanity-desc">Turn this spot into a memorable expiring URL &amp; printable QR (from &pound;3), with parking cues, landmarks &amp; 100 m privacy flip.</div>
         </div>
         <a class="sh-vanity-cta" id="btn-share-vanity" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener">Get Short Link &rarr;</a>
       </div>
@@ -754,15 +754,15 @@
       <div class="set-storage-acts">
         <button type="button" class="set-st-btn" id="btn-clr-tiles" title="Delete cached map tiles only (keeps Saved places &amp; venues)">
           <span data-i18n="set_clr_tiles">Clear Map Tiles</span>
-          <span class="set-st-sz" id="sz-tiles">&mdash;</span>
+          <span class="set-st-sz" id="sz-tiles">-</span>
         </button>
         <button type="button" class="set-st-btn" id="btn-clr-recents" title="Clear unpinned recent searches &amp; trail (keeps Saved Favourites &amp; settings)">
           <span data-i18n="set_clr_recents">Clear Recents &amp; Trail</span>
-          <span class="set-st-sz" id="sz-recents">&mdash;</span>
+          <span class="set-st-sz" id="sz-recents">-</span>
         </button>
         <button type="button" class="set-st-btn" id="btn-manage-offline-streets" title="View or delete downloaded offline city/country street packs">
           <span data-i18n="set_offline_streets">Offline Streets</span>
-          <span class="set-st-sz" id="sz-streets">&mdash;</span>
+          <span class="set-st-sz" id="sz-streets">-</span>
         </button>
         <button type="button" class="set-st-btn" id="btn-trim-ram" title="Flush in-memory floor geometry, spot caches &amp; hidden DOM without reloading">
           <span data-i18n="set_free_ram">Free Memory Now</span>
@@ -835,7 +835,7 @@
         <li><strong>On-site signs &amp; staff always override the app:</strong> Physical signs, barriers, temporary diversions, security checks, access restrictions, venue staff, and traffic laws always take precedence over instructions shown here.</li>
         <li><strong>Stay alert to your surroundings:</strong> Watch for pedestrians, vehicles, doors, stairs, escalators, uneven floors, and restricted areas. Do not stare at your screen while walking or using stairs.</li>
         <li><strong>Info may be out of date:</strong> Building layouts, room labels, lifts/elevators (including temporary outages), ramps, footpaths, sensor headings, and community or venue-submitted packs/QR plaques can change without notice.</li>
-        <li><strong>Step-free routes:</strong> &ldquo;Avoid stairs &amp; obstacles&rdquo; reflects mapped attributes only and cannot guarantee live lift operation or unobstructed passage&mdash;verify locally where accessible access is essential.</li>
+        <li><strong>Step-free routes:</strong> &ldquo;Avoid stairs &amp; obstacles&rdquo; reflects mapped attributes only and cannot guarantee live lift operation or unobstructed passage - verify locally where accessible access is essential.</li>
         <li><strong>Not for emergencies:</strong> Never rely on IndoorStep for fire evacuation or safety-of-life emergencies; always follow official alarms, illuminated exit signs, and emergency personnel, and call local emergency services (999 / 911 / 112) when needed.</li>
         <li><strong>No warranty:</strong> Provided &ldquo;as is&rdquo; under Apache-2.0 / CC0-1.0 without warranty of accuracy or completeness.</li>
       </ul>
@@ -906,13 +906,13 @@
       <button type="button" class="info-ic-btn" data-info-toggle="cmp-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety" style="width:24px;height:24px;font-size:12.5px">&#x24D8;</button>
     </div>
     <div class="nav-disc-body nav-disc-drawer" id="cmp-info-drawer" hidden>
-      <div class="nav-disc-txt">Bearings are approximate &mdash; watch surroundings &amp; follow on-site signs. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
+      <div class="nav-disc-txt">Bearings are approximate: watch surroundings &amp; follow on-site signs. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
       <div class="ai-src-inline" data-ai-src-slot></div>
     </div>
     <p class="modal-sub" id="cmp-target">Target: FRPAR-N055-W398-82</p>
     <div class="compass-ring"><div class="compass-arrow" id="cmp-arrow"></div></div>
     <div class="compass-dist" id="cmp-dist" data-i18n="cmp_waiting">Waiting for GPS...</div>
-    <p class="modal-sub" id="cmp-hint" data-i18n="cmp_hint" style="margin-bottom:4px">Outdoor GPS only (requires sky view) &mdash; indoors or in basements, use <strong>Scan QR</strong> instead (zero GPS needed).</p>
+    <p class="modal-sub" id="cmp-hint" data-i18n="cmp_hint" style="margin-bottom:4px">Outdoor GPS only (requires sky view). Indoors or in basements, use <strong>Scan QR</strong> instead (zero GPS needed).</p>
     <a class="ext-map-link" id="act-nav" href="#" target="_blank" rel="noopener" data-i18n="cmp_open_maps">Open Outdoor Directions in Maps &nearr;</a>
     <button class="close-btn" id="cmp-close" type="button" data-i18n="cmp_close">Close Compass</button>
   </div>
@@ -991,9 +991,9 @@
             <span data-i18n="wf_back">Back</span>
           </button>
           <div class="wf-hdr-route" id="wf-hdr-route">
-            <span class="wf-hdr-from" id="wf-from-lbl">&mdash;</span>
+            <span class="wf-hdr-from" id="wf-from-lbl">-</span>
             <span class="wf-hdr-arr" aria-hidden="true">&rarr;</span>
-            <span class="wf-hdr-to" id="wf-to-lbl">&mdash;</span>
+            <span class="wf-hdr-to" id="wf-to-lbl">-</span>
           </div>
           <div class="wf-3d-hud-tl">
             <span class="wf-3d-badge" id="wf-3d-mode-lbl" data-i18n="wf_mode_2d">2D</span>
@@ -1079,7 +1079,7 @@
       <div class="wf-bottom-hud-bar">
         <div class="wf-3d-compass-hud" id="wf-3d-compass-hud" aria-label="Live heading and distance">
           <span class="wf-3d-ch-ring"><svg class="wf-3d-ch-needle" id="wf-3d-ch-needle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></span>
-          <span class="wf-3d-ch-txt" id="wf-3d-ch-txt">&mdash;</span>
+          <span class="wf-3d-ch-txt" id="wf-3d-ch-txt">-</span>
         </div>
         <button type="button" class="wf-3d-recenter" id="wf-3d-recenter" title="Recenter on your live view">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-opacity=".6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -1132,14 +1132,14 @@
         </div>
       </details>
       <div class="wf-trip-meta" id="wf-trip-meta">
-        <span class="wf-trip-meta-l" id="wf-trip-rem">&mdash;</span>
+        <span class="wf-trip-meta-l" id="wf-trip-rem">-</span>
         <span class="wf-trip-meta-r">
           <span class="wf-trip-fl" id="wf-trip-fl"></span>
           <button type="button" class="info-ic-btn" data-info-toggle="wf-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety">&#x24D8;</button>
         </span>
       </div>
       <div class="nav-disc-body nav-disc-drawer" id="wf-info-drawer" hidden>
-        <div class="nav-disc-txt">Guidance only &mdash; may be out of date; follow on-site signs &amp; staff. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
+        <div class="nav-disc-txt">Guidance only: may be out of date; follow on-site signs &amp; staff. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
         <div class="ai-src-inline" data-ai-src-slot></div>
       </div>
       <div class="wf-arrived-next" id="wf-arrived-next" aria-label="Next actions after arrival"></div>
@@ -1196,7 +1196,7 @@
       <div class="htc-stops" id="htc-stops"></div>
       <div class="htc-code-box" id="htc-code-box" title="Tap to copy route link">
         <div class="htc-code-k" id="htc-code-k">Route Link</div>
-        <div class="htc-code-val" id="htc-code-val">&mdash;</div>
+        <div class="htc-code-val" id="htc-code-val">-</div>
       </div>
       <div class="htc-hint" id="htc-hint"></div>
       <div class="htc-btns">
@@ -1214,7 +1214,7 @@
         <div class="hrb-title" id="hrb-title">&#x1F697; Return Anchor: My Parked Car</div>
         <button class="hc-ic del" id="hrb-clear" type="button" title="Clear return anchor">&times;</button>
       </div>
-      <div class="hrb-sub" id="hrb-sub">&mdash;</div>
+      <div class="hrb-sub" id="hrb-sub">-</div>
       <div class="hrb-btns">
         <button class="htc-btn org" id="hrb-retrace" type="button">&#x21A9; Retrace Back Here</button>
         <button class="htc-btn" id="hrb-go-direct" type="button">Direct 3D Guide</button>
@@ -1251,7 +1251,7 @@
       <h3 id="hub-title" style="margin:0;font-size:17px">Choose Destination</h3>
       <button class="off-x" id="hub-close" type="button" aria-label="Close">&times;</button>
     </div>
-    <div class="hub-here-box" id="hub-here-box">&mdash;</div>
+    <div class="hub-here-box" id="hub-here-box">-</div>
     <div class="hub-sf-bar">
       <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--navy);cursor:pointer"><input type="checkbox" id="hub-stepfree"> &#x267F; Step-Free / Accessible Mode</label>
       <span id="hub-sf-hint">All corridors</span>
@@ -1320,7 +1320,7 @@
           <select id="dir-exp-tier" aria-label="Export Access Tier">
             <option value="public">Public Only (strips staff &amp; courier)</option>
             <option value="courier">Courier / Partner (+ Public)</option>
-            <option value="staff">Staff Only — Encrypted Private Map</option>
+            <option value="staff">Staff Only · Encrypted Private Map</option>
           </select>
         </div>
         <div class="pack-row" id="dir-exp-pass-row" style="display:none;margin-bottom:7px">
@@ -1449,7 +1449,7 @@
 
       <div id="off-pane-city">
         <div class="off-box-title" id="off-city-title">Save Paris (FRPAR) OpenStreetMap Streets</div>
-        <div class="off-box-sub">Search any of 39,671 cities (or keep current pin) for full street &amp; building tiles &mdash; overzooms to 3.33 m squares offline.</div>
+        <div class="off-box-sub">Search any of 39,671 cities (or keep current pin) for full street &amp; building tiles: overzooms to 3.33 m squares offline.</div>
         <div class="off-search-wrap">
           <input id="off-city-search" class="off-search-in" type="search" placeholder="Search city or town (London, Paris, Tokyo...)" autocomplete="off">
           <div class="off-drop" id="off-city-drop"></div>
@@ -1550,7 +1550,7 @@
       <h3 style="margin:0">&#x1F4AC; Feedback &amp; Issue Report</h3>
       <button class="pc-close" id="fb-close-x" type="button" aria-label="Close feedback">&times;</button>
     </div>
-    <p class="fb-sub" id="fb-ctx-lbl">Help improve IndoorStep maps and live venue routing. Zero cookies or tracking &mdash; venue reports go straight to the venue operator inbox.</p>
+    <p class="fb-sub" id="fb-ctx-lbl">Help improve IndoorStep maps and live venue routing. Zero cookies or tracking: venue reports go straight to the venue operator inbox.</p>
     <div class="fb-safety-warn" role="note">
       <strong>&#x26A0;&#xFE0F; Not monitored for live emergencies:</strong> For urgent medical, fire, or security hazards, alert nearby venue staff or call local emergency services (<strong>999 / 911 / 112</strong>) immediately.
     </div>
@@ -1559,7 +1559,7 @@
         <label class="fb-lbl" for="fb-msg" style="margin:0">What happened or needs updating?</label>
         <button type="button" class="fb-mic-btn" id="fb-mic-btn" title="Speak your report" aria-label="Speak your report" hidden>&#x1F3A4; Speak</button>
       </div>
-      <textarea class="fb-ta" id="fb-msg" required minlength="3" maxlength="500" placeholder="Describe freely &mdash; e.g. East Lift B broken on Fl 2, side gate locked after 6pm, shop moved, path cut across grass&hellip;"></textarea>
+      <textarea class="fb-ta" id="fb-msg" required minlength="3" maxlength="500" placeholder="Describe freely. E.g. East Lift B broken on Fl 2, side gate locked after 6pm, shop moved, path cut across grass&hellip;"></textarea>
       <div class="fb-tools-row">
         <button type="button" class="fb-tool-btn" id="fb-pick-pin-btn" title="Tap the map to attach the actual spot location">&#x1F4CD; Tap actual spot</button>
         <button type="button" class="fb-tool-btn" id="fb-photo-btn" title="Snap a sign or outage notice to auto-fill text (photo is never stored)">&#x1F4F7; Snap sign / notice</button>
@@ -1747,7 +1747,7 @@
         <div class="cvm-fld">
           <label for="cvm-plan">Plan Interest</label>
           <select id="cvm-plan">
-            <option value="pilot_30d">Free 30-Day Hosted Pilot (£0 — No Auto-Renewal)</option>
+            <option value="pilot_30d">Free 30-Day Hosted Pilot (£0 · No Auto-Renewal)</option>
             <option value="standard_99">Standard Hosted 3D Map (£350 setup + £99/mo or £990/yr)</option>
             <option value="multi_site">Flagship / Multi-Site Portfolio (Custom)</option>
             <option value="self_host">Self-Host Docker / Open Core (£0 or Assisted Install)</option>
