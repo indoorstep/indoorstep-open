@@ -20,7 +20,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://indoorstep.org"
-Repository = "https://github.com/indoorstep/indoorstep-open"
+Repository = "https://github.com/indoorstep/indoorstep"
 
 [project.scripts]
 indoorstep = "indoorstep.__main__:main"

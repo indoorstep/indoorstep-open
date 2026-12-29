@@ -23356,6 +23356,20 @@
       fsBtn.setAttribute("aria-pressed", active ? "true" : "false");
       fsBtn.title = active ? "Exit Full Screen" : "Full Screen Map";
     }
+    const mobFsBtn = $("btn-mob-fs");
+    const mobFsLbl = $("mob-fs-lbl");
+    if (mobFsBtn){
+      mobFsBtn.classList.toggle("is-fs", active);
+      mobFsBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      mobFsBtn.title = active ? "Exit Full Screen" : "Full Screen Map";
+      if (mobFsLbl) mobFsLbl.textContent = active ? "Exit Full Screen" : "Full Screen";
+    }
+    const wfFsBtn = $("wf-fs-fab");
+    if (wfFsBtn){
+      wfFsBtn.classList.toggle("is-fs", active);
+      wfFsBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      wfFsBtn.title = active ? "Exit Full Screen" : "Full Screen";
+    }
     const embedFs = $("embed-fs-pill");
     const embedLbl = $("embed-fs-lbl");
     if (embedFs){
@@ -23366,49 +23380,88 @@
     if (map && state.mapReady){
       setTimeout(() => { try { map.resize(); } catch (_) {} }, 120);
     }
+    requestAnimationFrame(() => { try { window.dispatchEvent(new Event("resize")); } catch (_) {} });
+    setTimeout(() => { try { window.dispatchEvent(new Event("resize")); } catch (_) {} }, 140);
   }
+  let _fsPending = false;
   async function toggleAppFullscreen(){
-    const fsEl = getNativeFullscreenEl();
-    if (fsEl){
-      try {
-        if (typeof document.exitFullscreen === "function") await document.exitFullscreen();
-        else if (typeof document.webkitExitFullscreen === "function") document.webkitExitFullscreen();
-      } catch (_) {}
-      document.body.classList.remove("is-immersive-map");
-      syncFullscreenUi();
-      return;
-    }
-    // Inside a third-party mall iframe on iPhone Safari (no Element.requestFullscreen), open full-viewport tab directly
-    if (IS_EMBED_MODE && !canUseNativeFullscreen() && window.self !== window.top){
-      window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
-      return;
-    }
-    if (canUseNativeFullscreen()){
-      try {
-        const el = document.documentElement;
-        if (typeof el.requestFullscreen === "function") await el.requestFullscreen({ navigationUI: "hide" });
-        else if (typeof el.webkitRequestFullscreen === "function") el.webkitRequestFullscreen();
+    if (_fsPending) return;
+    _fsPending = true;
+    try {
+      const fsEl = getNativeFullscreenEl();
+      if (fsEl){
+        try {
+          let exP = null;
+          if (typeof document.exitFullscreen === "function") exP = document.exitFullscreen();
+          else if (typeof document.webkitExitFullscreen === "function") exP = document.webkitExitFullscreen();
+          if (exP && typeof exP.then === "function"){
+            await Promise.race([exP.catch(() => null), new Promise((r) => setTimeout(r, 250))]);
+          }
+        } catch (_) {}
+        document.body.classList.remove("is-immersive-map");
         syncFullscreenUi();
         return;
-      } catch (_) {
-        // Fall back to clean breakout (iframe) or Immersive Map Mode if fullscreen was blocked
+      }
+      if (document.body.classList.contains("is-immersive-map")){
+        document.body.classList.remove("is-immersive-map");
+        syncFullscreenUi();
+        return;
+      }
+      // Inside a third-party mall iframe on iPhone Safari (no Element.requestFullscreen), open full-viewport tab directly
+      if (IS_EMBED_MODE && !canUseNativeFullscreen() && window.self !== window.top){
+        window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
+        return;
+      }
+      if (canUseNativeFullscreen()){
+        try {
+          const el = document.documentElement;
+          let reqP = null;
+          if (typeof el.requestFullscreen === "function") reqP = el.requestFullscreen({ navigationUI: "hide" });
+          else if (typeof el.webkitRequestFullscreen === "function") reqP = el.webkitRequestFullscreen();
+          if (reqP && typeof reqP.then === "function"){
+            await Promise.race([reqP.catch(() => null), new Promise((r) => setTimeout(r, 320))]);
+          } else {
+            await new Promise((r) => setTimeout(r, 120));
+          }
+          if (getNativeFullscreenEl()){
+            syncFullscreenUi();
+            return;
+          }
+        } catch (_) {}
+        // Native fullscreen was blocked, silently no-op'd, or hung in an in-app WebView / WKWebView / Electron
         if (IS_EMBED_MODE && window.self !== window.top){
           window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
           return;
         }
       }
+      document.body.classList.add("is-immersive-map");
+      syncFullscreenUi();
+    } finally {
+      _fsPending = false;
     }
-    const nextImm = !document.body.classList.contains("is-immersive-map");
-    document.body.classList.toggle("is-immersive-map", nextImm);
+  }
+  function onNativeFullscreenChange(){
+    if (getNativeFullscreenEl() && document.body.classList.contains("is-immersive-map")){
+      document.body.classList.remove("is-immersive-map");
+    }
     syncFullscreenUi();
   }
-  document.addEventListener("fullscreenchange", syncFullscreenUi);
-  document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
+  document.addEventListener("fullscreenchange", onNativeFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onNativeFullscreenChange);
   if ($("btn-fullscreen")) $("btn-fullscreen").addEventListener("click", () => { toggleAppFullscreen(); });
+  if ($("btn-mob-fs")) $("btn-mob-fs").addEventListener("click", () => { toggleAppFullscreen(); });
+  if ($("wf-fs-fab")) $("wf-fs-fab").addEventListener("click", () => { toggleAppFullscreen(); });
   if ($("embed-fs-pill")) $("embed-fs-pill").addEventListener("click", () => { toggleAppFullscreen(); });
   if ($("immersive-exit-pill")) $("immersive-exit-pill").addEventListener("click", () => {
+    if (getNativeFullscreenEl()){ toggleAppFullscreen(); return; }
     document.body.classList.remove("is-immersive-map");
     syncFullscreenUi();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("is-immersive-map")){
+      document.body.classList.remove("is-immersive-map");
+      syncFullscreenUi();
+    }
   });
   syncFullscreenUi();
 

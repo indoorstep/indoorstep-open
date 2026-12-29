@@ -3940,10 +3940,57 @@ body.has-loc-scope .mob-ai-chip:hover{
 /* =========================================================================
    MOBILE FULLSCREEN UX, EMBED EXPAND PILL & MOBILE GPU / LAYOUT OPTIMIZATION
    ========================================================================= */
-#btn-fullscreen .fs-ic-exit{display:none}
-#btn-fullscreen.is-fs .fs-ic-expand{display:none}
-#btn-fullscreen.is-fs .fs-ic-exit{display:block}
-#btn-fullscreen.is-fs{background:#115E3F!important;color:#FFFFFF!important;border-color:#115E3F!important}
+#btn-fullscreen .fs-ic-exit,
+#btn-mob-fs .fs-ic-exit,
+#wf-fs-fab .fs-ic-exit{display:none}
+#btn-fullscreen.is-fs .fs-ic-expand,
+#btn-mob-fs.is-fs .fs-ic-expand,
+#wf-fs-fab.is-fs .fs-ic-expand{display:none}
+#btn-fullscreen.is-fs .fs-ic-exit,
+#btn-mob-fs.is-fs .fs-ic-exit,
+#wf-fs-fab.is-fs .fs-ic-exit{display:block}
+#btn-fullscreen.is-fs,
+#wf-fs-fab.is-fs{background:#115E3F!important;color:#FFFFFF!important;border-color:#115E3F!important;box-shadow:0 3px 12px rgba(17,94,63,.42)!important}
+:root[data-theme="dark"] #wf-fs-fab.is-fs{background:#24806E!important;border-color:#5EEAD4!important;color:#FFFFFF!important}
+
+/* Mobile 1-Tap Full Screen Shortcut Pill (top-left next to Language on < 920px; avoids duplicate icon on right rail) */
+.mob-fs-pill{
+  display:none;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:99px;
+  border:1px solid rgba(15,23,42,.12);background:rgba(255,255,255,.94);color:#0F172A;
+  font-family:var(--sans);font-size:11.2px;font-weight:700;letter-spacing:.01em;
+  cursor:pointer;box-shadow:0 2px 7px rgba(15,23,42,.11);white-space:nowrap;
+  transition:background .14s,border-color .14s,color .14s,transform .1s;
+}
+.mob-fs-pill:active{transform:scale(.96)}
+.mob-fs-pill.is-fs{background:#115E3F!important;border-color:#115E3F!important;color:#FFFFFF!important}
+:root[data-theme="dark"] .mob-fs-pill{background:rgba(24,29,34,.92);border-color:rgba(255,255,255,.16);color:#F1F5F9}
+@media(max-width:919px){
+  .mob-fs-pill{display:inline-flex}
+  body.is-embed .mob-fs-pill,body.is-kiosk .mob-fs-pill{display:none!important}
+  /* Keep right rail decluttered on mobile: shortcut lives in top-left #btn-mob-fs (and #immersive-exit-pill when immersive) */
+  body:not(.is-embed) .map-rail #btn-fullscreen{display:none!important}
+  body.is-immersive-map .map-rail{top:calc(10px + env(safe-area-inset-top))!important}
+}
+@media(max-width:919px) and (min-height:501px){
+  /* Prevent active-nav .wf-right-rail (including #wf-fs-fab) from ever clipping behind .wf-foot on compact heights */
+  #wayfind-modal .wf-right-rail{
+    max-height:calc(var(--vvh, 100dvh) - var(--wf-top-h, 146px) - var(--wf-bot-h, 120px) - 14px);
+    flex-wrap:wrap-reverse;
+    align-content:flex-start;
+    column-gap:6px;
+  }
+  html[dir="rtl"] #wayfind-modal .wf-right-rail{
+    flex-wrap:wrap;
+    align-content:flex-start;
+  }
+}
+@media(max-width:919px) and (max-height:700px) and (min-height:501px){
+  #wayfind-modal .wf-right-rail{top:calc(var(--wf-top-h, 146px) + 6px);gap:4px;column-gap:5px}
+  #wayfind-modal .wf-fab{width:34px;height:34px}
+  #wayfind-modal .wf-fab svg{width:16px;height:16px}
+  #wayfind-modal .wf-3d-btn{width:40px!important;min-height:31px!important;padding:2px!important;font-size:9.2px!important}
+  #wayfind-modal .wf-3d-btn svg{width:13px;height:13px}
+}
 
 /* Prominent 1-Tap Full Screen pill inside third-party mall embeds (?embed=1) */
 .embed-fs-pill{
@@ -3971,7 +4018,10 @@ html[dir="rtl"] .embed-fs-pill{left:auto;right:12px}
   box-shadow:0 6px 20px rgba(15,23,42,.2);
 }
 :root[data-theme="dark"] .immersive-exit-pill{background:rgba(24,29,38,.96);color:#F8FAFC;border-color:rgba(255,255,255,.16)}
-body.is-immersive-map .top-bar,
+body.is-immersive-map .top-bar{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transition:opacity .18s ease,visibility .18s ease;
+}
 body.is-immersive-map #top-right-utils,
 body.is-immersive-map #first-welcome-bar,
 body.is-immersive-map #featured-venues-strip,
@@ -3979,7 +4029,8 @@ body.is-immersive-map #pwa-fs-banner{
   opacity:0!important;pointer-events:none!important;transform:translateY(-18px)!important;
   transition:opacity .18s ease,transform .18s ease;
 }
-body.is-immersive-map .immersive-exit-pill{display:inline-flex}
+body.is-immersive-map:not(.has-wayfind) .immersive-exit-pill{display:inline-flex}
+body.has-wayfind.is-immersive-map #wf-drag-head{display:none!important}
 html[dir="rtl"] .immersive-exit-pill{left:auto;right:12px}
 
 /* Subtle Post-Engagement PWA Fullscreen Install Banner (never shown on load or in embed/kiosk/standalone) */
@@ -8655,7 +8706,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
 <div class="app">
   <h1 class="sr-only">IndoorStep — Live Offline Map App, 3D Indoor Wayfinding &amp; Delivery Pins</h1>
   <div class="map-wrap">
-    <!-- DUAL-LAYOUT FLOATING SEARCH -->
     <div class="top-bar">
       <div class="mm-bar">
         <form class="search-pill" id="search-form" autocomplete="off">
@@ -8714,7 +8764,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
       <div class="live-safety-banner" id="live-safety-banner" role="alert" aria-live="assertive" hidden></div>
       <div class="area-park-banner" id="area-park-banner" role="region" aria-label="Recommended visitor parking" hidden></div>
-      <!-- MINIMIZED ACTIVE-ROUTE RESUME PILL WHEN IN SEARCH MODE -->
       <div class="route-resume-bar" id="route-resume-bar" role="region" aria-label="Active route shortcut">
         <button type="button" class="route-resume-main" id="btn-route-resume" title="Resume active directions">
           <span class="route-resume-ic" aria-hidden="true">
@@ -8731,7 +8780,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <div class="typo-opts" id="typo-opts"></div>
       </div>
 
-      <!-- DIRECTIONS -->
       <div class="mm-panel" id="dir-panel" role="region" aria-label="Directions From and To">
         <div class="dp-top-card" id="dp-top-card">
           <div class="dp-nav-hdr" id="dp-nav-hdr">
@@ -8848,7 +8896,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
         </div>
       </div>
 
-      <!-- VENUES / CAMPUS SWITCHER & BUILDING DRILL-DOWN -->
       <div class="mm-panel" id="venues-panel" role="region" aria-labelledby="venues-title" aria-label="Venues and Campuses">
         <div class="dp-head venues">
           <h3 id="venues-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Venues</span></h3>
@@ -8920,7 +8967,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- MAP -->
     <div id="map"></div>
     <button type="button" class="search-area-pill" id="search-area-pill" aria-label="Search this map area">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -8929,21 +8975,18 @@ body.has-dir-steps .dp-sum-warn{display:none}
     <div id="gmap"></div>
     <canvas id="radar"></canvas>
 
-    <!-- TOP-RIGHT -->
     <div class="top-right-utils" id="top-right-utils">
       <a class="top-ai-pill" id="top-ai-pill" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="./ai-planner.html" title="Admin-only: create or edit indoor floorplans with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
       <div class="top-lang-wrap" id="top-lang-wrap">
         <svg class="top-lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18 13.5 13.5 0 0 0 0-18Z"/></svg>
         <select class="top-lang-sel" id="top-lang-sel" aria-label="Language" title="Switch language (12 languages)"></select>
       </div>
+      <button class="mob-fs-pill" id="btn-mob-fs" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false"><svg class="fs-ic-expand" width="13" height="13"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="13" height="13"><use href="#i-fs-out"/></svg><span id="mob-fs-lbl">Full Screen</span></button>
     </div>
 
-    <!-- MAP CONTROL RAIL AND FLOOR STACK -->
+    <svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><symbol id="i-fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></symbol></defs></svg>
     <div class="map-rail" aria-label="Map controls">
-      <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false">
-        <svg class="fs-ic-expand" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-        <svg class="fs-ic-exit" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-      </button>
+      <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false"><svg class="fs-ic-expand" width="17" height="17"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="17" height="17"><use href="#i-fs-out"/></svg></button>
       <button class="rail-btn" id="btn-gps" type="button" title="Locate My GPS" aria-label="Locate My GPS">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-opacity="0.35"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       </button>
@@ -8971,7 +9014,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- MOBILE FABS -->
     <div class="mob-fab-stack" id="mob-fab-stack" aria-label="Quick actions">
       <button class="mob-fab gps" id="mob-fab-gps" type="button" title="My Current Location (GPS)" aria-label="Locate My GPS">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-opacity="0.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -8989,7 +9031,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- FLOATING 1-TAP NEAREST CATEGORY ROUTE PILL -->
     <div class="nearest-cat-bar" id="nearest-cat-bar" role="region" aria-label="Nearest facility route">
       <span class="ncb-ic" id="ncb-ic">&#x267F;</span>
       <div class="ncb-txt">
@@ -9000,7 +9041,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <button type="button" class="ncb-x" id="ncb-x" aria-label="Dismiss">&times;</button>
     </div>
 
-    <!-- FLOATING NEARBY / IN-VIEWPORT INDOOR VENUE DISCOVERY CHIP -->
     <div class="nearby-venue-chip" id="nearby-venue-chip" role="region" aria-label="Indoor map available in this area">
       <span class="nvc-ic" id="nvc-ic">&#x1F6CD;</span>
       <div class="nvc-txt">
@@ -9011,7 +9051,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <button type="button" class="nvc-x" id="nvc-dismiss" aria-label="Dismiss">&times;</button>
     </div>
 
-    <!-- CLEAN FIRST-TIME WELCOME STRIP FOR PLAIN /app ENTRY -->
     <div class="first-welcome-bar" id="first-welcome-bar" role="region" aria-label="Quick start indoor maps">
       <div class="fwb-top">
         <span class="fwb-lead" data-i18n="welcome_lead">Find your way indoors:</span>
@@ -9041,7 +9080,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
     </div>
   </div>
 
-  <!-- PIN SHEET -->
   <div class="sheet" id="main-sheet" role="region" aria-label="Dropped IndoorStep details">
     <div class="sheet-in">
       <div class="arrival-bar arrival-card" id="arrival-bar">
@@ -9080,7 +9118,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <div class="pc-curb-box" id="pc-curb-box"></div>
       <div class="note-pill" id="pin-note-pill"><span class="np-tag" id="pin-note-lbl">Note:</span><span class="np-val" id="pin-note-val"></span></div>
 
-      <!-- COMPACT 1-TAP FLOOR & TAG BAR -->
       <div class="pc-floor-bar" id="pc-floor-bar" role="group" aria-label="Optional floor for this pin">
         <span class="pc-fl-lbl" data-i18n="fl_lbl">Floor</span>
         <button type="button" class="pc-fl-chip" data-qfl="D2" title="Basement B2" aria-label="Basement B2">B2</button>
@@ -9136,7 +9173,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button type="button" class="pc-micro-chip is-meet" id="pc-meet-live-btn" title="Create 60-min zero-login Meet in the Middle link">&#x1F91D; <span data-i18n="pc_live_meet">Live Meet</span></button>
       </div>
 
-      <!-- ACTIONS -->
       <div class="pc-acts">
         <div class="pc-primary-row">
           <button class="pc-here-btn" id="act-here" type="button" title="Orient app to this spot (manual I'm Here)" aria-label="I'm Here">
@@ -9180,7 +9216,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- SHARE MODAL -->
 <div class="modal" id="qr-modal" role="dialog" aria-modal="true" aria-label="Share IndoorStep">
   <div class="modal-card share-card">
     <div class="sh-top">
@@ -9201,7 +9236,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <button class="pc-close" id="qr-close" type="button" aria-label="Close" style="flex-shrink:0">&times;</button>
     </div>
 
-    <!-- TAB 1: SHARE LINK -->
     <div class="sh-pane active" id="sh-pane-link">
       <div class="meet-here-card" id="meet-here-card">
         <div class="mh-top">
@@ -9236,7 +9270,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- TAB 2: EMBED & CODE -->
     <div class="sh-pane" id="sh-pane-embed">
       <p class="sh-lbl" data-i18n="sh_offline_code">Offline IndoorStep Code</p>
       <div class="sh-link-row">
@@ -9248,7 +9281,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <button class="sh-prim-btn" id="embed-iframe-copy" type="button" data-i18n="sh_copy_embed" style="height:36px;font-size:12.8px">Copy Embed HTML</button>
     </div>
 
-    <!-- TAB 3: QR CODE -->
     <div class="sh-pane" id="sh-pane-qr" style="text-align:center">
       <div class="qr-mode-seg" id="qr-mode-seg" role="tablist">
         <button type="button" class="active" data-qm="spot" data-i18n="qr_spot">This Spot QR</button>
@@ -9293,7 +9325,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- SETTINGS MODAL -->
 <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="modal-card set-card">
     <div class="set-head">
@@ -9372,7 +9403,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <a class="set-tool-btn owner-only-row" data-site-href="arrival.html" href="arrival.html" data-i18n="nav_arrival">Arrival Kit</a>
     </div>
 
-    <!-- STORAGE MANAGER (collapsed by default) -->
     <details class="set-storage-det" id="set-storage-det">
       <summary class="set-storage-sum">
         <span class="set-cache-title">&#x1F4BE; <span data-i18n="set_storage_title">Storage &amp; Cache Manager</span></span>
@@ -9458,7 +9488,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- TERMS MODAL -->
 <div class="modal" id="terms-modal" role="dialog" aria-modal="true" aria-label="Terms of Service and Navigation Safety Disclaimer">
   <div class="modal-card terms-card">
     <div class="set-head" style="margin-bottom:10px">
@@ -9485,7 +9514,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- INSTALLER MODAL -->
 <div class="modal" id="installer-verify-modal" role="dialog" aria-modal="true" aria-label="Installer Plaque Placement Verification">
   <div class="modal-card iv-card">
     <div class="iv-banner" id="iv-banner" style="background:#1E293B">
@@ -9538,7 +9566,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- COMPASS GUIDE MODAL (WORKS 100% OFFLINE) -->
 <div class="modal" id="compass-modal">
   <div class="modal-card">
     <div style="display:flex;align-items:center;justify-content:center;gap:6px">
@@ -9558,7 +9585,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- 100% OFFLINE NEARBY INDOORSTEP QR SCANNER MODAL -->
 <div class="modal" id="scan-modal" role="dialog" aria-modal="true" aria-label="Scan QR or Snap Sign">
   <div class="modal-card" id="scan-card" style="max-width:390px;text-align:left;padding:0 20px 18px">
     <div class="off-head drag-head" id="scan-drag-head" style="margin:0 -20px 10px;padding:12px 16px 9px;border-radius:16px 16px 0 0" title="Drag to move · Double-click to reset">
@@ -9609,7 +9635,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- WAYFIND HUD -->
 <div class="modal" id="wayfind-modal">
   <div class="modal-card wf-card" id="wf-card" tabindex="-1">
     <div class="wf-min-strip" id="wf-min-strip" title="Tap to expand 3D Guide">
@@ -9624,10 +9649,8 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button class="off-x" id="wf-min-close" type="button" aria-label="Close" style="width:26px;height:26px;font-size:15px">&times;</button>
       </div>
     </div>
-    <!-- FULL-BLEED 3D VIEWPORT STAGE -->
     <div class="wf-3d-wrap" id="wf-3d-wrap">
       <canvas class="wf-3d-canvas" id="wf-3d-canvas" aria-label="Interactive 3D navigation view toward target"></canvas>
-      <!-- TOP FLOATING GOOGLE MAPS NAVIGATION OVERLAY -->
       <div class="wf-top-overlay">
         <div class="wf-head drag-head" id="wf-drag-head">
           <button class="wf-hdr-back" id="wf-back-2d" type="button" title="Back to 2D Directions" aria-label="Back to 2D Directions">
@@ -9686,7 +9709,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
         </div>
       </div>
 
-      <!-- RIGHT-RAIL GOOGLE MAPS FLOATING ACTION BUTTONS (COMPASS, POV/OVERVIEW, VOICE, ZOOM) -->
       <div class="wf-right-rail" aria-label="3D view controls">
         <button type="button" class="wf-fab wf-compass-fab" id="wf-3d-compass-fab" title="Align view to walking direction" aria-label="Align view to walking direction">
           <svg class="wf-cfab-needle" id="wf-cfab-needle" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -9714,13 +9736,13 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button class="wf-fab wf-voice-btn" id="wf-voice-btn" type="button" title="Read step aloud" aria-label="Read step aloud">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
+        <button class="wf-fab wf-fs-fab" id="wf-fs-fab" type="button" title="Full Screen" aria-label="Toggle Full Screen" aria-pressed="false"><svg class="fs-ic-expand" width="19" height="19"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="19" height="19"><use href="#i-fs-out"/></svg></button>
         <div class="wf-3d-zoom" aria-label="3D view zoom">
           <button type="button" class="wf-3d-zbtn" id="wf-3d-zoom-in" title="Zoom in 3D view" aria-label="Zoom in 3D view">+</button>
           <button type="button" class="wf-3d-zbtn" id="wf-3d-zoom-out" title="Zoom out 3D view" aria-label="Zoom out 3D view">&minus;</button>
         </div>
       </div>
 
-      <!-- FLOATING HEADING PILL & GOOGLE MAPS–STYLE PROMINENT RECENTER PILL -->
       <div class="wf-bottom-hud-bar">
         <div class="wf-3d-compass-hud" id="wf-3d-compass-hud" aria-label="Live heading and distance">
           <span class="wf-3d-ch-ring"><svg class="wf-3d-ch-needle" id="wf-3d-ch-needle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></span>
@@ -9742,7 +9764,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- LEGACY HIDDEN COMPASS DATA ANCHOR (PRESERVED FOR LIVE STATE SYNC) -->
     <div class="wf-scroll" aria-hidden="true">
       <div class="wf-compass-box">
         <div class="wf-ring" id="wf-ring">
@@ -9757,7 +9778,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <!-- FLOATING GOOGLE MAPS BOTTOM NAVIGATION DOCK -->
     <div class="wf-foot">
       <details class="wf-more" id="wf-more">
         <summary aria-expanded="false"><span class="wf-more-handle" aria-hidden="true"></span><span class="wf-more-sum-row"><span id="wf-more-sum-txt">&#x2630; All steps &amp; options</span><span class="wf-more-sum-r"><span class="wf-step-status" id="wf-step-status" role="status" aria-live="polite" hidden></span><span class="wf-more-tog-pill"><span class="wf-more-tog-lbl" data-i18n="wf_show" id="wf-more-tog-lbl">Show</span><span class="wf-more-chev" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></span></span></span></span></summary>
@@ -9825,7 +9845,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- SAVED DRAWER -->
 <div class="modal modal-sheet" id="history-modal" role="dialog" aria-modal="true" aria-label="Saved Favourites and Recent Scans">
   <div class="off-card" id="hist-card">
     <div class="off-head drag-head" id="hist-drag-head" title="Drag header to move · Double-click to reset">
@@ -9893,7 +9912,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- HUB / MULTI-TARGET DIRECTORY PICKER MODAL (?hub=...) -->
 <div class="modal modal-sheet" id="hub-modal" role="dialog" aria-modal="true" aria-label="Choose Destination From Hub">
   <div class="off-card" id="hub-card">
     <div class="off-head">
@@ -9913,7 +9931,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- NEARBY BUILDING & AREA QR DIRECTORY MODAL (CENTERED, DRAGGABLE DARK TITLEBAR) -->
 <div class="modal" id="dir-modal" role="dialog" aria-modal="true" aria-label="Area and Building Directory">
   <div class="off-card" id="dir-card">
     <div class="off-head drag-head" id="dir-drag-head" title="Drag titlebar to move · Double-click to reset">
@@ -10037,7 +10054,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- 1-TAP HOSTED / INLINE / ENCRYPTED AREA PACK IMPORT MODAL -->
 <div class="modal" id="pack-import-modal" role="dialog" aria-modal="true" aria-label="Install Offline Area Pack">
   <div class="modal-card" id="pack-import-card" style="max-width:420px;text-align:left">
     <div class="off-head" style="margin-bottom:8px">
@@ -10059,7 +10075,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- NON-DESTRUCTIVE ROUTE CONFLICT CHOICE MODAL -->
 <div class="modal" id="choice-modal" role="dialog" aria-modal="true" aria-label="Switch Destination or Keep Current Target">
   <div class="modal-card" id="choice-card" style="max-width:420px">
     <div class="off-head" style="margin-bottom:6px">
@@ -10080,7 +10095,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- LEVEL 2 TRUE OFFLINE STREETS DRAWER -->
 <div class="modal modal-sheet" id="offline-modal" role="dialog" aria-modal="true" aria-label="Offline Maps">
   <div class="off-card" id="off-card">
     <div class="off-head drag-head" id="off-drag-head" title="Drag header to move dialog · Double-click to reset position">
@@ -10197,7 +10211,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   <button type="button" class="fb-pick-cancel" id="fb-pick-cancel">Cancel</button>
 </div>
 <div class="toast" id="toast" dir="auto" role="status" aria-live="polite"></div>
-<!-- FEEDBACK MODAL -->
 <div class="modal" id="feedback-modal" role="dialog" aria-modal="true" aria-label="Send Feedback or Report Issue">
   <div class="modal-card fb-card">
     <div class="set-head">
@@ -10234,7 +10247,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- REMEMBER MY CAR MODAL -->
 <div class="modal" id="car-saver-modal" role="dialog" aria-modal="true" aria-label="Remember My Parked Car">
   <div class="modal-card car-card">
     <div class="set-head" style="margin-bottom:8px">
@@ -10289,14 +10301,12 @@ body.has-dir-steps .dp-sum-warn{display:none}
   </div>
 </div>
 
-<!-- FLOATING 1-TAP "WALK BACK TO MY CAR" QUICK PILL -->
 <div class="car-return-pill" id="car-return-pill" role="region" aria-label="Return to parked car">
   <button type="button" class="car-ret-go" id="car-ret-go">&#x1F697; <span id="car-ret-lbl">Walk Back to My Car</span></button>
   <button type="button" class="car-ret-edit" id="car-ret-edit" title="Edit bay note or pillar photo" aria-label="Edit saved car note or photo">&#x270E;</button>
   <button type="button" class="car-ret-clr" id="car-ret-clr" title="Clear saved car location" aria-label="Clear saved car location">&times;</button>
 </div>
 
-<!-- EPHEMERAL 60-MIN ZERO-LOGIN "MEET IN THE MIDDLE" CARD -->
 <aside class="meet-live-card" id="meet-live-card" role="region" aria-label="Live Meet in the Middle" hidden>
   <div class="mlc-head">
     <span class="mlc-title">&#x1F91D; Live Meet <span class="mlc-ttl" id="mlc-ttl">60m</span></span>
@@ -10311,7 +10321,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
 </aside>
 
 <button type="button" class="kiosk-reset-btn" id="kiosk-reset-btn" title="Reset lobby kiosk map to starting view">&#x21BB; Reset Map</button>
-<!-- DESKTOP-ONLY "SCAN TO OPEN ON PHONE" QR HANDOFF CARD (COLLAPSIBLE, ZERO MOBILE/KIOSK CLUTTER) -->
 <aside class="desk-phone-qr" id="desk-phone-qr" aria-label="Scan to open current map on phone">
   <div class="dpq-card" id="dpq-card">
     <div class="dpq-hdr">
@@ -10326,7 +10335,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
     <span data-i18n="dpq_pill">Phone QR</span>
   </button>
 </aside>
-<!-- DISMISSIBLE UNSCOPED FLAGSHIP 3D VENUES STRIP (ONLY SHOWN WHEN NO VENUE IS ACTIVE) -->
 <aside class="featured-venues-strip" id="featured-venues-strip" role="region" aria-label="Explore live 3D indoor venues" aria-hidden="true">
   <div class="fv-head">
     <span class="fv-title"><span class="fv-dot" aria-hidden="true"></span>Explore Live 3D Venues</span>
@@ -10348,10 +10356,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
   <span id="embed-fs-lbl">Full Screen</span>
 </button>
-<button type="button" class="immersive-exit-pill" id="immersive-exit-pill" title="Show search &amp; controls" aria-label="Exit immersive fullscreen and show controls">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-  <span>Show Controls</span>
-</button>
+<button type="button" class="immersive-exit-pill" id="immersive-exit-pill" title="Exit Full Screen" aria-label="Exit Full Screen and show controls"><svg width="14" height="14"><use href="#i-fs-out"/></svg><span>Exit Full Screen</span></button>
 <aside class="pwa-fs-banner" id="pwa-fs-banner" role="region" aria-label="Install fullscreen app" aria-hidden="true">
   <div class="pfb-txt">
     <strong id="pfb-title">Open in Full Screen</strong>
@@ -10362,7 +10367,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
 </aside>
 <div class="ips-source-pill" id="ips-source-pill" role="status" aria-live="polite"><span class="ips-source-dot"></span><span id="ips-source-txt">IPS Active</span></div>
 
-<!-- B2B CLAIM & VERIFY VENUE MODAL (TURNS UNOFFICIAL AI MAPS INTO OFFICIAL OPERATORS) -->
 <div class="modal" id="claim-venue-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Claim and Verify Venue">
   <div class="modal-card cvm-card">
     <div class="cvm-head">
@@ -83168,6 +83172,20 @@ return maplibregl$1;
       fsBtn.setAttribute("aria-pressed", active ? "true" : "false");
       fsBtn.title = active ? "Exit Full Screen" : "Full Screen Map";
     }
+    const mobFsBtn = $("btn-mob-fs");
+    const mobFsLbl = $("mob-fs-lbl");
+    if (mobFsBtn){
+      mobFsBtn.classList.toggle("is-fs", active);
+      mobFsBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      mobFsBtn.title = active ? "Exit Full Screen" : "Full Screen Map";
+      if (mobFsLbl) mobFsLbl.textContent = active ? "Exit Full Screen" : "Full Screen";
+    }
+    const wfFsBtn = $("wf-fs-fab");
+    if (wfFsBtn){
+      wfFsBtn.classList.toggle("is-fs", active);
+      wfFsBtn.setAttribute("aria-pressed", active ? "true" : "false");
+      wfFsBtn.title = active ? "Exit Full Screen" : "Full Screen";
+    }
     const embedFs = $("embed-fs-pill");
     const embedLbl = $("embed-fs-lbl");
     if (embedFs){
@@ -83178,49 +83196,88 @@ return maplibregl$1;
     if (map && state.mapReady){
       setTimeout(() => { try { map.resize(); } catch (_) {} }, 120);
     }
+    requestAnimationFrame(() => { try { window.dispatchEvent(new Event("resize")); } catch (_) {} });
+    setTimeout(() => { try { window.dispatchEvent(new Event("resize")); } catch (_) {} }, 140);
   }
+  let _fsPending = false;
   async function toggleAppFullscreen(){
-    const fsEl = getNativeFullscreenEl();
-    if (fsEl){
-      try {
-        if (typeof document.exitFullscreen === "function") await document.exitFullscreen();
-        else if (typeof document.webkitExitFullscreen === "function") document.webkitExitFullscreen();
-      } catch (_) {}
-      document.body.classList.remove("is-immersive-map");
-      syncFullscreenUi();
-      return;
-    }
-    // Inside a third-party mall iframe on iPhone Safari (no Element.requestFullscreen), open full-viewport tab directly
-    if (IS_EMBED_MODE && !canUseNativeFullscreen() && window.self !== window.top){
-      window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
-      return;
-    }
-    if (canUseNativeFullscreen()){
-      try {
-        const el = document.documentElement;
-        if (typeof el.requestFullscreen === "function") await el.requestFullscreen({ navigationUI: "hide" });
-        else if (typeof el.webkitRequestFullscreen === "function") el.webkitRequestFullscreen();
+    if (_fsPending) return;
+    _fsPending = true;
+    try {
+      const fsEl = getNativeFullscreenEl();
+      if (fsEl){
+        try {
+          let exP = null;
+          if (typeof document.exitFullscreen === "function") exP = document.exitFullscreen();
+          else if (typeof document.webkitExitFullscreen === "function") exP = document.webkitExitFullscreen();
+          if (exP && typeof exP.then === "function"){
+            await Promise.race([exP.catch(() => null), new Promise((r) => setTimeout(r, 250))]);
+          }
+        } catch (_) {}
+        document.body.classList.remove("is-immersive-map");
         syncFullscreenUi();
         return;
-      } catch (_) {
-        // Fall back to clean breakout (iframe) or Immersive Map Mode if fullscreen was blocked
+      }
+      if (document.body.classList.contains("is-immersive-map")){
+        document.body.classList.remove("is-immersive-map");
+        syncFullscreenUi();
+        return;
+      }
+      // Inside a third-party mall iframe on iPhone Safari (no Element.requestFullscreen), open full-viewport tab directly
+      if (IS_EMBED_MODE && !canUseNativeFullscreen() && window.self !== window.top){
+        window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
+        return;
+      }
+      if (canUseNativeFullscreen()){
+        try {
+          const el = document.documentElement;
+          let reqP = null;
+          if (typeof el.requestFullscreen === "function") reqP = el.requestFullscreen({ navigationUI: "hide" });
+          else if (typeof el.webkitRequestFullscreen === "function") reqP = el.webkitRequestFullscreen();
+          if (reqP && typeof reqP.then === "function"){
+            await Promise.race([reqP.catch(() => null), new Promise((r) => setTimeout(r, 320))]);
+          } else {
+            await new Promise((r) => setTimeout(r, 120));
+          }
+          if (getNativeFullscreenEl()){
+            syncFullscreenUi();
+            return;
+          }
+        } catch (_) {}
+        // Native fullscreen was blocked, silently no-op'd, or hung in an in-app WebView / WKWebView / Electron
         if (IS_EMBED_MODE && window.self !== window.top){
           window.open(buildFullscreenBreakoutUrl(), "_blank", "noopener");
           return;
         }
       }
+      document.body.classList.add("is-immersive-map");
+      syncFullscreenUi();
+    } finally {
+      _fsPending = false;
     }
-    const nextImm = !document.body.classList.contains("is-immersive-map");
-    document.body.classList.toggle("is-immersive-map", nextImm);
+  }
+  function onNativeFullscreenChange(){
+    if (getNativeFullscreenEl() && document.body.classList.contains("is-immersive-map")){
+      document.body.classList.remove("is-immersive-map");
+    }
     syncFullscreenUi();
   }
-  document.addEventListener("fullscreenchange", syncFullscreenUi);
-  document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
+  document.addEventListener("fullscreenchange", onNativeFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onNativeFullscreenChange);
   if ($("btn-fullscreen")) $("btn-fullscreen").addEventListener("click", () => { toggleAppFullscreen(); });
+  if ($("btn-mob-fs")) $("btn-mob-fs").addEventListener("click", () => { toggleAppFullscreen(); });
+  if ($("wf-fs-fab")) $("wf-fs-fab").addEventListener("click", () => { toggleAppFullscreen(); });
   if ($("embed-fs-pill")) $("embed-fs-pill").addEventListener("click", () => { toggleAppFullscreen(); });
   if ($("immersive-exit-pill")) $("immersive-exit-pill").addEventListener("click", () => {
+    if (getNativeFullscreenEl()){ toggleAppFullscreen(); return; }
     document.body.classList.remove("is-immersive-map");
     syncFullscreenUi();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("is-immersive-map")){
+      document.body.classList.remove("is-immersive-map");
+      syncFullscreenUi();
+    }
   });
   syncFullscreenUi();
 

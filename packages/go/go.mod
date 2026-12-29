@@ -1,3 +1,3 @@
-module github.com/indoorstep/indoorstep-open/packages/go
+module github.com/indoorstep/indoorstep/packages/go
 
 go 1.21

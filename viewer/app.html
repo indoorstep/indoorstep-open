@@ -39,7 +39,6 @@
 <div class="app">
   <h1 class="sr-only">IndoorStep — Live Offline Map App, 3D Indoor Wayfinding &amp; Delivery Pins</h1>
   <div class="map-wrap">
-    <!-- DUAL-LAYOUT FLOATING SEARCH -->
     <div class="top-bar">
       <div class="mm-bar">
         <form class="search-pill" id="search-form" autocomplete="off">
@@ -89,7 +88,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span class="mm-badge" id="saved-badge">0</span>
         </button>
-        <a class="mm-chip mob-ai-chip" id="mob-ai-chip" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="Admin-only: build or edit indoor maps with AI" aria-label="Map Builder (Admin)"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5.5 9.5l5.1-1.9L12 3z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
+        <a class="mm-chip mob-ai-chip" id="mob-ai-chip" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="./ai-planner.html" title="Admin-only: build or edit indoor maps with AI" aria-label="Map Builder (Admin)"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5.5 9.5l5.1-1.9L12 3z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
         <button class="mm-chip ic-only" id="btn-settings" type="button" title="Settings" aria-label="Settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -98,7 +97,6 @@
       </div>
       <div class="live-safety-banner" id="live-safety-banner" role="alert" aria-live="assertive" hidden></div>
       <div class="area-park-banner" id="area-park-banner" role="region" aria-label="Recommended visitor parking" hidden></div>
-      <!-- MINIMIZED ACTIVE-ROUTE RESUME PILL WHEN IN SEARCH MODE -->
       <div class="route-resume-bar" id="route-resume-bar" role="region" aria-label="Active route shortcut">
         <button type="button" class="route-resume-main" id="btn-route-resume" title="Resume active directions">
           <span class="route-resume-ic" aria-hidden="true">
@@ -115,7 +113,6 @@
         <div class="typo-opts" id="typo-opts"></div>
       </div>
 
-      <!-- DIRECTIONS -->
       <div class="mm-panel" id="dir-panel" role="region" aria-label="Directions From and To">
         <div class="dp-top-card" id="dp-top-card">
           <div class="dp-nav-hdr" id="dp-nav-hdr">
@@ -224,7 +221,7 @@
               <div class="nav-disc-txt">Guidance only &mdash; routes may be out of date. Always follow on-site signs &amp; staff. <button type="button" data-open-terms>Terms &amp; Safety</button></div>
               <div class="ai-src-inline" data-ai-src-slot></div>
             </div>
-            <a class="dp-sl-cta" id="dp-shortlink-cta" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener" hidden>
+            <a class="dp-sl-cta" id="dp-shortlink-cta" data-site-href="shortlink.html" href="./shortlink.html" target="_blank" rel="noopener" hidden>
               <span class="dp-sl-txt">&#x1F517; Want an indoor / doorstep route like this?</span>
               <span class="dp-sl-go">Create yours free &rarr;</span>
             </a>
@@ -232,7 +229,6 @@
         </div>
       </div>
 
-      <!-- VENUES / CAMPUS SWITCHER & BUILDING DRILL-DOWN -->
       <div class="mm-panel" id="venues-panel" role="region" aria-labelledby="venues-title" aria-label="Venues and Campuses">
         <div class="dp-head venues">
           <h3 id="venues-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Venues</span></h3>
@@ -262,7 +258,7 @@
           <details class="venues-admin-box" id="venues-admin-box" data-admin-only="block">
             <summary><span>&#x1F510; Manage / Delete Packs (Admin Session)</span><span style="opacity:.7">&#x25BE;</span></summary>
             <div class="venues-admin-body">
-              <div style="font-size:11px;color:var(--muted)">Authenticated via <code>/admin</code> session cookie &middot; manage approvals or restore backups in <a href="https://indoorstep.org/deploy.html" target="_blank" rel="noopener" target="_blank" rel="noopener"><strong>/admin</strong> &nearr;</a> (auto-backups kept 30 days).</div>
+              <div style="font-size:11px;color:var(--muted)">Authenticated via <code>/admin</code> session cookie &middot; manage approvals or restore backups in <a href="./admin.html" target="_blank" rel="noopener"><strong>/admin</strong> &nearr;</a> (auto-backups kept 30 days).</div>
               <div class="venues-admin-row">
                 <input id="venues-admin-tok" type="password" placeholder="Optional ADMIN_REVIEW_TOKEN" autocomplete="off" style="display:none">
                 <button type="button" class="venues-admin-btn prim" id="btn-admin-load-pend">&#x1F4CB; Pending Queue</button>
@@ -270,7 +266,7 @@
               <div class="venues-admin-row" style="flex-wrap:wrap">
                 <button type="button" class="venues-admin-btn danger" id="btn-admin-req-del" style="flex:1">&#x1F5D1; Request Delete Active Shared Pack</button>
                 <button type="button" class="venues-admin-btn" id="btn-admin-restore" title="Restore latest 30-day backup of active pack">&#x267B; Restore Backup</button>
-                <a class="venues-admin-btn" href="https://indoorstep.org/deploy.html" target="_blank" rel="noopener" target="_blank" rel="noopener" style="text-decoration:none">&#x1F6E1; Open /admin &nearr;</a>
+                <a class="venues-admin-btn" href="./admin.html" target="_blank" rel="noopener" style="text-decoration:none">&#x1F6E1; Open /admin &nearr;</a>
               </div>
               <button type="button" class="venues-admin-btn" id="btn-local-del-active" style="display:none">&#x1F4F1; Remove Active Pack from This Device Only</button>
               <div class="venues-admin-st" id="venues-admin-st"></div>
@@ -281,7 +277,7 @@
         <div class="venues-foot" id="venues-foot">
           <div class="venues-foot-row">
             <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none">+ Import .isdir / URL</button>
-            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
+            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="./ai-planner.html" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
             <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim"><span aria-hidden="true">&#x2728;</span><span>Request a Venue Map (Free Trial)</span></a>
             <button type="button" class="info-ic-btn" id="venues-terms-line" data-info-toggle="venues-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety" style="display:none">&#x24D8;</button>
           </div>
@@ -304,7 +300,6 @@
       </div>
     </div>
 
-    <!-- MAP -->
     <div id="map"></div>
     <button type="button" class="search-area-pill" id="search-area-pill" aria-label="Search this map area">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -313,21 +308,18 @@
     <div id="gmap"></div>
     <canvas id="radar"></canvas>
 
-    <!-- TOP-RIGHT -->
     <div class="top-right-utils" id="top-right-utils">
-      <a class="top-ai-pill" id="top-ai-pill" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" title="Admin-only: create or edit indoor floorplans with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
+      <a class="top-ai-pill" id="top-ai-pill" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="./ai-planner.html" title="Admin-only: create or edit indoor floorplans with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder">Map Builder</span></a>
       <div class="top-lang-wrap" id="top-lang-wrap">
         <svg class="top-lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 0 0 18 13.5 13.5 0 0 0 0-18Z"/></svg>
         <select class="top-lang-sel" id="top-lang-sel" aria-label="Language" title="Switch language (12 languages)"></select>
       </div>
+      <button class="mob-fs-pill" id="btn-mob-fs" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false"><svg class="fs-ic-expand" width="13" height="13"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="13" height="13"><use href="#i-fs-out"/></svg><span id="mob-fs-lbl">Full Screen</span></button>
     </div>
 
-    <!-- MAP CONTROL RAIL AND FLOOR STACK -->
+    <svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><symbol id="i-fs-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-fs-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></symbol></defs></svg>
     <div class="map-rail" aria-label="Map controls">
-      <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false">
-        <svg class="fs-ic-expand" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-        <svg class="fs-ic-exit" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-      </button>
+      <button class="rail-btn" id="btn-fullscreen" type="button" title="Full Screen Map" aria-label="Toggle Full Screen Map" aria-pressed="false"><svg class="fs-ic-expand" width="17" height="17"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="17" height="17"><use href="#i-fs-out"/></svg></button>
       <button class="rail-btn" id="btn-gps" type="button" title="Locate My GPS" aria-label="Locate My GPS">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-opacity="0.35"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       </button>
@@ -355,7 +347,6 @@
       </div>
     </div>
 
-    <!-- MOBILE FABS -->
     <div class="mob-fab-stack" id="mob-fab-stack" aria-label="Quick actions">
       <button class="mob-fab gps" id="mob-fab-gps" type="button" title="My Current Location (GPS)" aria-label="Locate My GPS">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-opacity="0.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -373,7 +364,6 @@
       </div>
     </div>
 
-    <!-- FLOATING 1-TAP NEAREST CATEGORY ROUTE PILL -->
     <div class="nearest-cat-bar" id="nearest-cat-bar" role="region" aria-label="Nearest facility route">
       <span class="ncb-ic" id="ncb-ic">&#x267F;</span>
       <div class="ncb-txt">
@@ -384,7 +374,6 @@
       <button type="button" class="ncb-x" id="ncb-x" aria-label="Dismiss">&times;</button>
     </div>
 
-    <!-- FLOATING NEARBY / IN-VIEWPORT INDOOR VENUE DISCOVERY CHIP -->
     <div class="nearby-venue-chip" id="nearby-venue-chip" role="region" aria-label="Indoor map available in this area">
       <span class="nvc-ic" id="nvc-ic">&#x1F6CD;</span>
       <div class="nvc-txt">
@@ -395,7 +384,6 @@
       <button type="button" class="nvc-x" id="nvc-dismiss" aria-label="Dismiss">&times;</button>
     </div>
 
-    <!-- CLEAN FIRST-TIME WELCOME STRIP FOR PLAIN /app ENTRY -->
     <div class="first-welcome-bar" id="first-welcome-bar" role="region" aria-label="Quick start indoor maps">
       <div class="fwb-top">
         <span class="fwb-lead" data-i18n="welcome_lead">Find your way indoors:</span>
@@ -425,7 +413,6 @@
     </div>
   </div>
 
-  <!-- PIN SHEET -->
   <div class="sheet" id="main-sheet" role="region" aria-label="Dropped IndoorStep details">
     <div class="sheet-in">
       <div class="arrival-bar arrival-card" id="arrival-bar">
@@ -464,7 +451,6 @@
       <div class="pc-curb-box" id="pc-curb-box"></div>
       <div class="note-pill" id="pin-note-pill"><span class="np-tag" id="pin-note-lbl">Note:</span><span class="np-val" id="pin-note-val"></span></div>
 
-      <!-- COMPACT 1-TAP FLOOR & TAG BAR -->
       <div class="pc-floor-bar" id="pc-floor-bar" role="group" aria-label="Optional floor for this pin">
         <span class="pc-fl-lbl" data-i18n="fl_lbl">Floor</span>
         <button type="button" class="pc-fl-chip" data-qfl="D2" title="Basement B2" aria-label="Basement B2">B2</button>
@@ -511,7 +497,7 @@
         <span id="pc-unmapped-cta-txt">&#x2728; Request a 3D map for this building (Free 30-day trial)</span>
         <span class="pc-unmapped-arr" aria-hidden="true">&rarr;</span>
       </a>
-      <a class="pc-sl-cta" id="pc-shortlink-cta" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener" hidden>
+      <a class="pc-sl-cta" id="pc-shortlink-cta" data-site-href="shortlink.html" href="./shortlink.html" target="_blank" rel="noopener" hidden>
         <span>&#x1F517; Create your own arrival route &amp; QR (free)</span>
         <span aria-hidden="true">&rarr;</span>
       </a>
@@ -520,7 +506,6 @@
         <button type="button" class="pc-micro-chip is-meet" id="pc-meet-live-btn" title="Create 60-min zero-login Meet in the Middle link">&#x1F91D; <span data-i18n="pc_live_meet">Live Meet</span></button>
       </div>
 
-      <!-- ACTIONS -->
       <div class="pc-acts">
         <div class="pc-primary-row">
           <button class="pc-here-btn" id="act-here" type="button" title="Orient app to this spot (manual I'm Here)" aria-label="I'm Here">
@@ -564,7 +549,6 @@
   </div>
 </div>
 
-<!-- SHARE MODAL -->
 <div class="modal" id="qr-modal" role="dialog" aria-modal="true" aria-label="Share IndoorStep">
   <div class="modal-card share-card">
     <div class="sh-top">
@@ -585,7 +569,6 @@
       <button class="pc-close" id="qr-close" type="button" aria-label="Close" style="flex-shrink:0">&times;</button>
     </div>
 
-    <!-- TAB 1: SHARE LINK -->
     <div class="sh-pane active" id="sh-pane-link">
       <div class="meet-here-card" id="meet-here-card">
         <div class="mh-top">
@@ -616,11 +599,10 @@
           <div class="sh-vanity-title">&#x2728; Want a short link like <code>istep.to/your-name</code>?</div>
           <div class="sh-vanity-desc">Turn this spot into a memorable expiring URL &amp; printable QR (from &pound;3) &mdash; with parking cues, landmarks &amp; 100 m privacy flip.</div>
         </div>
-        <a class="sh-vanity-cta" id="btn-share-vanity" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener">Get Short Link &rarr;</a>
+        <a class="sh-vanity-cta" id="btn-share-vanity" href="./shortlink.html" target="_blank" rel="noopener">Get Short Link &rarr;</a>
       </div>
     </div>
 
-    <!-- TAB 2: EMBED & CODE -->
     <div class="sh-pane" id="sh-pane-embed">
       <p class="sh-lbl" data-i18n="sh_offline_code">Offline IndoorStep Code</p>
       <div class="sh-link-row">
@@ -632,7 +614,6 @@
       <button class="sh-prim-btn" id="embed-iframe-copy" type="button" data-i18n="sh_copy_embed" style="height:36px;font-size:12.8px">Copy Embed HTML</button>
     </div>
 
-    <!-- TAB 3: QR CODE -->
     <div class="sh-pane" id="sh-pane-qr" style="text-align:center">
       <div class="qr-mode-seg" id="qr-mode-seg" role="tablist">
         <button type="button" class="active" data-qm="spot" data-i18n="qr_spot">This Spot QR</button>
@@ -677,7 +658,6 @@
   </div>
 </div>
 
-<!-- SETTINGS MODAL -->
 <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="modal-card set-card">
     <div class="set-head">
@@ -750,13 +730,12 @@
         <span id="area-dir-txt" data-i18n="set_area_dir">Area Directory</span>
         <span class="area-dir-cnt" id="area-dir-cnt" style="padding:1px 6px;font-size:10px" data-i18n="area_dir_open">Open</span>
       </button>
-      <a class="set-tool-btn is-ai owner-only-row" id="set-ai-planner-link" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder_ai">Map Builder (AI)</span></a>
-      <a class="set-tool-btn is-shortlink owner-only-row" id="set-shortlink-link" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener"><span aria-hidden="true">&#x1F517;</span><span>Short Link &amp; Arrival QR</span></a>
+      <a class="set-tool-btn is-ai owner-only-row" id="set-ai-planner-link" data-admin-only="inline-flex" data-ai-planner-link="1" data-site-href="ai-planner.html" href="./ai-planner.html"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span data-i18n="btn_map_builder_ai">Map Builder (AI)</span></a>
+      <a class="set-tool-btn is-shortlink owner-only-row" id="set-shortlink-link" data-site-href="shortlink.html" href="./shortlink.html"><span aria-hidden="true">&#x1F517;</span><span>Short Link &amp; Arrival QR</span></a>
       <a class="set-tool-btn owner-only-row" data-site-href="studio.html" href="studio.html" data-i18n="nav_studio">QR Studio</a>
       <a class="set-tool-btn owner-only-row" data-site-href="arrival.html" href="arrival.html" data-i18n="nav_arrival">Arrival Kit</a>
     </div>
 
-    <!-- STORAGE MANAGER (collapsed by default) -->
     <details class="set-storage-det" id="set-storage-det">
       <summary class="set-storage-sum">
         <span class="set-cache-title">&#x1F4BE; <span data-i18n="set_storage_title">Storage &amp; Cache Manager</span></span>
@@ -842,7 +821,6 @@
   </div>
 </div>
 
-<!-- TERMS MODAL -->
 <div class="modal" id="terms-modal" role="dialog" aria-modal="true" aria-label="Terms of Service and Navigation Safety Disclaimer">
   <div class="modal-card terms-card">
     <div class="set-head" style="margin-bottom:10px">
@@ -869,7 +847,6 @@
   </div>
 </div>
 
-<!-- INSTALLER MODAL -->
 <div class="modal" id="installer-verify-modal" role="dialog" aria-modal="true" aria-label="Installer Plaque Placement Verification">
   <div class="modal-card iv-card">
     <div class="iv-banner" id="iv-banner" style="background:#1E293B">
@@ -922,7 +899,6 @@
   </div>
 </div>
 
-<!-- COMPASS GUIDE MODAL (WORKS 100% OFFLINE) -->
 <div class="modal" id="compass-modal">
   <div class="modal-card">
     <div style="display:flex;align-items:center;justify-content:center;gap:6px">
@@ -942,7 +918,6 @@
   </div>
 </div>
 
-<!-- 100% OFFLINE NEARBY INDOORSTEP QR SCANNER MODAL -->
 <div class="modal" id="scan-modal" role="dialog" aria-modal="true" aria-label="Scan QR or Snap Sign">
   <div class="modal-card" id="scan-card" style="max-width:390px;text-align:left;padding:0 20px 18px">
     <div class="off-head drag-head" id="scan-drag-head" style="margin:0 -20px 10px;padding:12px 16px 9px;border-radius:16px 16px 0 0" title="Drag to move · Double-click to reset">
@@ -993,7 +968,6 @@
   </div>
 </div>
 
-<!-- WAYFIND HUD -->
 <div class="modal" id="wayfind-modal">
   <div class="modal-card wf-card" id="wf-card" tabindex="-1">
     <div class="wf-min-strip" id="wf-min-strip" title="Tap to expand 3D Guide">
@@ -1008,10 +982,8 @@
         <button class="off-x" id="wf-min-close" type="button" aria-label="Close" style="width:26px;height:26px;font-size:15px">&times;</button>
       </div>
     </div>
-    <!-- FULL-BLEED 3D VIEWPORT STAGE -->
     <div class="wf-3d-wrap" id="wf-3d-wrap">
       <canvas class="wf-3d-canvas" id="wf-3d-canvas" aria-label="Interactive 3D navigation view toward target"></canvas>
-      <!-- TOP FLOATING GOOGLE MAPS NAVIGATION OVERLAY -->
       <div class="wf-top-overlay">
         <div class="wf-head drag-head" id="wf-drag-head">
           <button class="wf-hdr-back" id="wf-back-2d" type="button" title="Back to 2D Directions" aria-label="Back to 2D Directions">
@@ -1070,7 +1042,6 @@
         </div>
       </div>
 
-      <!-- RIGHT-RAIL GOOGLE MAPS FLOATING ACTION BUTTONS (COMPASS, POV/OVERVIEW, VOICE, ZOOM) -->
       <div class="wf-right-rail" aria-label="3D view controls">
         <button type="button" class="wf-fab wf-compass-fab" id="wf-3d-compass-fab" title="Align view to walking direction" aria-label="Align view to walking direction">
           <svg class="wf-cfab-needle" id="wf-cfab-needle" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -1098,13 +1069,13 @@
         <button class="wf-fab wf-voice-btn" id="wf-voice-btn" type="button" title="Read step aloud" aria-label="Read step aloud">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
+        <button class="wf-fab wf-fs-fab" id="wf-fs-fab" type="button" title="Full Screen" aria-label="Toggle Full Screen" aria-pressed="false"><svg class="fs-ic-expand" width="19" height="19"><use href="#i-fs-in"/></svg><svg class="fs-ic-exit" width="19" height="19"><use href="#i-fs-out"/></svg></button>
         <div class="wf-3d-zoom" aria-label="3D view zoom">
           <button type="button" class="wf-3d-zbtn" id="wf-3d-zoom-in" title="Zoom in 3D view" aria-label="Zoom in 3D view">+</button>
           <button type="button" class="wf-3d-zbtn" id="wf-3d-zoom-out" title="Zoom out 3D view" aria-label="Zoom out 3D view">&minus;</button>
         </div>
       </div>
 
-      <!-- FLOATING HEADING PILL & GOOGLE MAPS–STYLE PROMINENT RECENTER PILL -->
       <div class="wf-bottom-hud-bar">
         <div class="wf-3d-compass-hud" id="wf-3d-compass-hud" aria-label="Live heading and distance">
           <span class="wf-3d-ch-ring"><svg class="wf-3d-ch-needle" id="wf-3d-ch-needle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></span>
@@ -1126,7 +1097,6 @@
       </div>
     </div>
 
-    <!-- LEGACY HIDDEN COMPASS DATA ANCHOR (PRESERVED FOR LIVE STATE SYNC) -->
     <div class="wf-scroll" aria-hidden="true">
       <div class="wf-compass-box">
         <div class="wf-ring" id="wf-ring">
@@ -1141,7 +1111,6 @@
       </div>
     </div>
 
-    <!-- FLOATING GOOGLE MAPS BOTTOM NAVIGATION DOCK -->
     <div class="wf-foot">
       <details class="wf-more" id="wf-more">
         <summary aria-expanded="false"><span class="wf-more-handle" aria-hidden="true"></span><span class="wf-more-sum-row"><span id="wf-more-sum-txt">&#x2630; All steps &amp; options</span><span class="wf-more-sum-r"><span class="wf-step-status" id="wf-step-status" role="status" aria-live="polite" hidden></span><span class="wf-more-tog-pill"><span class="wf-more-tog-lbl" data-i18n="wf_show" id="wf-more-tog-lbl">Show</span><span class="wf-more-chev" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></span></span></span></span></summary>
@@ -1174,7 +1143,7 @@
         <div class="ai-src-inline" data-ai-src-slot></div>
       </div>
       <div class="wf-arrived-next" id="wf-arrived-next" aria-label="Next actions after arrival"></div>
-      <a class="wf-sl-cta" id="wf-shortlink-cta" data-site-href="shortlink.html" href="https://indoorstep.org/shortlink.html" target="_blank" rel="noopener" target="_blank" rel="noopener" hidden>
+      <a class="wf-sl-cta" id="wf-shortlink-cta" data-site-href="shortlink.html" href="./shortlink.html" target="_blank" rel="noopener" hidden>
         <span>&#x1F517; Guided by an IndoorStep arrival link</span>
         <strong>Create yours free &rarr;</strong>
       </a>
@@ -1209,7 +1178,6 @@
   </div>
 </div>
 
-<!-- SAVED DRAWER -->
 <div class="modal modal-sheet" id="history-modal" role="dialog" aria-modal="true" aria-label="Saved Favourites and Recent Scans">
   <div class="off-card" id="hist-card">
     <div class="off-head drag-head" id="hist-drag-head" title="Drag header to move · Double-click to reset">
@@ -1277,7 +1245,6 @@
   </div>
 </div>
 
-<!-- HUB / MULTI-TARGET DIRECTORY PICKER MODAL (?hub=...) -->
 <div class="modal modal-sheet" id="hub-modal" role="dialog" aria-modal="true" aria-label="Choose Destination From Hub">
   <div class="off-card" id="hub-card">
     <div class="off-head">
@@ -1297,7 +1264,6 @@
   </div>
 </div>
 
-<!-- NEARBY BUILDING & AREA QR DIRECTORY MODAL (CENTERED, DRAGGABLE DARK TITLEBAR) -->
 <div class="modal" id="dir-modal" role="dialog" aria-modal="true" aria-label="Area and Building Directory">
   <div class="off-card" id="dir-card">
     <div class="off-head drag-head" id="dir-drag-head" title="Drag titlebar to move · Double-click to reset">
@@ -1421,7 +1387,6 @@
   </div>
 </div>
 
-<!-- 1-TAP HOSTED / INLINE / ENCRYPTED AREA PACK IMPORT MODAL -->
 <div class="modal" id="pack-import-modal" role="dialog" aria-modal="true" aria-label="Install Offline Area Pack">
   <div class="modal-card" id="pack-import-card" style="max-width:420px;text-align:left">
     <div class="off-head" style="margin-bottom:8px">
@@ -1443,7 +1408,6 @@
   </div>
 </div>
 
-<!-- NON-DESTRUCTIVE ROUTE CONFLICT CHOICE MODAL -->
 <div class="modal" id="choice-modal" role="dialog" aria-modal="true" aria-label="Switch Destination or Keep Current Target">
   <div class="modal-card" id="choice-card" style="max-width:420px">
     <div class="off-head" style="margin-bottom:6px">
@@ -1464,7 +1428,6 @@
   </div>
 </div>
 
-<!-- LEVEL 2 TRUE OFFLINE STREETS DRAWER -->
 <div class="modal modal-sheet" id="offline-modal" role="dialog" aria-modal="true" aria-label="Offline Maps">
   <div class="off-card" id="off-card">
     <div class="off-head drag-head" id="off-drag-head" title="Drag header to move dialog · Double-click to reset position">
@@ -1581,7 +1544,6 @@
   <button type="button" class="fb-pick-cancel" id="fb-pick-cancel">Cancel</button>
 </div>
 <div class="toast" id="toast" dir="auto" role="status" aria-live="polite"></div>
-<!-- FEEDBACK MODAL -->
 <div class="modal" id="feedback-modal" role="dialog" aria-modal="true" aria-label="Send Feedback or Report Issue">
   <div class="modal-card fb-card">
     <div class="set-head">
@@ -1618,7 +1580,6 @@
   </div>
 </div>
 
-<!-- REMEMBER MY CAR MODAL -->
 <div class="modal" id="car-saver-modal" role="dialog" aria-modal="true" aria-label="Remember My Parked Car">
   <div class="modal-card car-card">
     <div class="set-head" style="margin-bottom:8px">
@@ -1673,14 +1634,12 @@
   </div>
 </div>
 
-<!-- FLOATING 1-TAP "WALK BACK TO MY CAR" QUICK PILL -->
 <div class="car-return-pill" id="car-return-pill" role="region" aria-label="Return to parked car">
   <button type="button" class="car-ret-go" id="car-ret-go">&#x1F697; <span id="car-ret-lbl">Walk Back to My Car</span></button>
   <button type="button" class="car-ret-edit" id="car-ret-edit" title="Edit bay note or pillar photo" aria-label="Edit saved car note or photo">&#x270E;</button>
   <button type="button" class="car-ret-clr" id="car-ret-clr" title="Clear saved car location" aria-label="Clear saved car location">&times;</button>
 </div>
 
-<!-- EPHEMERAL 60-MIN ZERO-LOGIN "MEET IN THE MIDDLE" CARD -->
 <aside class="meet-live-card" id="meet-live-card" role="region" aria-label="Live Meet in the Middle" hidden>
   <div class="mlc-head">
     <span class="mlc-title">&#x1F91D; Live Meet <span class="mlc-ttl" id="mlc-ttl">60m</span></span>
@@ -1695,7 +1654,6 @@
 </aside>
 
 <button type="button" class="kiosk-reset-btn" id="kiosk-reset-btn" title="Reset lobby kiosk map to starting view">&#x21BB; Reset Map</button>
-<!-- DESKTOP-ONLY "SCAN TO OPEN ON PHONE" QR HANDOFF CARD (COLLAPSIBLE, ZERO MOBILE/KIOSK CLUTTER) -->
 <aside class="desk-phone-qr" id="desk-phone-qr" aria-label="Scan to open current map on phone">
   <div class="dpq-card" id="dpq-card">
     <div class="dpq-hdr">
@@ -1710,7 +1668,6 @@
     <span data-i18n="dpq_pill">Phone QR</span>
   </button>
 </aside>
-<!-- DISMISSIBLE UNSCOPED FLAGSHIP 3D VENUES STRIP (ONLY SHOWN WHEN NO VENUE IS ACTIVE) -->
 <aside class="featured-venues-strip" id="featured-venues-strip" role="region" aria-label="Explore live 3D indoor venues" aria-hidden="true">
   <div class="fv-head">
     <span class="fv-title"><span class="fv-dot" aria-hidden="true"></span>Explore Live 3D Venues</span>
@@ -1732,10 +1689,7 @@
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
   <span id="embed-fs-lbl">Full Screen</span>
 </button>
-<button type="button" class="immersive-exit-pill" id="immersive-exit-pill" title="Show search &amp; controls" aria-label="Exit immersive fullscreen and show controls">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-  <span>Show Controls</span>
-</button>
+<button type="button" class="immersive-exit-pill" id="immersive-exit-pill" title="Exit Full Screen" aria-label="Exit Full Screen and show controls"><svg width="14" height="14"><use href="#i-fs-out"/></svg><span>Exit Full Screen</span></button>
 <aside class="pwa-fs-banner" id="pwa-fs-banner" role="region" aria-label="Install fullscreen app" aria-hidden="true">
   <div class="pfb-txt">
     <strong id="pfb-title">Open in Full Screen</strong>
@@ -1746,7 +1700,6 @@
 </aside>
 <div class="ips-source-pill" id="ips-source-pill" role="status" aria-live="polite"><span class="ips-source-dot"></span><span id="ips-source-txt">IPS Active</span></div>
 
-<!-- B2B CLAIM & VERIFY VENUE MODAL (TURNS UNOFFICIAL AI MAPS INTO OFFICIAL OPERATORS) -->
 <div class="modal" id="claim-venue-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Claim and Verify Venue">
   <div class="modal-card cvm-card">
     <div class="cvm-head">
@@ -1821,6 +1774,7 @@
 
 <!-- INDOORSTEP_LOCAL_CFG_START -->
 <!-- Optional local dev config (loopback-only so production never incurs a synchronous 404 round-trip) -->
+<script>(function(){try{if(/^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){var s=document.createElement("script");s.src="./config.local.js";s.async=true;document.head.appendChild(s);}}catch(_){}})();</script>
 <!-- INDOORSTEP_LOCAL_CFG_END -->
 <!-- INDOORSTEP_LAZY_JSQR -->
 <!-- INDOORSTEP_INLINE_MARKER -->
