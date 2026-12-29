@@ -645,7 +645,7 @@
           <button class="qr-sign-chip" type="button" data-qsign="PORCH">PORCH</button>
           <button class="qr-sign-chip" type="button" data-qsign="LOCKR">LOCKR</button>
         </div>
-        <input id="qr-note-in" type="text" maxlength="40" value="" placeholder="Optional plaque note (?n=)" aria-label="Optional QR description">
+        <input id="qr-note-in" type="text" maxlength="40" value="" placeholder="Optional short note (e.g. Ring Bell 2)" aria-label="Optional QR description">
         <div class="qr-warn" id="qr-note-warn"></div>
         <div class="qr-meta-row">
           <span id="qr-density">V3-Q &middot; Fast 2.5 m scan</span>
@@ -782,7 +782,7 @@
       </details>
 
       <div class="set-pref-row">
-        <label class="set-chk" style="font-size:11.4px" title="Clamps 3x DPR to 1.5x, lowers tile RAM, disables 3D buildings &amp; skips background preloads">
+        <label class="set-chk" style="font-size:11.4px" title="Saves battery and mobile data on older phones by simplifying 3D buildings">
           <input type="checkbox" id="set-low-mem-chk"> <span data-i18n="set_low_mem">Low-Memory / Data-Saver</span>
         </label>
         <label class="set-chk" style="font-size:11.4px" title="Automatically remove unpinned cached venues unused for over 30 days">
@@ -1324,7 +1324,7 @@
           </select>
         </div>
         <div class="pack-row" id="dir-exp-pass-row" style="display:none;margin-bottom:7px">
-          <input id="dir-exp-pass" type="text" placeholder="Optional team passphrase (blank = 1-tap #k= link)">
+          <input id="dir-exp-pass" type="text" placeholder="Optional team passphrase (blank for 1-tap private link)">
         </div>
         <div class="pack-card-acts">
           <button type="button" class="pack-act-btn prim" id="btn-dir-share-link">Share Link</button>
