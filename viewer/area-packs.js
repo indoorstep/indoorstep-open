@@ -6563,6 +6563,7 @@
     {
       id: "hamad-airport-doha-indoor-public",
       demoKey: "airport",
+      visibility: "admin_only",
       aliases: ["airport", "doha", "doh", "hamad"],
       name: "Hamad International Airport (DOH), Doha",
       shortName: "Doha Airport",
@@ -6590,6 +6591,7 @@
     {
       id: "st-marys-paddington-indoor-public",
       demoKey: "hospital",
+      visibility: "admin_only",
       aliases: ["hospital", "indoor", "stmarys"],
       name: "St Mary's Hospital, Paddington",
       shortName: "St Mary's",
@@ -6603,6 +6605,7 @@
     {
       id: "oxford-science-campus-indoor-public",
       demoKey: "university",
+      visibility: "admin_only",
       aliases: ["campus", "university", "oxford"],
       name: "Oxford Science Campus",
       shortName: "Oxford",

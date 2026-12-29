@@ -4903,6 +4903,7 @@
     };
 
     for (const bv of builtins){
+      if (String(bv.visibility || "public").toLowerCase() === "admin_only" && !isEffectiveAppAdmin()) continue;
       seenIds.add(bv.id);
       seenNames.add(normVenueNm(bv.name));
       items.push({
@@ -4923,6 +4924,7 @@
     for (const rawP of stored){
       if (!rawP || !rawP.id || seenIds.has(rawP.id)) continue;
       if (!isUnofficialAiPack(rawP) && /^(?:st-marys-paddington-indoor|oxford-science-campus-indoor|bluewater-shopping-centre-kent|hamad-airport-doha-indoor)(?:-(?:public|courier|staff))?$/.test(String(rawP.id || "").toLowerCase())) continue;
+      if (sharedRegistryLoaded && navigator.onLine !== false && rawP.sharedRegistry && !rawP._localOnly && !sharedById.has(rawP.id) && !isEffectiveAppAdmin()) continue;
       const newerShared = findNewerSharedPackForStored(rawP, sharedRegistryPacks);
       if (newerShared && newerShared.id !== rawP.id) continue;
       const rawSpN = (Array.isArray(rawP.spots) && rawP.spots.length) ? rawP.spots.length : (Number(rawP.spotCount) || 0);
@@ -22254,7 +22256,13 @@
     if ($("fwb-dismiss")) $("fwb-dismiss").addEventListener("click", hideBar);
     if ($("fwb-gps")) $("fwb-gps").addEventListener("click", () => { hideBar(); if ($("btn-gps")) $("btn-gps").click(); });
     if ($("fwb-airport")) $("fwb-airport").addEventListener("click", () => { hideBar(); launchAirportIndoorDemo(); });
-    if ($("fwb-hosp")) $("fwb-hosp").addEventListener("click", () => { hideBar(); launchHospitalIndoorDemo(); });
+    if ($("fwb-hosp")) $("fwb-hosp").addEventListener("click", async () => {
+      hideBar();
+      const guysSh = (sharedRegistryPacks || []).find(sp => sp && /guy.?s\s+hospital/i.test(String(sp.name || "")));
+      const targetId = (guysSh && guysSh.id) || "guy-s-hospital-v4-public";
+      const ok = (navigator.onLine !== false && typeof launchSharedPackById === "function") ? await launchSharedPackById(targetId) : false;
+      if (!ok) launchHospitalIndoorDemo();
+    });
     if ($("fwb-mall")) $("fwb-mall").addEventListener("click", () => { hideBar(); launchMallIndoorDemo(); });
     const qs = new URLSearchParams(location.search);
     const hasIntent = Boolean(

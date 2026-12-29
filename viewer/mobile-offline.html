@@ -9117,7 +9117,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <span class="fwb-lead" data-i18n="welcome_lead">Find your way indoors:</span>
         <div class="fwb-acts">
           <button type="button" class="fwb-btn prim" id="fwb-gps">&#x1F4CD; <span data-i18n="welcome_near_me">Near Me</span></button>
-          <button type="button" class="fwb-btn" id="fwb-airport">&#x2708;&#xFE0F; <span data-i18n="welcome_airport">Airport 3D</span></button>
+          <button type="button" class="fwb-btn" id="fwb-airport" hidden>&#x2708;&#xFE0F; <span data-i18n="welcome_airport">Airport 3D</span></button>
           <button type="button" class="fwb-btn" id="fwb-hosp">&#x1F3E5; <span data-i18n="welcome_hospital">Hospital</span></button>
           <button type="button" class="fwb-btn" id="fwb-mall">&#x1F6CD; <span data-i18n="welcome_mall">Mall</span></button>
         </div>
@@ -37566,6 +37566,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     {
       id: "hamad-airport-doha-indoor-public",
       demoKey: "airport",
+      visibility: "admin_only",
       aliases: ["airport", "doha", "doh", "hamad"],
       name: "Hamad International Airport (DOH), Doha",
       shortName: "Doha Airport",
@@ -37593,6 +37594,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     {
       id: "st-marys-paddington-indoor-public",
       demoKey: "hospital",
+      visibility: "admin_only",
       aliases: ["hospital", "indoor", "stmarys"],
       name: "St Mary's Hospital, Paddington",
       shortName: "St Mary's",
@@ -37606,6 +37608,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     {
       id: "oxford-science-campus-indoor-public",
       demoKey: "university",
+      visibility: "admin_only",
       aliases: ["campus", "university", "oxford"],
       name: "Oxford Science Campus",
       shortName: "Oxford",
@@ -66314,6 +66317,7 @@ return maplibregl$1;
     };
 
     for (const bv of builtins){
+      if (String(bv.visibility || "public").toLowerCase() === "admin_only" && !isEffectiveAppAdmin()) continue;
       seenIds.add(bv.id);
       seenNames.add(normVenueNm(bv.name));
       items.push({
@@ -66334,6 +66338,7 @@ return maplibregl$1;
     for (const rawP of stored){
       if (!rawP || !rawP.id || seenIds.has(rawP.id)) continue;
       if (!isUnofficialAiPack(rawP) && /^(?:st-marys-paddington-indoor|oxford-science-campus-indoor|bluewater-shopping-centre-kent|hamad-airport-doha-indoor)(?:-(?:public|courier|staff))?$/.test(String(rawP.id || "").toLowerCase())) continue;
+      if (sharedRegistryLoaded && navigator.onLine !== false && rawP.sharedRegistry && !rawP._localOnly && !sharedById.has(rawP.id) && !isEffectiveAppAdmin()) continue;
       const newerShared = findNewerSharedPackForStored(rawP, sharedRegistryPacks);
       if (newerShared && newerShared.id !== rawP.id) continue;
       const rawSpN = (Array.isArray(rawP.spots) && rawP.spots.length) ? rawP.spots.length : (Number(rawP.spotCount) || 0);
@@ -83665,7 +83670,13 @@ return maplibregl$1;
     if ($("fwb-dismiss")) $("fwb-dismiss").addEventListener("click", hideBar);
     if ($("fwb-gps")) $("fwb-gps").addEventListener("click", () => { hideBar(); if ($("btn-gps")) $("btn-gps").click(); });
     if ($("fwb-airport")) $("fwb-airport").addEventListener("click", () => { hideBar(); launchAirportIndoorDemo(); });
-    if ($("fwb-hosp")) $("fwb-hosp").addEventListener("click", () => { hideBar(); launchHospitalIndoorDemo(); });
+    if ($("fwb-hosp")) $("fwb-hosp").addEventListener("click", async () => {
+      hideBar();
+      const guysSh = (sharedRegistryPacks || []).find(sp => sp && /guy.?s\s+hospital/i.test(String(sp.name || "")));
+      const targetId = (guysSh && guysSh.id) || "guy-s-hospital-v4-public";
+      const ok = (navigator.onLine !== false && typeof launchSharedPackById === "function") ? await launchSharedPackById(targetId) : false;
+      if (!ok) launchHospitalIndoorDemo();
+    });
     if ($("fwb-mall")) $("fwb-mall").addEventListener("click", () => { hideBar(); launchMallIndoorDemo(); });
     const qs = new URLSearchParams(location.search);
     const hasIntent = Boolean(
