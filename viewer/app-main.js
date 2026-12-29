@@ -4330,7 +4330,7 @@
   if ($("btn-dir-share-qr")) $("btn-dir-share-qr").addEventListener("click", () => shareOrExportCurrentDirPack("qr"));
   if ($("btn-dir-pack-fetch")) $("btn-dir-pack-fetch").addEventListener("click", async () => {
     const rawUrl = $("dir-pack-url-in") ? $("dir-pack-url-in").value.trim() : "";
-    if (!rawUrl){ toast("Paste a hosted https://...isdir.json URL first"); return; }
+    if (!rawUrl){ toast("Paste a hosted venue map link first"); return; }
     const v = PACKS.validateHostedPackUrl(rawUrl, location.origin);
     if (!v.ok){ toast(v.error); return; }
     await handlePackIntent({ kind: "hosted", valid: true, url: v.url, host: v.host, sameOrigin: v.sameOrigin }, { skipConfirm: true, forceRefresh: true });

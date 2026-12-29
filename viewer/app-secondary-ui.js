@@ -425,7 +425,7 @@
         state.downloadAbort = null;
         if ($("pm-url-in")) $("pm-url-in").value = "";
         await refreshOfflineUI();
-        toast("Saved .pmtiles: " + pack.name + " (" + OFFLINE.formatBytes(pack.byteSize) + ")");
+        toast("Saved offline street map: " + pack.name + " (" + OFFLINE.formatBytes(pack.byteSize) + ")");
       } catch (err) {
         setProgressUI(false);
         state.downloadAbort = null;
@@ -453,7 +453,7 @@
         await activateOfflinePack(pack, true);
       } catch (err) {
         setProgressUI(false);
-        toast(err && err.message ? err.message : "Could not import .pmtiles file");
+        toast(err && err.message ? err.message : "Could not import offline street map file");
       }
     }
     if ($("pm-dropzone")) {
