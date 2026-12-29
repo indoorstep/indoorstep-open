@@ -7,7 +7,7 @@
  *   - Preserves user-downloaded offline street packs ("indoorstep-offline-streets-v1") across SW upgrades
  *   - Intercepts POST /share-target so shared QR screenshots / .isdir packs open straight in app.html
  */
-const CACHE = "indoorstep-v4.6.149-2d3d9bc8";
+const CACHE = "indoorstep-v4.6.149-e9b2e1aa";
 const IMMUTABLE_CACHE = "indoorstep-immutable-v1";
 const TILE_CACHE = "indoorstep-tiles-v1";
 const TILE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Respect >=7 day tile caching without re-fetching every pan
