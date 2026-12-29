@@ -440,16 +440,21 @@
       if (!it) continue;
       const sc = scoreMajorLandmark(it, o);
       if (sc <= 0) continue;
-      scored.push({ it, sc, idx: i, cat: String(it.category || "room").toLowerCase() });
+      const rawFlOrd = Number(it.floorOrder);
+      const flStr = String(it.floor || "").toUpperCase();
+      const flAbs = (it.floorOrder !== undefined && it.floorOrder !== null && isFinite(rawFlOrd))
+        ? Math.abs(rawFlOrd)
+        : (flStr === "U0" || !flStr ? 0 : (parseFloat(flStr.replace(/[^\d.]/g, "")) || 1));
+      scored.push({ it, sc, flAbs, idx: i, cat: String(it.category || "room").toLowerCase() });
     }
-    scored.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
+    scored.sort((a, b) => (b.sc - a.sc) || (a.flAbs - b.flAbs) || (a.idx - b.idx));
 
     const out = [];
     const seenNames = new Set();
     const catCounts = new Map();
     const hasDuplicateName = (nmKey) => {
       if (seenNames.has(nmKey)) return true;
-      if (dedupeBaseName && nmKey.length >= 6) {
+      if ((dedupeBaseName || diverse) && nmKey.length >= 6) {
         for (const prev of seenNames) {
           if (prev.length >= 6 && (nmKey.startsWith(prev + " ") || prev.startsWith(nmKey + " "))) return true;
         }
@@ -546,6 +551,9 @@
           isUnofficialAi
         });
         majorKeepSet = new Set(picked);
+      } else if (namedRooms.length > 0) {
+        // Compact floors (<= maxLabels rooms) keep all rooms cleanly instead of dropping tier-3 rooms at z=17.6
+        majorKeepSet = new Set(namedRooms);
       }
     }
 

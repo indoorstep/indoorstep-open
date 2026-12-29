@@ -982,8 +982,8 @@ body.is-floor-focus .is-other-fl{display:none!important}
 body.is-floor-focus .istep-rmk.is-other-fl-pin{opacity:.24!important;filter:saturate(.25)!important}
 body.is-floor-focus .istep-rt-badge.is-other-fl-badge{opacity:.22!important;filter:saturate(.25)!important}
 body.is-floor-focus .istep-rm-txt.is-anchor{font-weight:600;letter-spacing:.01em}
-body.is-floor-focus .istep-rm-txt.is-in-unit:not(.is-sel){color:#1E293B}
-:root[data-theme="dark"] body.is-floor-focus .istep-rm-txt.is-in-unit:not(.is-sel){color:#F1F5F9}
+body.is-floor-focus .istep-rm-txt.is-in-unit:not(.is-sel):not(.on-sat){color:#1E293B}
+body.is-floor-focus .istep-rm-txt.is-in-unit.on-sat:not(.is-sel){color:#F8FAFC}
 
 .indoor-hud{position:absolute;bottom:38px;left:12px;transform:none;z-index:360;display:none;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(calc(100vw - 148px),370px);pointer-events:none}
 .indoor-hud.show{display:flex}
@@ -4839,6 +4839,8 @@ html[dir="rtl"] #venues-fl-pills.venues-fl-pills{
   margin:2px 0 7px;padding:6px 7px 5px;border-radius:11px;
   background:rgba(241,245,249,.78);border:1px solid rgba(15,23,42,.08);
 }
+.venues-lm-wrap.is-ac{margin:0;border-radius:0;border:none;border-bottom:1px solid rgba(15,23,42,.08);padding:6px 10px 6px}
+:root[data-theme="dark"] .venues-lm-wrap.is-ac{border-bottom-color:rgba(148,163,184,.18)}
 .venues-lm-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding:0 2px}
 .venues-lm-title{font-size:10.4px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#475569}
 .venues-lm-strip{

@@ -1,10 +1,10 @@
 {
   "version": 2,
   "minifier": "esbuild@0.28.2",
-  "cssFile": "bundles/app.0f990843.min.css",
-  "jsFile": "bundles/app.220931e1.min.js",
-  "cssHash": "0f990843",
-  "jsHash": "220931e1",
+  "cssFile": "bundles/app.7581f356.min.css",
+  "jsFile": "bundles/app.f9e9b0af.min.js",
+  "cssHash": "7581f356",
+  "jsHash": "f9e9b0af",
   "chunksHash": "7ef4cf66",
   "chunks": {
     "i18n": {
@@ -46,12 +46,12 @@
     "bundles/i18n/tr.af338f4d.min.js",
     "bundles/i18n/id.c1b99dea.min.js"
   ],
-  "rawCssBytes": 593313,
-  "minCssBytes": 544149,
-  "brCssBytes": 70389,
-  "gzCssBytes": 91962,
-  "rawJsBytes": 2490185,
-  "minJsBytes": 1371584,
-  "brJsBytes": 348042,
-  "gzJsBytes": 442753
+  "rawCssBytes": 593522,
+  "minCssBytes": 544340,
+  "brCssBytes": 70456,
+  "gzCssBytes": 92003,
+  "rawJsBytes": 2493958,
+  "minJsBytes": 1373374,
+  "brJsBytes": 348548,
+  "gzJsBytes": 443412
 }

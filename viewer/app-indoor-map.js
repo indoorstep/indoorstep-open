@@ -35,6 +35,7 @@
     let lastIndoorZoomLod = null;
     let activeIndoorImgUrl = "";
     let lastUploadedFloorKey = "";
+    let lastFloorFocusPackId = "";
     let lastSelectedFeatureId = null;
     let lastFeaturedFeatureId = null;
     let lastFeaturedTapKey = "";
@@ -231,13 +232,17 @@
     syncFloorFocusUI();
     if (state.floorFocus && !o.silent){
       const hasRt = (typeof hasActiveNearbyRoute === "function" && hasActiveNearbyRoute()) || document.body.classList.contains("has-wayfind");
-      if (!hasRt) fitFloorFocusOverview(pack);
-      if (typeof toast === "function"){
-        const flShort = ((typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor")).replace(/\s+/g, "\u00A0");
-        const msg = (typeof tr === "function" && tr("ff_toast_landmarks", { floor: flShort }) !== "ff_toast_landmarks")
-          ? tr("ff_toast_landmarks", { floor: flShort })
-          : ("Floorplan · Key landmarks (" + flShort + ") — zoom in for all");
-        toast(msg);
+      if (!hasRt){
+        fitFloorFocusOverview(pack);
+        if (typeof toast === "function"){
+          const flShort = ((typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor")).replace(/\s+/g, "\u00A0");
+          const msg = (typeof tr === "function" && tr("ff_toast_landmarks", { floor: flShort }) !== "ff_toast_landmarks")
+            ? tr("ff_toast_landmarks", { floor: flShort })
+            : ("Floorplan · Key landmarks (" + flShort + ") — zoom in for all");
+          toast(msg);
+        }
+      } else {
+        clearToast();
       }
     } else {
       const mOff = getMap();
@@ -626,7 +631,8 @@
       : (isFocus
         ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
         : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
-    const effCellPx = useMajorLandmarksOnly
+    const isCompactFocusFloor = Boolean(useMajorLandmarksOnly && floorObj.rooms.length <= 14);
+    const effCellPx = (useMajorLandmarksOnly && !isCompactFocusFloor)
       ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
       : perfBudget.spatialCellPx;
 
@@ -1920,6 +1926,11 @@
     const map = getMap();
     const dock = $("floor-dock"), hud = $("indoor-hud");
     const pack = getActiveIndoorPack();
+    const curPackId = (pack && !state.indoorHidden && pack.id) ? String(pack.id) : "";
+    if (lastFloorFocusPackId && curPackId !== lastFloorFocusPackId && state.floorFocus){
+      state.floorFocus = false;
+    }
+    lastFloorFocusPackId = curPackId;
     if (pack && !state.indoorHidden && $("first-welcome-bar")) $("first-welcome-bar").classList.remove("show");
     const onMapLibre = Boolean(map && state.mapReady && state.layer !== "radar" && state.layer !== "gmap" && state.layer !== "gsat");
     const show = Boolean(pack && !state.indoorHidden && onMapLibre);

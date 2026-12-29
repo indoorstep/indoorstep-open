@@ -2785,6 +2785,7 @@
       if (PACKS && typeof PACKS.ensureLandmarkOverviewFloor === "function") PACKS.ensureLandmarkOverviewFloor(pk);
       pk._localOnly = true;
       pk._statelessUrlPack = true;
+      if (state.indoorPack && state.indoorPack.id !== pk.id) state.floorFocus = false;
       state.indoorPack = pk;
       state.indoorHidden = false;
       renderAreaParkingBanner(pk);
@@ -3824,6 +3825,8 @@
       }
     }
     if (activeIndPack){
+      const switchingVenue = Boolean(state.indoorPack && state.indoorPack.id && state.indoorPack.id !== activeIndPack.id);
+      if (switchingVenue) state.floorFocus = false;
       state.userExitedVenueId = "";
       state.dismissedNearbyVenueId = "";
       state.indoorPack = activeIndPack;
@@ -3838,6 +3841,8 @@
         : ((activeIndPack.indoorFloors.find(f => f.floor === "U0") || activeIndPack.indoorFloors[0]).floor);
       state.indoorFloor = defFl;
     } else if (sanitizedPack && Array.isArray(sanitizedPack.spots) && sanitizedPack.spots.length){
+      const switchingVenue = Boolean(state.indoorPack && state.indoorPack.id && state.indoorPack.id !== sanitizedPack.id);
+      if (switchingVenue) state.floorFocus = false;
       state.userExitedVenueId = "";
       state.dismissedNearbyVenueId = "";
       state.indoorPack = sanitizedPack;
@@ -4227,6 +4232,7 @@
     closeAreaDirModal();
     const keepBootPin = Boolean(o.fromBoot && state.hasBootPin && state.enc && isFinite(state.lat) && isFinite(state.lon));
     const initFl = cfg.staffFloor && isStaff ? cfg.staffFloor : "U0";
+    if (!state.indoorPack || state.indoorPack.id !== san.pack.id) state.floorFocus = false;
     state.indoorPack = san.pack;
     state.indoorHidden = false;
     state.userExitedVenueId = "";
@@ -4409,6 +4415,7 @@
       if (PACKS && typeof PACKS.trimInMemoryPacks === "function") PACKS.trimInMemoryPacks(pk.id);
     }
     closeAreaDirModal();
+    if (!state.indoorPack || state.indoorPack.id !== pk.id) state.floorFocus = false;
     state.indoorPack = pk;
     state.indoorHidden = false;
     state.userExitedVenueId = "";
@@ -5783,6 +5790,7 @@
     if (!pk) return;
     if (ev.target.closest("[data-pk-indoor]") && Array.isArray(pk.indoorFloors) && pk.indoorFloors.length){
       closeAreaDirModal();
+      if (!state.indoorPack || state.indoorPack.id !== pk.id) state.floorFocus = false;
       state.indoorPack = pk;
       state.indoorHidden = false;
       state.indoorFloor = (pk.indoorFloors.find(f => f.floor === "U0") || pk.indoorFloors[0]).floor;
@@ -5800,6 +5808,7 @@
     if (ev.target.closest("[data-pk-del]")){
       PACKS.removeStoredPack(pid);
       if (state.indoorPack && state.indoorPack.id === pid){
+        state.floorFocus = false;
         state.indoorPack = null;
         renderLiveSafetyBanner(null);
         closeIndoorRoomPop();
@@ -12504,6 +12513,49 @@
       renderPinFeaturedBox(null, item, actPkFocus);
     }
   }
+  function buildKeyLandmarksStripHtml(pk, filtered, opts){
+    const o = opts || {};
+    if (!pk || !Array.isArray(filtered) || filtered.length < 4 || !LOD || typeof LOD.selectFloorMajorLandmarks !== "function"){
+      return { html: "", items: [] };
+    }
+    // Never promote temporarily closed stores or out-of-service lifts as Key Landmarks when open alternatives exist
+    const openOnly = filtered.filter(it => !isItemMarkedOutage(pk, it));
+    const pool = openOnly.length >= 2 ? openOnly : filtered;
+    const validFl = String(o.validFl || "");
+    const lmItems = LOD.selectFloorMajorLandmarks(pool, { maxItems: 8, diverse: true, dedupeBaseName: !validFl });
+    if (lmItems.length < 2) return { html: "", items: [] };
+    const tFn = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
+    const lmTitle = tFn("loc_key_landmarks", "Key Landmarks") + (validFl ? (" · " + shortFloorTag(validFl)) : "");
+    const multiFloor = Boolean(!validFl && o.floorCount > 1);
+    const attrName = o.dataAttr || "data-venue-spot-idx";
+    const useOwnIndex = Boolean(o.useOwnIndex);
+    const pills = lmItems.map((lm, lIdx) => {
+      const targetIdx = useOwnIndex ? lIdx : filtered.indexOf(lm);
+      if (targetIdx < 0) return "";
+      const lmMeta = POI_META[lm.category] || { color: "#14533C" };
+      const flTag = (multiFloor && lm.floorShort)
+        ? ('<span class="venues-lm-fl">' + escapeHtml(lm.floorShort) + '</span>')
+        : "";
+      return '<button type="button" class="venues-lm-pill" ' + attrName + '="' + targetIdx + '" title="' + escapeHtml(lm.name + " (Floor " + lm.floorShort + ")") + '">' +
+        '<span class="venues-lm-dot" style="background:' + escapeHtml(lm.zoneColor || lmMeta.color) + '"></span>' +
+        '<span class="venues-lm-nm">' + escapeHtml(lm.name) + '</span>' +
+        flTag +
+      '</button>';
+    }).join("");
+    if (!pills) return { html: "", items: [] };
+    const wrapId = o.wrapId || "venues-lm-wrap";
+    const stripId = o.stripId || "venues-lm-strip";
+    const extraCls = o.extraCls ? (" " + o.extraCls) : "";
+    return {
+      items: lmItems,
+      html:
+        '<div class="venues-lm-wrap' + extraCls + '" id="' + wrapId + '" role="region" aria-label="' + escapeHtml(lmTitle) + '">' +
+          '<div class="venues-lm-hdr"><span class="venues-lm-title">&#x2605; ' + escapeHtml(lmTitle) + '</span></div>' +
+          '<div class="venues-lm-strip" id="' + stripId + '">' + pills + '</div>' +
+        '</div>'
+    };
+  }
+
   function renderScopedZeroQueryDropdown(){
     const indPack = getActiveScopedPack();
     const ac = $("ac-list");
@@ -12587,7 +12639,17 @@
           ).join("") +
         '</div>')
       : "";
-    ac.innerHTML = hdr + recentStripHtml + featuredRowHtml + rows + moreBtn;
+    const acLm = buildKeyLandmarksStripHtml(indPack, filtered, {
+      validFl,
+      floorCount: floors.length,
+      dataAttr: "data-ac-lm-idx",
+      useOwnIndex: true,
+      wrapId: "ac-lm-wrap",
+      stripId: "ac-lm-strip",
+      extraCls: "is-ac"
+    });
+    ac._lmItems = acLm.items;
+    ac.innerHTML = hdr + acLm.html + recentStripHtml + featuredRowHtml + rows + moreBtn;
     ac.classList.add("show");
     if (typeof renderLocationScopeBar === "function") renderLocationScopeBar(indPack);
     return true;
@@ -13210,6 +13272,18 @@
       ev.stopPropagation();
       state.acRenderLimit = Math.max(perfBudget.listPageSize, Number(state.acRenderLimit) || perfBudget.listPageSize) + perfBudget.listPageSize;
       renderScopedZeroQueryDropdown();
+      return;
+    }
+    const acLmBtn = ev.target.closest("[data-ac-lm-idx]");
+    if (acLmBtn){
+      const lIdx = parseInt(acLmBtn.dataset.acLmIdx, 10);
+      const lItem = ($("ac-list")._lmItems || [])[lIdx];
+      hideAC();
+      if (lItem){
+        $("q-in").value = lItem.name || "";
+        syncSearchTypingState();
+        focusMarkedSpotOnMap(lItem);
+      }
       return;
     }
     const recentBtn = ev.target.closest("[data-ac-recent-idx]");
@@ -20379,33 +20453,9 @@
         return;
       }
       // Compact 1-row "Key Landmarks" pill strip per floor (hidden while typing a search filter)
-      let lmStripHtml = "";
-      if (!q && filtered.length >= 4 && LOD && typeof LOD.selectFloorMajorLandmarks === "function"){
-        const lmItems = LOD.selectFloorMajorLandmarks(filtered, { maxItems: 8, diverse: true, dedupeBaseName: !validFl });
-        if (lmItems.length >= 2){
-          const lmTitle = locTr("loc_key_landmarks", "Key Landmarks") + (validFl ? (" · " + shortFloorTag(validFl)) : "");
-          const lmPills = lmItems.map(lm => {
-            const fIdx = filtered.indexOf(lm);
-            if (fIdx < 0) return "";
-            const lmMeta = POI_META[lm.category] || { color: "#14533C" };
-            const flTag = (!validFl && floors.length > 1 && lm.floorShort)
-              ? ('<span class="venues-lm-fl">' + escapeHtml(lm.floorShort) + '</span>')
-              : "";
-            return '<button type="button" class="venues-lm-pill" data-venue-spot-idx="' + fIdx + '" title="' + escapeHtml(lm.name + " (Floor " + lm.floorShort + ")") + '">' +
-              '<span class="venues-lm-dot" style="background:' + escapeHtml(lm.zoneColor || lmMeta.color) + '"></span>' +
-              '<span class="venues-lm-nm">' + escapeHtml(lm.name) + '</span>' +
-              flTag +
-            '</button>';
-          }).join("");
-          if (lmPills){
-            lmStripHtml =
-              '<div class="venues-lm-wrap" id="venues-lm-wrap" role="region" aria-label="' + escapeHtml(lmTitle) + '">' +
-                '<div class="venues-lm-hdr"><span class="venues-lm-title">&#x2605; ' + escapeHtml(lmTitle) + '</span></div>' +
-                '<div class="venues-lm-strip" id="venues-lm-strip">' + lmPills + '</div>' +
-              '</div>';
-          }
-        }
-      }
+      const lmStripHtml = !q
+        ? buildKeyLandmarksStripHtml(pk, filtered, { validFl, floorCount: floors.length }).html
+        : "";
       const renderSpotRow = (it, idx) => {
         const meta = POI_META[it.category] || { color: "#14533C", svg: "" };
         const subBits = ["Floor " + it.floorShort];
@@ -21037,6 +21087,14 @@
     renderVenuesPanel();
     resetVenuesScrollTop();
   });
+  if ($("ac-list")) $("ac-list").addEventListener("wheel", ev => {
+    const strip = ev.target && ev.target.closest ? ev.target.closest("#ac-lm-strip, .ac-fl-row") : null;
+    if (!strip || strip.scrollWidth <= strip.clientWidth + 2) return;
+    if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)){
+      strip.scrollLeft += ev.deltaY;
+      ev.preventDefault();
+    }
+  }, { passive: false });
   if ($("venues-panel")) $("venues-panel").addEventListener("wheel", ev => {
     const strip = ev.target && ev.target.closest ? ev.target.closest("#venues-lm-strip, #venues-fl-pills") : null;
     if (!strip || strip.scrollWidth <= strip.clientWidth + 2) return;

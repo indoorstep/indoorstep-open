@@ -291,7 +291,7 @@
       return {
         ok: false,
         offline: true,
-        error: "You are offline — street & postcode search requires internet. IndoorStep Codes, GPS, Plus Codes & 39,671 cities still work 100% offline."
+        error: "You are offline. Street & postcode search requires internet. IndoorStep Codes, GPS, Plus Codes & 39,671 cities still work 100% offline."
       };
     }
 
@@ -319,7 +319,7 @@
         return out;
       }
       if (apiRes.status === 429) {
-        return { ok: false, error: "Search rate limit reached — please wait a few seconds and try again." };
+        return { ok: false, error: "Search rate limit reached. Please wait a few seconds and try again." };
       }
     }
 
@@ -401,7 +401,7 @@
 
   function formatMatchLabel(item) {
     if (!item) return "";
-    return item.detail ? (item.name + " — " + item.detail) : item.name;
+    return item.detail ? (item.name + ", " + item.detail) : item.name;
   }
 
   root.IndoorStepGeocode = {
