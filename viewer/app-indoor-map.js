@@ -176,8 +176,8 @@
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       const flShort = (typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor");
       btn.title = active
-        ? ("Floor Focus ON (" + flShort + " only · translucent) — tap to show full map")
-        : ("Floor Focus: show only " + flShort + " layout & spots translucently");
+        ? ("Floorplan & Major Landmarks ON (" + flShort + ") — tap to show all shops")
+        : ("Floorplan & Major Landmarks (" + flShort + "): clean architectural view");
     }
     const chip = document.querySelector("#loc-scope-bar [data-scope-floor-focus]");
     if (chip){
@@ -200,7 +200,12 @@
     updateMapOverlays(false);
     if (typeof renderLocationScopeBar === "function") renderLocationScopeBar(getActiveScopedPack());
     syncFloorFocusUI();
-    clearToast();
+    if (state.floorFocus && !o.silent && typeof toast === "function"){
+      const flShort = (typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor");
+      toast("Floorplan view · Key landmarks on " + flShort + " (zoom in for all shops)");
+    } else {
+      clearToast();
+    }
   }
 
   function refreshIndoorThemePaint(){
@@ -246,7 +251,7 @@
       if (map.getLayer("istep-floor-focus-veil")){
         map.setLayoutProperty("istep-floor-focus-veil", "visibility", isFloorFocus ? "visible" : "none");
         map.setPaintProperty("istep-floor-focus-veil", "fill-color", isDark ? "#0B1120" : "#F8FAFC");
-        map.setPaintProperty("istep-floor-focus-veil", "fill-opacity", isSat ? 0.66 : (isDark ? 0.72 : 0.66));
+        map.setPaintProperty("istep-floor-focus-veil", "fill-opacity", isSat ? 0.68 : (isDark ? 0.78 : 0.74));
       }
       setFloorFocusBasemapClutterHidden(isFloorFocus);
       if (map.getLayer("istep-indoor-shell-fill")){
@@ -367,6 +372,11 @@
         // Active turn-by-turn navigation & Directions route focus hide unlabelled background POI dots completely (0 opacity) to eliminate dot soup!
         map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.92));
         map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.96));
+        // Floor Focus architectural view keeps Tier 1 landmarks & facilities crisp while whispering non-landmark small-shop dots.
+        if (isFloorFocus && !isWayfindActive && !isCleanRouteFocus){
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.90, 0.14]);
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.95, 0.16]);
+        }
         // Floor Focus hides any stray POI dots whose coordinates fall outside the active floor's building shell
         map.setFilter("istep-indoor-poi-dots", state.floorFocus ? ["==", ["get", "inShell"], 1] : null);
       }
@@ -535,14 +545,24 @@
 
     // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
     // Keeps mobile & laptop Chrome at 60fps even on 500-2,000+ spot mega-venues!
-    // In Floor Focus mode, show rich chosen-floor spots cleanly even when zoomed out to view the entire floor layout.
+    // In Floor Focus mode, render a clean "Architectural Floorplan + Major Landmarks only" view
+    // (~8-12 major anchors/key facilities on mobile, up to 16 on desktop) unless user zooms deeply in (>= 20.3) or filters by POI category.
     const isFocus = Boolean(state.floorFocus && activePack && !state.indoorHidden);
-    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, 18.8) : zoom;
+    const isPersonalLandmarkPack = Boolean(
+      (floorObj && floorObj.isLandmarkOverview) ||
+      (activePack && activePack.sector === "personal_arrival")
+    );
+    const useMajorLandmarksOnly = Boolean(isFocus && !state.poiFilterCat && zoom < 20.3 && !isPersonalLandmarkPack);
+    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, useMajorLandmarksOnly ? 17.6 : 18.8) : zoom;
     const isMegaMobileFloor = Boolean(perfBudget.isMobile && !isFocus && floorObj.rooms.length > 80);
-    const effMaxLabels = isFocus
-      ? Math.min(90, Math.round(perfBudget.maxMapLabels * 1.65))
-      : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels);
-    const effCellPx = isFocus ? Math.max(28, Math.round(perfBudget.spatialCellPx * 0.75)) : perfBudget.spatialCellPx;
+    const effMaxLabels = useMajorLandmarksOnly
+      ? (perfBudget.isMobile ? 12 : 16)
+      : (isFocus
+        ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
+        : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
+    const effCellPx = useMajorLandmarksOnly
+      ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
+      : perfBudget.spatialCellPx;
     // Clean Route Focus: softly quiet non-route background markers during active Directions or 3D Navigation
     // so Start, Via stops, Floor-Transfer icons, Chevron path & Destination stay visually dominant.
     const rfPts = (state.activePanel === "directions" || document.body.classList.contains("has-route-docked") || document.body.classList.contains("has-wayfind")) ? buildRoutePointList() : [];
@@ -569,10 +589,6 @@
       }
     }
 
-    const isPersonalLandmarkPack = Boolean(
-      (floorObj && floorObj.isLandmarkOverview) ||
-      (activePack && activePack.sector === "personal_arrival")
-    );
     const sel = (isPersonalLandmarkPack && floorObj.rooms.length <= 20)
       ? {
           zoomTier: 3,
@@ -605,7 +621,8 @@
           isUtil: (rm) => !(floorObj && floorObj.isLandmarkOverview) && Boolean(UTILITY_ICON_CATS.has(rm.category) && POI_META[rm.category]),
           isUnofficialAi: Boolean(activePack && isUnofficialAiPack(activePack)),
           isPitch3D: Boolean(typeof map.getPitch === "function" && map.getPitch() >= 25),
-          isRouteFocus: isCleanRouteFocus
+          isRouteFocus: isCleanRouteFocus,
+          majorLandmarksOnly: useMajorLandmarksOnly
         })
       : { zoomTier: zoom < 16.0 ? 0 : 3, items: [] });
 
@@ -2207,7 +2224,7 @@
         const navB = CP.navigate3D(fromPt, toPt);
         if (navB && isFinite(navB.bearing)) return navB.bearing;
       }
-      if (state.hasCompass && isFinite(state.heading)) return state.heading;
+      if (state.hasCompass && typeof state.heading === "number" && Number.isFinite(state.heading)) return state.heading;
     } catch (_) {}
     return (map && typeof map.getBearing === "function") ? map.getBearing() : 0;
   }
@@ -2717,6 +2734,12 @@
         id: "istep-gps-halo-approx-line", type: "line", source: "istep-live-gps",
         filter: ["==", ["get", "role"], "gps-halo-dashed"],
         paint: { "line-color": "#2563EB", "line-width": 1.4, "line-opacity": 0.44, "line-dasharray": [3, 2.5] }
+      });
+      map.addLayer({
+        id: "istep-gps-rejoin-line", type: "line", source: "istep-live-gps",
+        filter: ["==", ["get", "role"], "gps-rejoin-line"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#2563EB", "line-width": 3.2, "line-opacity": 0.88, "line-dasharray": [2.2, 2.0] }
       });
       // Top-most Directional Compass Sweep Sector layer (strictly ABOVE 3D shop extrusions, rooms & route ribbons!)
       if (!map.getSource("istep-heading-cone")){

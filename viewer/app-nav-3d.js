@@ -18,7 +18,8 @@
       footSegKey, isOutdoorSegment,
       cleanLandmarkName, isInternalCorridorStop, parseFloorNumeric,
       prettyFloorName, shortFloorPill,
-      renderWayfindStep, resetWfPdrStepCounter, toggleWfReanchor
+      renderWayfindStep, updateWayfindCompass, toggleWfReanchor,
+      VUX, getLiveYouMarker, enableTargetTimeCountdown
     } = deps;
 
   // INTERACTIVE 3D PROJECTED DIRECTION VISUALIZER (ZERO-DEPENDENCY, 100% OFFLINE)
@@ -451,9 +452,8 @@
     const nextBrg = (Math.hypot(focusLook.wx - focusStart.wx, focusLook.wz - focusStart.wz) > 0.03)
       ? Math.atan2(focusLook.wx - focusStart.wx, focusLook.wz - focusStart.wz)
       : (fallbackApproachBrg !== null ? fallbackApproachBrg : routeBrg);
-    const autoYaw = (state.hasCompass && isFinite(state.heading) && Math.hypot(focusLook.wx - focusStart.wx, focusLook.wz - focusStart.wz) <= 0.03)
-      ? (state.heading * Math.PI / 180)
-      : nextBrg; // Straight-ahead user 3D POV (YOU at foreground looking forward along the route!)
+    // Always lock 3D camera yaw down the mapped corridor (never let indoor steel/lift magnetometer drift spin the 3D view!)
+    const autoYaw = nextBrg;
 
     // Project real floorplan building footprint (shells) & walkable corridors onto each 3D slab!
     // Uses exact Sutherland-Hodgman 2D square clipping so mega-mall building shells (>400 m wide) crop cleanly onto local slabs.
@@ -699,7 +699,7 @@
     wf3d.autoYaw = autoYaw;
     if (!wf3d.userOrbited){
       if (wf3d.mode === "fps"){
-        const liveYaw0 = state.hasCompass ? (state.heading * Math.PI / 180) : nextBrg;
+        const liveYaw0 = nextBrg;
         const fpsPitch0 = flList.length > 1 ? 0.34 : 0.38;
         wf3d.targetYaw = liveYaw0;
         wf3d.targetPitch = fpsPitch0;
@@ -794,7 +794,8 @@
     const renderFlList = sc.flList;
 
     // Smooth damped camera transitions between steps, zoom gestures & recenter (never fights manual user drag!)
-    const liveFpsYaw = state.hasCompass ? (state.heading * Math.PI / 180) : sc.nextBrg;
+    const hasLiveCompassNow = Boolean(state.hasCompass && typeof state.heading === "number" && Number.isFinite(state.heading) && (!state.compassAt || (Date.now() - state.compassAt) <= 8000));
+    const liveFpsYaw = sc.nextBrg;
     if (isFps && !wf3d.userOrbited && !wf3d.dragging){
       wf3d.targetYaw = liveFpsYaw;
       wf3d.targetPitch = povIsVertStep ? 0.30 : 0.42;
@@ -869,10 +870,11 @@
     // Keep Right-Rail Compass FAB needle synced smoothly to true North relative to current 3D view yaw (diff before mutating DOM!)
     const cfabNeedle = $("wf-cfab-needle");
     if (cfabNeedle){
-      const degKey = (-yaw * 180 / Math.PI).toFixed(1);
+      const targetCfabDeg = -yaw * 180 / Math.PI;
+      const degKey = targetCfabDeg.toFixed(1);
       if (wf3d.lastCfabDeg !== degKey){
         wf3d.lastCfabDeg = degKey;
-        cfabNeedle.style.transform = "rotate(" + degKey + "deg)";
+        setCfabNeedleRot(cfabNeedle, targetCfabDeg);
       }
     }
 
@@ -1058,9 +1060,9 @@
     }
 
     // Shared helpers for floor-interleaved rendering (horizontal ribbons, sleek graceful chevrons, floor-piercing portals & 3D cylindrical pole slices)
-    const coneBrg = state.hasCompass ? (state.heading * Math.PI / 180) : sc.nextBrg;
+    const coneBrg = hasLiveCompassNow ? (state.heading * Math.PI / 180) : sc.nextBrg;
     const relDiffDeg = Math.abs(((coneBrg - sc.nextBrg) * 180 / Math.PI + 540) % 360 - 180);
-    const coneAligned = state.hasCompass && relDiffDeg <= 22;
+    const coneAligned = hasLiveCompassNow && relDiffDeg <= 22;
     const baseFlY = sc.flYMap.get(sc.flList[0]) || 0;
 
     const getShaftPalette = (vs) => {
@@ -2538,6 +2540,18 @@
     if ($("wf-3d-zoom-in")) $("wf-3d-zoom-in").disabled = inMapNav ? false : ((wf3d.targetZoom || 1) >= (wf3d.maxZoom || 2.0) - 0.02);
     if ($("wf-3d-zoom-out")) $("wf-3d-zoom-out").disabled = inMapNav ? false : ((wf3d.targetZoom || 1) <= (wf3d.minZoom || 0.78) + 0.02);
   }
+  function setCfabNeedleRot(el, deg){
+    if (!el || typeof deg !== "number" || !Number.isFinite(deg)) return;
+    const norm = ((deg % 360) + 360) % 360;
+    let next = norm;
+    if (typeof el._contRotDeg === "number" && Number.isFinite(el._contRotDeg)){
+      const prevNorm = ((el._contRotDeg % 360) + 360) % 360;
+      const delta = ((norm - prevNorm + 540) % 360) - 180;
+      next = el._contRotDeg + delta;
+    }
+    el._contRotDeg = next;
+    el.style.transform = "rotate(" + next.toFixed(1) + "deg)";
+  }
   function bindWf2dMapListeners(){
     const map = getMap();
     if (!map || map._wf2dListenersBound) return;
@@ -2554,10 +2568,11 @@
     map.on("pitchstart", markMoved);
     map.on("rotate", () => {
       if (isWfMapLibreMode() && $("wf-cfab-needle") && typeof map.getBearing === "function"){
-        const dKey = (-map.getBearing()).toFixed(1);
+        const targetDeg = -map.getBearing();
+        const dKey = targetDeg.toFixed(1);
         if (wf3d.lastCfabDeg !== dKey){
           wf3d.lastCfabDeg = dKey;
-          $("wf-cfab-needle").style.transform = "rotate(" + dKey + "deg)";
+          setCfabNeedleRot($("wf-cfab-needle"), targetDeg);
         }
       }
     });
@@ -2734,9 +2749,9 @@
         const bDom = calcBrg(p0, pEnd);
         let bFirst = null;
         for (let k = s0 + 1; k < s1 && bFirst === null; k++){
-          if (CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon) >= 12) bFirst = calcBrg(p0, stops[k]);
+          if (CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon) >= 4) bFirst = calcBrg(p0, stops[k]);
         }
-        if (bDom !== null) return (bFirst !== null && Math.abs(((bFirst - bDom + 540) % 360) - 180) > 60) ? bFirst : bDom;
+        if (bDom !== null) return (bFirst !== null && Math.abs(((bFirst - bDom + 540) % 360) - 180) > 45) ? bFirst : bDom;
       }
       for (let k = s0 + 1; k <= s1; k++){
         const d = CP.haversineMeters(p0.lat, p0.lon, stops[k].lat, stops[k].lon);
@@ -2869,7 +2884,7 @@
       if ($("wf-cfab-needle")){
         const dKey = (-arrBrg).toFixed(1);
         wf3d.lastCfabDeg = dKey;
-        $("wf-cfab-needle").style.transform = "rotate(" + dKey + "deg)";
+        setCfabNeedleRot($("wf-cfab-needle"), -arrBrg);
       }
       syncWf3dRecenterUI();
       syncWf3dDropPill(null);
@@ -2944,7 +2959,13 @@
     if ($("wf-cfab-needle")){
       const dKey = (-targetBearing).toFixed(1);
       wf3d.lastCfabDeg = dKey;
-      $("wf-cfab-needle").style.transform = "rotate(" + dKey + "deg)";
+      setCfabNeedleRot($("wf-cfab-needle"), -targetBearing);
+    }
+    if ($("wf-3d-compass-fab")){
+      $("wf-3d-compass-fab").classList.toggle("is-north-up", Boolean(wf3d.map2dNorthUp));
+      const cTitle = wf3d.map2dNorthUp ? "North-Up active · Tap to align to walking route" : "Heading-Up · Tap for North-Up";
+      $("wf-3d-compass-fab").title = cTitle;
+      $("wf-3d-compass-fab").setAttribute("aria-label", cTitle);
     }
     syncWf3dRecenterUI();
     syncWf3dDropPill(step);
@@ -3080,7 +3101,7 @@
         wf3d.targetYaw = (wf3d.scene && isFinite(wf3d.scene.nextBrg)) ? wf3d.scene.nextBrg : wf3d.autoYaw;
         wf3d.targetPitch = (wf3d.scene && wf3d.scene.flList.length > 1) ? 0.37 : 0.52;
       } else if (wf3d.scene){
-        wf3d.targetYaw = state.hasCompass ? (state.heading * Math.PI / 180) : wf3d.scene.nextBrg;
+        wf3d.targetYaw = wf3d.scene.nextBrg;
         wf3d.targetPitch = (wf3d.scene.flList && wf3d.scene.flList.length > 1) ? 0.34 : 0.38;
       }
       // Snap immediately to user's forward 3D POV when entering the 3D canvas from 2D/MapLibre POV (no disorienting spin!)
@@ -3090,8 +3111,18 @@
       }
       if ($("wayfind-modal") && $("wayfind-modal").classList.contains("show")) startWf3dLoop();
     }
+    if ($("wf-3d-compass-fab")){
+      const nUp = Boolean(isWfMapLibreMode() && wf3d.map2dNorthUp);
+      $("wf-3d-compass-fab").classList.toggle("is-north-up", nUp);
+      const cTitle = isWfMapLibreMode()
+        ? (nUp ? "North-Up active · Tap to align to walking route" : "Heading-Up · Tap for North-Up")
+        : "Align 3D view to walking direction";
+      $("wf-3d-compass-fab").title = cTitle;
+      $("wf-3d-compass-fab").setAttribute("aria-label", cTitle);
+    }
     syncWf3dRecenterUI();
     syncWf3dDropPill();
+    if (typeof updateWayfindCompass === "function") updateWayfindCompass();
     wf3d.inspectFloor = null;
     syncWfSatFabState();
     showWf3dBriefHint();
@@ -3132,8 +3163,15 @@
   if ($("wf-3d-fps")) $("wf-3d-fps").addEventListener("click", () => setWf3dMode("fps", { user: true }));
   if ($("wf-3d-drop-pill")) $("wf-3d-drop-pill").addEventListener("click", () => setWf3dMode("orbit", { user: true }));
   if ($("wf-3d-compass-fab")) $("wf-3d-compass-fab").addEventListener("click", () => {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+      DeviceOrientationEvent.requestPermission().catch(() => {});
+    }
     if (isWfMapLibreMode()){
       wf3d.map2dNorthUp = !wf3d.map2dNorthUp;
+      $("wf-3d-compass-fab").classList.toggle("is-north-up", wf3d.map2dNorthUp);
+      const cTitle = wf3d.map2dNorthUp ? "North-Up active · Tap to align to walking route" : "Heading-Up · Tap for North-Up";
+      $("wf-3d-compass-fab").title = cTitle;
+      $("wf-3d-compass-fab").setAttribute("aria-label", cTitle);
       syncWf2dNavCamera();
       const modePrefix = isWfMapLibrePov() ? "POV" : "2D Map";
       showWf3dBriefHint(wf3d.map2dNorthUp ? (modePrefix + " · North-Up") : (modePrefix + " · Heading-Up"));
@@ -3340,6 +3378,164 @@
     setWfStepStatus("Inspecting " + prettyFloorName(hit.flCode) + " · Tap slab again to reset", "info");
   }
 
+  // ZERO-GPS STEP-COUNTER (PEDESTRIAN DEAD RECKONING) PROGRESS DOT
+  let _pdrDetector = null;
+  let _pdrListenerBound = false;
+  function getWfPdrInterpolatedLatLon(){
+    const steps = state.wfSteps || [];
+    const stops = state.wfStops || [];
+    const liveIdx = state.wfActiveStepIdx || 0;
+    if (!wf3d.pdrActive || !(wf3d.pdrMeters > 0.5) || !steps.length || liveIdx >= steps.length) return null;
+    const step = steps[liveIdx];
+    if (!step || step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp") return null;
+    const s0 = Math.max(0, Math.min(stops.length - 1, step.startStopIdx || 0));
+    const s1 = Math.max(s0, Math.min(stops.length - 1, Number.isFinite(step.endStopIdx) ? step.endStopIdx : s0));
+    const segPts = [];
+    for (let i = s0; i <= s1; i++){
+      if (stops[i] && Number.isFinite(stops[i].lat) && Number.isFinite(stops[i].lon)) segPts.push(stops[i]);
+    }
+    if (segPts.length < 2) return null;
+    let rem = wf3d.pdrMeters;
+    for (let i = 0; i < segPts.length - 1; i++){
+      const a = segPts[i], b = segPts[i + 1];
+      const segM = CP.haversineMeters(a.lat, a.lon, b.lat, b.lon);
+      if (segM < 0.5) continue;
+      if (rem <= segM){
+        const f = Math.max(0, Math.min(0.96, rem / segM));
+        return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
+      }
+      rem -= segM;
+    }
+    const lastA = segPts[segPts.length - 2], lastB = segPts[segPts.length - 1];
+    return { lat: lastA.lat + (lastB.lat - lastA.lat) * 0.96, lon: lastA.lon + (lastB.lon - lastA.lon) * 0.96 };
+  }
+  function onPdrDeviceMotion(ev){
+    if (!wf3d.pdrActive || !_pdrDetector) return;
+    const acc = (ev && (ev.accelerationIncludingGravity || ev.acceleration)) || null;
+    if (!acc || !Number.isFinite(acc.x) || !Number.isFinite(acc.y) || !Number.isFinite(acc.z)) return;
+    const r = _pdrDetector.pushSample(acc.x, acc.y, acc.z, Date.now());
+    if (r && r.stepped){
+      wf3d.pdrSteps = r.steps;
+      wf3d.pdrMeters = r.meters;
+      syncWfPdrAndDeadlineMeta();
+      const ym = typeof getLiveYouMarker === "function" ? getLiveYouMarker() : null;
+      if (ym){
+        const pPt = getWfPdrInterpolatedLatLon();
+        if (pPt) ym.setLngLat([pPt.lon, pPt.lat]);
+      }
+    }
+  }
+  function isMobileMotionCapable(){
+    if (typeof window === "undefined" || typeof DeviceMotionEvent === "undefined") return false;
+    const coarse = Boolean(window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(hover: none)").matches));
+    const mobUa = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || "");
+    const touchPts = Number((typeof navigator !== "undefined" && navigator.maxTouchPoints) || 0) > 0;
+    return Boolean(mobUa || (coarse && touchPts));
+  }
+  function syncWfPdrAndDeadlineMeta(){
+    const btn = $("wf-pdr-btn");
+    const hud = $("wf-pdr-hud");
+    const txt = $("wf-pdr-txt");
+    const mobMotion = isMobileMotionCapable();
+    if (!mobMotion && wf3d.pdrActive) wf3d.pdrActive = false;
+    if (btn){
+      btn.hidden = !mobMotion;
+      btn.classList.toggle("active", Boolean(wf3d.pdrActive && mobMotion));
+      btn.setAttribute("aria-pressed", (wf3d.pdrActive && mobMotion) ? "true" : "false");
+    }
+    const steps = state.wfSteps || [];
+    const liveStep = steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
+    const isArr = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
+    if (hud){
+      hud.hidden = !Boolean(mobMotion && wf3d.pdrActive && !isArr);
+      if (!hud.hidden && txt){
+        const stepM = Math.max(0, Number((liveStep && liveStep.meters) || 0));
+        const remM = Math.max(0, Math.round(stepM - (wf3d.pdrMeters || 0)));
+        txt.textContent = (stepM >= 6 && remM <= 2)
+          ? ("👣 Reached turn · Tap Next →")
+          : ("👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : ""));
+      }
+    }
+    if (typeof enableTargetTimeCountdown === "function" && enableTargetTimeCountdown() && $("wf-trip-rem") && state.dirDeadlineHHMM && !isArr){
+      const CURB_DL = window.IndoorStepCurbside;
+      if (CURB_DL && typeof CURB_DL.evaluateTargetTimeCountdown === "function"){
+        const remSteps = steps.slice(state.wfActiveStepIdx || 0);
+        const remDistM = remSteps.reduce((a, s) => a + (s.meters || 0), 0);
+        const ev = CURB_DL.evaluateTargetTimeCountdown(state.dirDeadlineHHMM, { distanceM: remDistM, steps: remSteps });
+        if (ev){
+          const remEl = $("wf-trip-rem");
+          const shortTag = ev.status === "on_track"
+            ? ("✓ Leave in " + ev.leaveInMin + "m")
+            : (ev.status === "leave_now" ? ("⚡ Leave now · " + ev.targetLabel) : ("⚠ Tight · " + ev.targetLabel));
+          const distSpan = remEl.querySelector(".wf-eta-dist");
+          if (distSpan){
+            const existingTag = distSpan.querySelector(".wf-dl-tag");
+            if (existingTag) existingTag.remove();
+            const sp = document.createElement("span");
+            sp.className = "wf-dl-tag";
+            sp.textContent = " · " + shortTag;
+            distSpan.appendChild(sp);
+          } else {
+            const curTxt = (remEl.textContent || "").replace(/\s*·\s*(?:✓|⚡|⚠)\s.*$/, "");
+            remEl.textContent = (curTxt ? (curTxt + " · ") : "") + shortTag;
+          }
+        }
+      }
+    }
+  }
+  function resetWfPdrStepCounter(silent){
+    wf3d.pdrMeters = 0;
+    wf3d.pdrSteps = 0;
+    if (_pdrDetector && typeof _pdrDetector.reset === "function") _pdrDetector.reset();
+    syncWfPdrAndDeadlineMeta();
+    if (typeof updateMapOverlays === "function") updateMapOverlays(false);
+    if (!silent) setWfStepStatus("Step counter reset to start of leg", "info");
+  }
+  function stopWfPdrStepCounter(silent){
+    wf3d.pdrActive = false;
+    wf3d.pdrMeters = 0;
+    wf3d.pdrSteps = 0;
+    if (_pdrListenerBound && typeof window !== "undefined"){
+      window.removeEventListener("devicemotion", onPdrDeviceMotion);
+      _pdrListenerBound = false;
+    }
+    syncWfPdrAndDeadlineMeta();
+    if (typeof updateMapOverlays === "function") updateMapOverlays(false);
+    if (!silent) setWfStepStatus("Step Pace paused", "info");
+  }
+  async function toggleWfPdrStepCounter(){
+    if (wf3d.pdrActive){ stopWfPdrStepCounter(false); return; }
+    if (!isMobileMotionCapable()){
+      setWfStepStatus("Step Pace is only available on mobile devices with a motion sensor", "warn");
+      return;
+    }
+    if (typeof DeviceMotionEvent.requestPermission === "function"){
+      try {
+        const perm = await DeviceMotionEvent.requestPermission();
+        if (perm !== "granted"){ setWfStepStatus("Motion sensor permission declined", "warn"); return; }
+      } catch (_) {
+        setWfStepStatus("Enable Motion & Orientation in browser settings", "warn");
+        return;
+      }
+    }
+    if (!_pdrDetector && VUX && typeof VUX.createStepCadenceDetector === "function"){
+      _pdrDetector = VUX.createStepCadenceDetector({ strideMeters: 0.72 });
+    }
+    if (_pdrDetector) _pdrDetector.reset();
+    wf3d.pdrMeters = 0;
+    wf3d.pdrSteps = 0;
+    wf3d.pdrActive = true;
+    if (!_pdrListenerBound){
+      window.addEventListener("devicemotion", onPdrDeviceMotion, { passive: true });
+      _pdrListenerBound = true;
+    }
+    syncWfPdrAndDeadlineMeta();
+    setWfStepStatus("👣 Step Pace active — your blue dot advances as you walk", "ok");
+  }
+  if ($("wf-pdr-btn")) $("wf-pdr-btn").addEventListener("click", () => { toggleWfPdrStepCounter(); });
+  if ($("wf-pdr-hud")) $("wf-pdr-hud").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
+  if ($("wf-pdr-reset")) $("wf-pdr-reset").addEventListener("click", (e) => { e.stopPropagation(); resetWfPdrStepCounter(false); });
+
     return {
       wf3d,
       hasActiveMapLibreLayer,
@@ -3364,7 +3560,11 @@
       setWf3dMode,
       syncWfSatFabState,
       setWf3dExpanded,
-      handleWf3dSlabTap
+      handleWf3dSlabTap,
+      getWfPdrInterpolatedLatLon,
+      syncWfPdrAndDeadlineMeta,
+      resetWfPdrStepCounter,
+      stopWfPdrStepCounter
     };
   }
 

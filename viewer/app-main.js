@@ -759,13 +759,13 @@
     bootedFromIpGeo: false, ipGeoCity: "", ipGeoCountry: "", ipGeoLat: NaN, ipGeoLon: NaN,
     layer: "street", mapReady: false, enc: null,
     offlinePack: null, offlineMode: "city", selectedRadiusKm: 5, selectedCountryCode: null, selectedCountryTier: "standard", downloadAbort: null,
-    userLat: null, userLon: null, userAcc: null, userGpsAt: 0, heading: 0, hasCompass: false, watchId: null,
+    userLat: null, userLon: null, userAcc: null, userGpsAt: 0, userSpeed: null, heading: null, hasCompass: false, compassAt: 0, watchId: null,
     lastPhysicalScan: null, plaqueTrust: null,
     savedTarget: null, returnAnchor: null, pendingChoice: null, activeHub: null,
     areaDir: { official: [], unreviewed: [], buildings: [], venueGraphs: [], lastLat: null, lastLon: null, lastAt: 0 },
     dirSearch: "", dirBuilding: "", avoidConnectors: [], avoidConnectorLabels: [], lastTypedPlaceQuery: "",
     gpsWatchNavId: null, gpsOutdoorExitStreak: 0, gpsMode: "idle",
-    liveGpsRouteSnap: null, gpsMoveHeading: null,
+    liveGpsRouteSnap: null, gpsMoveHeading: null, gpsMoveAt: 0,
     viaPoint: null, prevTarget: null, prevScan: null, lastScan: null, trail: [], history: [], stepFree: false, scanHaptics: true, qrMode: "spot", qrThermal: false, currentNav: null,
     indoorPack: null, indoorFloor: "U0", indoor3D: true, view3D: false, pinCardOpen: false, selectedIndoorRoom: null, indoorHidden: false, floorFocus: false,
     activePanel: "", dirPrevLabel: "", dirFocusField: "to", dirPickOpen: false, dirAcIdx: -1, dirShowDetails: false, dirStepsExpanded: false, dirSelStepIdx: -1, dirViaStops: [], dirFromAssumed: false, outdoorFootSegs: {}, pannedAwayFromPin: false, searchBoxRev: 0, dirTargetRev: 0,
@@ -7337,6 +7337,7 @@
     if (activeIndFl && activeIndFl !== "U0") return null;
 
     const activeStep = o.activeStep || null;
+    const hasMappedIndoor = Boolean(activePack && Array.isArray(activePack.indoorFloors) && activePack.indoorFloors.some(f => f && Array.isArray(f.rooms) && f.rooms.length > 0));
     const mLat = CP.mPerDegLat(lat);
     const mLon = CP.mPerDegLon(lat);
     const subSegs = [];
@@ -7346,7 +7347,9 @@
       const flA = String(a.floor || "U0").toUpperCase();
       const flB = String(b.floor || "U0").toUpperCase();
       if (flA !== "U0" || flB !== "U0") continue;
-      const outdoorSeg = isOutdoorSegment(a, b, activePack) || !insideRoof;
+      // Never let noisy outdoor GPS bouncing near a mall edge hijack indoor Ground-Floor corridors
+      const segOutsideRoofs = !hasMappedIndoor || (!isPointInsideBuildingRoof(a.lat, a.lon, activePack) && !isPointInsideBuildingRoof(b.lat, b.lon, activePack));
+      const outdoorSeg = isOutdoorSegment(a, b, activePack) || (!insideRoof && segOutsideRoofs);
       if (!outdoorSeg) continue;
       const fKey = footSegKey(a, b);
       const foot = fKey && state.outdoorFootSegs && state.outdoorFootSegs[fKey];
@@ -7367,6 +7370,13 @@
     }
     if (!subSegs.length) return null;
 
+    const prevSnap = (state.liveGpsRouteSnap && state.liveGpsRouteSnap.ok && state.liveGpsRouteSnap.snapped && (Date.now() - (state.liveGpsRouteSnap.at || 0)) <= 30000)
+      ? state.liveGpsRouteSnap
+      : null;
+    const moveHdg = (typeof state.gpsMoveHeading === "number" && Number.isFinite(state.gpsMoveHeading) && (Date.now() - (state.gpsMoveAt || state.userGpsAt || 0)) <= 15000)
+      ? state.gpsMoveHeading
+      : ((state.hasCompass && typeof state.heading === "number" && Number.isFinite(state.heading) && (!state.compassAt || (Date.now() - state.compassAt) <= 8000)) ? state.heading : null);
+
     let best = null;
     for (let s = 0; s < subSegs.length; s++){
       const seg = subSegs[s];
@@ -7377,15 +7387,22 @@
       const t = len2 > 1e-6 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
       const px = ax + t * dx, py = ay + t * dy;
       const crossTrackM = Math.hypot(px, py);
-      // Mild preference for segments belonging to the current active step when two parallel paths cross
+      const segBrg = computeGeodesicBearingDeg(seg.lat0, seg.lon0, seg.lat1, seg.lon1);
+      // Heading-aware + forward-monotonic scoring prevents GPS jitter from snapping onto parallel return legs of U-turns!
       let score = crossTrackM;
       if (activeStep && isFinite(activeStep.startStopIdx) && isFinite(activeStep.endStopIdx)){
         if (seg.stopA >= activeStep.startStopIdx && seg.stopB <= activeStep.endStopIdx) score -= 2.5;
       }
+      if (prevSnap && typeof prevSnap.segIdx === "number" && s < prevSnap.segIdx - 1){
+        score += 6.0;
+      }
+      if (moveHdg !== null && segBrg !== null){
+        const hdgDiff = Math.abs(((segBrg - moveHdg + 540) % 360) - 180);
+        if (hdgDiff > 110) score += 12.0;
+      }
       if (!best || score < best.score){
         const projLat = seg.lat0 + t * (seg.lat1 - seg.lat0);
         const projLon = seg.lon0 + t * (seg.lon1 - seg.lon0);
-        const segBrg = computeGeodesicBearingDeg(seg.lat0, seg.lon0, seg.lat1, seg.lon1);
         best = { idx: s, seg, t, projLat, projLon, crossTrackM, score, segBrg };
       }
     }
@@ -7393,8 +7410,8 @@
 
     const snapLimitM = Math.max(24, Math.min(38, acc * 1.25));
     const snapped = best.crossTrackM <= snapLimitM;
-    // If far (>220 m) from this route (e.g., previewing a remote venue from home), don't hijack the route preview beacon
-    if (!snapped && (insideRoof || best.crossTrackM > 220)) return null;
+    // Off-route (!snapped): require accurate outdoor GPS (acc <= 25 m, <= 220 m away) so coarse drift never pulls the arrow off Step 1!
+    if (!snapped && (insideRoof || acc > 25 || best.crossTrackM > 220)) return null;
 
     // Compute exact remaining meters along the route polyline to the end of the active step (and to final stop)
     const stepEndStop = (activeStep && isFinite(activeStep.endStopIdx)) ? activeStep.endStopIdx : (pts.length - 1);
@@ -7406,17 +7423,22 @@
     }
     if (best.seg.stopB > stepEndStop) remainingStepM = 0;
     const passedStopIdx = best.t >= 0.85 ? best.seg.stopB : best.seg.stopA;
+    const rejoinBearing = !snapped ? computeGeodesicBearingDeg(lat, lon, best.projLat, best.projLon) : null;
 
     return {
       ok: true,
       snapped,
       lat: snapped ? best.projLat : lat,
       lon: snapped ? best.projLon : lon,
+      projLat: best.projLat,
+      projLon: best.projLon,
       rawLat: lat,
       rawLon: lon,
       accM: Math.round(acc),
       crossTrackM: Number(best.crossTrackM.toFixed(1)),
+      segIdx: best.idx,
       segBearing: best.segBrg,
+      rejoinBearing,
       stopA: best.seg.stopA,
       stopB: best.seg.stopB,
       passedStopIdx,
@@ -7455,7 +7477,11 @@
       else if (state.dirSelStepIdx >= 0 && activeStep && activeStep.fromPt) curPt = activeStep.fromPt;
 
       // Live outdoor/ground GPS projection: smoothly glide the blue navigation puck along paths between buildings!
-      const canUseLiveGps = Boolean(!isArrived && state.wfPreviewStepIdx < 0 && state.userLat !== null && state.userLon !== null);
+      const isPreviewingFutureStep = Boolean(
+        (wfOpen && state.wfPreviewStepIdx >= 0 && state.wfPreviewStepIdx !== state.wfActiveStepIdx) ||
+        (!wfOpen && state.dirSelStepIdx > 0)
+      );
+      const canUseLiveGps = Boolean(!isArrived && !isPreviewingFutureStep && state.userLat !== null && state.userLon !== null);
       const liveSnap = canUseLiveGps
         ? projectLiveGpsOntoRoute(state.userLat, state.userLon, state.userAcc, pts, { activeStep, activePack, activeIndFl })
         : null;
@@ -7464,8 +7490,12 @@
       }
 
       if (curPt && isFinite(curPt.lat) && isFinite(curPt.lon)){
-        // Compute forward walking bearing along active step (or next horizontal leg if currently on a vertical lift/escalator step!)
-        let routeBrg = (liveSnap && liveSnap.ok && isFinite(liveSnap.segBearing)) ? liveSnap.segBearing : null;
+        // Compute forward walking bearing along active step (or rejoin vector when off-route outdoors)
+        let routeBrg = (liveSnap && liveSnap.ok)
+          ? (liveSnap.snapped
+            ? (Number.isFinite(liveSnap.segBearing) ? liveSnap.segBearing : null)
+            : (Number.isFinite(liveSnap.rejoinBearing) ? liveSnap.rejoinBearing : (Number.isFinite(liveSnap.segBearing) ? liveSnap.segBearing : null)))
+          : null;
         const startScanIdx = (activeStep && isFinite(activeStep.startStopIdx)) ? activeStep.startStopIdx : (wfOpen ? rawArrIdx : 0);
         const curFlUp = (liveSnap && liveSnap.ok) ? "U0" : String(curPt.floor || "U0").toUpperCase();
         // 1. Prefer same-floor forward point >= 2.5m ahead along the route
@@ -7497,17 +7527,26 @@
             if (brg !== null){ routeBrg = brg; break; }
           }
         }
-        const plaqueBrg = (curPt.facing && isFinite(curPt.facing.viewerHeadingDeg))
+        const plaqueBrg = (!isPreviewingFutureStep && curPt.facing && Number.isFinite(curPt.facing.viewerHeadingDeg))
           ? ((curPt.facing.viewerHeadingDeg % 360) + 360) % 360
           : null;
-        const gpsMoveBrg = (liveSnap && liveSnap.ok && isFinite(state.gpsMoveHeading))
+        const gpsMoveAge = Date.now() - (state.gpsMoveAt || state.userGpsAt || 0);
+        const gpsMoveBrg = (!isPreviewingFutureStep && liveSnap && liveSnap.ok && Number.isFinite(state.gpsMoveHeading) && gpsMoveAge <= 30000)
           ? ((state.gpsMoveHeading % 360) + 360) % 360
           : null;
-        const bearing = (state.hasCompass && isFinite(state.heading))
-          ? ((state.heading % 360) + 360) % 360
-          : (gpsMoveBrg !== null ? gpsMoveBrg : (plaqueBrg !== null ? plaqueBrg : routeBrg));
+        const compassFresh = Boolean(!isPreviewingFutureStep && state.hasCompass && Number.isFinite(state.heading) && (!state.compassAt || (Date.now() - state.compassAt) <= 8000));
+        const compassBrg = compassFresh ? ((state.heading % 360) + 360) % 360 : null;
+        // Outdoors while actively walking (acc <= 20 m, recent movement >= 0.8 m/s), GPS course beats disturbed magnetometers!
+        const preferGpsWalking = Boolean(
+          gpsMoveBrg !== null && liveSnap && liveSnap.ok && !liveSnap.insideRoof &&
+          gpsMoveAge <= 8000 && (!Number.isFinite(state.userAcc) || state.userAcc <= 20) &&
+          (!Number.isFinite(state.userSpeed) || state.userSpeed >= 0.8)
+        );
+        const bearing = preferGpsWalking
+          ? gpsMoveBrg
+          : (compassBrg !== null ? compassBrg : (gpsMoveBrg !== null ? gpsMoveBrg : (plaqueBrg !== null ? plaqueBrg : routeBrg)));
         const aligned = Boolean(
-          (state.hasCompass || gpsMoveBrg !== null) && isFinite(bearing) && isFinite(routeBrg) &&
+          (compassBrg !== null || gpsMoveBrg !== null) && Number.isFinite(bearing) && Number.isFinite(routeBrg) &&
           Math.abs(((bearing - routeBrg + 540) % 360) - 180) <= 22
         );
         const isOutdoorPt = Boolean((liveSnap && liveSnap.ok && !liveSnap.insideRoof) || (activePack && !resolveEffectiveWingForPoint(curPt, activePack)));
@@ -7523,6 +7562,8 @@
           hasLiveCompass: Boolean(state.hasCompass),
           gpsLive: Boolean(liveSnap && liveSnap.ok),
           gpsSnapped: Boolean(liveSnap && liveSnap.ok && liveSnap.snapped),
+          rejoinLat: (liveSnap && liveSnap.ok && !liveSnap.snapped && Number.isFinite(liveSnap.projLat)) ? liveSnap.projLat : null,
+          rejoinLon: (liveSnap && liveSnap.ok && !liveSnap.snapped && Number.isFinite(liveSnap.projLon)) ? liveSnap.projLon : null,
           remainingStepM: (liveSnap && liveSnap.ok) ? liveSnap.remainingStepM : null,
           isNav: wfOpen,
           arrived: isArrived,
@@ -7531,13 +7572,16 @@
       }
     }
     const ev = (typeof evaluateLiveGpsOverlay === "function") ? evaluateLiveGpsOverlay() : null;
-    if (ev && ev.mode === "outdoor-strong" && (state.hasCompass || isFinite(state.heading))){
+    const outHeading = (state.hasCompass && Number.isFinite(state.heading))
+      ? ((state.heading % 360) + 360) % 360
+      : (Number.isFinite(state.gpsMoveHeading) && (Date.now() - (state.userGpsAt || 0)) <= 30000 ? ((state.gpsMoveHeading % 360) + 360) % 360 : null);
+    if (ev && ev.mode === "outdoor-strong" && outHeading !== null){
       return {
         lat: ev.lat,
         lon: ev.lon,
         floor: "U0",
         onActiveFl: true,
-        bearing: ((state.heading % 360) + 360) % 360,
+        bearing: outHeading,
         routeBrg: null,
         aligned: false,
         hasLiveCompass: Boolean(state.hasCompass),
@@ -7550,13 +7594,13 @@
   }
 
   function syncLiveYouPuckRotation(){
-    if (!liveYouMarker || !liveYouBeaconCache || !isFinite(liveYouBeaconCache.bearing)) return;
+    if (!liveYouMarker || !liveYouBeaconCache || !Number.isFinite(liveYouBeaconCache.bearing)) return;
     const el = liveYouMarker.getElement && liveYouMarker.getElement();
     if (!el) return;
     const mapBrg = (map && typeof map.getBearing === "function") ? map.getBearing() : 0;
     const relDeg = ((liveYouBeaconCache.bearing - mapBrg) % 360 + 360) % 360;
     const arr = el.querySelector(".istep-live-you-arrow");
-    if (arr) arr.style.transform = "rotate(" + relDeg.toFixed(1) + "deg)";
+    if (arr) setContinuousRotation(arr, relDeg);
   }
 
   function updateMapHeadingCone(ptsOverride){
@@ -7566,7 +7610,7 @@
     liveYouBeaconCache = beacon;
     const src = map.getSource("istep-heading-cone");
     if (src){
-      if (beacon && beacon.onActiveFl && !beacon.arrived && isFinite(beacon.bearing)){
+      if (beacon && beacon.onActiveFl && !beacon.arrived && Number.isFinite(beacon.bearing)){
         src.setData({
           type: "FeatureCollection",
           features: [{
@@ -7599,7 +7643,7 @@
   function computeDodgeOffsetFromYou(beacon){
     // Offset co-located Escalator/Lift/Door badges cleanly OUTSIDE the forward compass sweep fan!
     const cands = [[38, -26], [-38, -26], [38, 26], [-38, 26]];
-    if (!beacon || !isFinite(beacon.bearing)) return cands[0];
+    if (!beacon || !Number.isFinite(beacon.bearing)) return cands[0];
     const mapBrg = (map && typeof map.getBearing === "function") ? map.getBearing() : 0;
     const relRad = (beacon.bearing - mapBrg) * Math.PI / 180;
     const fx = Math.sin(relRad), fy = -Math.cos(relRad);
@@ -7768,7 +7812,7 @@
     if (showYou){
       try { youScreen = map.project([beacon.lon, beacon.lat]); } catch (_) {}
     }
-    const youRelRad = (showYou && isFinite(beacon.bearing)) ? ((beacon.bearing - mapBrg) * Math.PI / 180) : null;
+    const youRelRad = (showYou && Number.isFinite(beacon.bearing)) ? ((beacon.bearing - mapBrg) * Math.PI / 180) : null;
 
     // Seed avoidBoxes with A / B / via pin footprints so transfer callouts swing away from them
     const avoidBoxes = [];
@@ -8241,7 +8285,7 @@
       return { mode: "hidden", reason: "stale" };
     }
     const acc = (state.userAcc !== null && isFinite(state.userAcc) && state.userAcc > 0) ? state.userAcc : 15;
-    if (acc > 55){
+    if (acc > 45){
       return { mode: "hidden", reason: "coarse-accuracy" };
     }
     if (isIndoorQrLocked() && state.gpsMode === "indoor-locked"){
@@ -8255,22 +8299,22 @@
     if (insideRoof && hasIndoorFloor && activeFl !== "U0"){
       return { mode: "hidden", reason: "non-ground-floor" };
     }
-    if (!insideRoof && acc <= 35){
+    if (!insideRoof && acc <= 28){
       return {
         mode: "outdoor-strong",
         lat: state.userLat,
         lon: state.userLon,
         accM: Math.round(acc),
-        radiusM: Math.max(4, Math.min(35, acc))
+        radiusM: Math.max(4, Math.min(24, acc))
       };
     }
-    if (acc <= 48 && (!insideRoof || acc <= 38)){
+    if (acc <= 42 && (!insideRoof || acc <= 28)){
       return {
         mode: "approx-halo",
         lat: state.userLat,
         lon: state.userLon,
         accM: Math.round(acc),
-        radiusM: Math.max(10, Math.min(44, acc)),
+        radiusM: Math.max(8, Math.min(28, acc)),
         insideRoof
       };
     }
@@ -8282,15 +8326,35 @@
     if (!map || !state.mapReady) return ev;
     // Always sync live route beacon & moving blue arrow puck BEFORE drawing raw GPS dot so they glide in unison with zero duplicate dots!
     const beaconNow = (typeof updateMapHeadingCone === "function") ? updateMapHeadingCone() : liveYouBeaconCache;
+    const hasActiveRouteBeacon = Boolean(liveYouMarker && beaconNow && beaconNow.fromRoute && beaconNow.onActiveFl && !beaconNow.arrived);
     const puckShowsLiveGps = Boolean(liveYouMarker && beaconNow && beaconNow.gpsLive && beaconNow.onActiveFl && !beaconNow.arrived);
     const src = map.getSource("istep-live-gps");
     if (src){
-      if (ev.mode === "hidden"){
+      // Strict "One YOU" rule: when an active indoor/coarse route already displays the blue YOU arrow, NEVER draw a second detached GPS dot or giant circle!
+      if (ev.mode === "hidden" || (hasActiveRouteBeacon && !puckShowsLiveGps)){
         src.setData({ type: "FeatureCollection", features: [] });
+      } else if (puckShowsLiveGps){
+        const feats = [];
+        // Keep on-route accuracy circle tight & subtle (hide if >25 m, cap visual radius <=18 m so it never swamps the screen)
+        if (ev.accM <= 25){
+          const ring = buildMetricCircleRing(beaconNow.lat, beaconNow.lon, Math.min(18, ev.radiusM), 36);
+          feats.push({
+            type: "Feature",
+            properties: { role: ev.mode === "outdoor-strong" ? "gps-halo-solid" : "gps-halo-dashed" },
+            geometry: { type: "Polygon", coordinates: [ring] }
+          });
+        }
+        // Dashed blue walk-to-path bridge when outdoors 25-220 m off-route so the user sees exactly how to join the path
+        if (!beaconNow.gpsSnapped && Number.isFinite(beaconNow.rejoinLat) && Number.isFinite(beaconNow.rejoinLon)){
+          feats.push({
+            type: "Feature",
+            properties: { role: "gps-rejoin-line" },
+            geometry: { type: "LineString", coordinates: [[beaconNow.lon, beaconNow.lat], [beaconNow.rejoinLon, beaconNow.rejoinLat]] }
+          });
+        }
+        src.setData({ type: "FeatureCollection", features: feats });
       } else {
-        const ringLat = puckShowsLiveGps ? beaconNow.lat : ev.lat;
-        const ringLon = puckShowsLiveGps ? beaconNow.lon : ev.lon;
-        const ring = buildMetricCircleRing(ringLat, ringLon, ev.radiusM, 36);
+        const ring = buildMetricCircleRing(ev.lat, ev.lon, ev.radiusM, 36);
         const feats = [
           {
             type: "Feature",
@@ -8298,7 +8362,7 @@
             geometry: { type: "Polygon", coordinates: [ring] }
           }
         ];
-        if (ev.mode === "outdoor-strong" && !puckShowsLiveGps){
+        if (ev.mode === "outdoor-strong"){
           feats.push({
             type: "Feature",
             properties: { role: "gps-dot" },
@@ -8308,7 +8372,7 @@
         src.setData({ type: "FeatureCollection", features: feats });
       }
     }
-    if (ev.mode === "approx-halo" && !puckShowsLiveGps && window.maplibregl){
+    if (ev.mode === "approx-halo" && !puckShowsLiveGps && !hasActiveRouteBeacon && window.maplibregl){
       const lblTxt = "±" + fmtDist(ev.accM, { minOne: true }).replace(/\s+/, "");
       if (!liveGpsApproxMarker){
         const el = document.createElement("div");
@@ -8344,6 +8408,7 @@
     simulateHeading(deg){
       state.heading = ((Number(deg) % 360) + 360) % 360;
       state.hasCompass = true;
+      state.compassAt = Date.now();
       if ($("wayfind-modal") && $("wayfind-modal").classList.contains("show")) updateWayfindCompass();
       return typeof updateMapHeadingCone === "function" ? updateMapHeadingCone() : null;
     },
@@ -8355,8 +8420,10 @@
       if (o.gpsMode) state.gpsMode = o.gpsMode;
       return updateLiveGpsOverlay();
     },
-    simulateNavFix(lat, lon, accM, heading){
-      handleLiveNavGpsFix(lat, lon, isFinite(accM) ? accM : 8, heading);
+    computeCompassHeadingFromOrientation,
+    smoothHeadingDeg,
+    simulateNavFix(lat, lon, accM, heading, speed){
+      handleLiveNavGpsFix(lat, lon, Number.isFinite(accM) ? accM : 8, heading, speed);
       return {
         overlay: evaluateLiveGpsOverlay(),
         beacon: liveYouBeaconCache,
@@ -10763,6 +10830,8 @@
       map.on("rotate", () => {
         if (typeof syncLiveYouPuckRotation === "function") syncLiveYouPuckRotation();
         if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
+        const bnSvg = $("btn-north") && $("btn-north").querySelector("svg");
+        if (bnSvg && typeof map.getBearing === "function") setContinuousRotation(bnSvg, -map.getBearing());
       });
       map.on("pitch", () => {
         if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
@@ -12372,6 +12441,7 @@
         const rmCodeL = rm.roomCode || (rmMetaL && rmMetaL.roomCode) || "";
         const rmAl = (Array.isArray(rm.aliases) && rm.aliases.length ? rm.aliases : ((rmMetaL && rmMetaL.aliases) || [])).join(" ");
         const rmNt = rm.note || (rmMetaL && rmMetaL.note) || "";
+        const rmAreaM2 = (LOD && typeof LOD.ringAreaM2 === "function" && Array.isArray(rm.polygon) && rm.polygon.length >= 4 && !(LOD.isPointOnlyRoomVisual && LOD.isPointOnlyRoomVisual(rm, isUnofficialAiPack(pk)))) ? LOD.ringAreaM2(rm.polygon) : 0;
         items.push({
           kind: "room",
           roomId: rm.id,
@@ -12381,6 +12451,7 @@
           floorOrder: flOrder,
           wing: wingStr,
           category: rm.category || "room",
+          areaM2: rmAreaM2,
           zone: rmZone,
           zoneColor: rmZCol,
           roomCode: rmCodeL,
@@ -13648,85 +13719,9 @@
     return { code, slug, url: info.url, note: info.safeNote, subtitle, floor: state.floor, spot: state.spot, thermal: state.qrThermal };
   }
   async function renderQrCardPngBlob(){
-    if (!TRUST) await ensureExtrasChunkLoaded();
-    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch(e){} }
-    return new Promise((resolve, reject) => {
-      const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
-      if (!svgEl) return reject(new Error("QR not ready"));
-      const m = getQrExportMeta();
-      const svgXml = new XMLSerializer().serializeToString(svgEl);
-      const svgUrl = URL.createObjectURL(new Blob([svgXml], { type: "image/svg+xml;charset=utf-8" }));
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(svgUrl);
-        const W = 900, H = 1140;
-        const c = document.createElement("canvas");
-        c.width = W; c.height = H;
-        const ctx = c.getContext("2d");
-        const bw = m.thermal;
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, W, H);
-        // Outer card border
-        ctx.strokeStyle = bw ? "#000000" : "#181A17";
-        ctx.lineWidth = 10;
-        ctx.strokeRect(24, 24, W - 48, H - 48);
-        // Header strip
-        ctx.fillStyle = bw ? "#000000" : "#181A17";
-        ctx.fillRect(24, 24, W - 48, 116);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "800 36px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("INDOORSTEP  ·  SCAN FOR EXACT SPOT", W / 2, 78);
-        ctx.fillStyle = bw ? "#FFFFFF" : "#7FD5B0";
-        ctx.font = "600 22px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-        ctx.fillText(bw ? "203 DPI THERMAL SHIPPING / DOOR LABEL" : "100% OFFLINE · OPENS GOOGLE / APPLE MAPS & 3D GUIDE", W / 2, 116);
-        // Crisp QR image centered + Layer 1 anti-tamper corner registration frame
-        const qrSize = 550;
-        const qrX = (W - qrSize) / 2, qrY = 176;
-        if (TRUST && TRUST.drawTamperFrameOnCanvas && !bw) {
-          TRUST.drawTamperFrameOnCanvas(ctx, qrX, qrY, qrSize, { thermal: bw, verified: Boolean(state.plaqueTrust && state.plaqueTrust.status === "verified") });
-        }
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
-        // Main IndoorStep code
-        ctx.fillStyle = bw ? "#000000" : "#14533C";
-        const codeFont = m.code.length > 26 ? 28 : (m.code.length > 18 ? 38 : 48);
-        ctx.font = "800 " + codeFont + "px 'Source Code Pro', Consolas, Menlo, 'DejaVu Sans Mono', monospace";
-        ctx.fillText(m.code, W / 2, 804, W - 110);
-        // Floor / Sign / Note highlight pill
-        const badgeParts = [];
-        if (m.floor) badgeParts.push("FLOOR " + m.floor);
-        if (m.spot) badgeParts.push("SIGN " + m.spot);
-        if (m.note) badgeParts.push(m.note);
-        if (badgeParts.length){
-          const bTxt = badgeParts.join("  ·  ");
-          ctx.fillStyle = bw ? "#000000" : "#C93B2B";
-          ctx.fillRect(72, 832, W - 144, 62);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = "800 28px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-          ctx.fillText(bTxt, W / 2, 873, W - 180);
-        }
-        // Summary + Share URL + Anti-Phishing Trust Footer
-        ctx.fillStyle = bw ? "#000000" : "#334155";
-        ctx.font = "600 23px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-        ctx.fillText(m.subtitle, W / 2, badgeParts.length ? 940 : 882, W - 110);
-        ctx.fillStyle = bw ? "#000000" : "#676D65";
-        ctx.font = "600 19px 'Source Code Pro', Consolas, Menlo, 'DejaVu Sans Mono', monospace";
-        ctx.fillText(m.url, W / 2, 998, W - 110);
-        // Layer 1 anti-phishing bar
-        ctx.fillStyle = bw ? "#000000" : "#F2F8F5";
-        if (!bw) ctx.fillRect(48, 1026, W - 96, 66);
-        ctx.fillStyle = bw ? "#000000" : "#14533C";
-        ctx.font = "800 17px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-        ctx.fillText((TRUST && TRUST.PLAQUE_TRUST_LINE) || "LOCATION ONLY · ALWAYS indoorstep.org · NEVER ASKS FOR PAYMENT OR LOGIN", W / 2, 1054, W - 116);
-        ctx.fillStyle = bw ? "#000000" : "#4A5A6D";
-        ctx.font = "600 16px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
-        ctx.fillText((TRUST && TRUST.PLAQUE_CHECK_LINE) || "Check that scanned code & floor match permanent text above · indoorstep.org", W / 2, 1080, W - 116);
-        c.toBlob(blob => blob ? resolve({ blob, meta: m }) : reject(new Error("PNG export failed")), "image/png");
-      };
-      img.onerror = () => { URL.revokeObjectURL(svgUrl); reject(new Error("SVG render failed")); };
-      img.src = svgUrl;
-    });
+    const ui = await ensureSecondaryUiReady();
+    if (!ui || typeof ui.renderQrCardPngBlob !== "function") throw new Error("PNG export unavailable");
+    return ui.renderQrCardPngBlob();
   }
   function triggerBlobDownload(blob, filename){
     const a = document.createElement("a");
@@ -13791,42 +13786,15 @@
     });
   }
   if ($("qr-exp-print")){
-    $("qr-exp-print").addEventListener("click", () => {
-      const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
-      if (!svgEl) return;
-      const m = getQrExportMeta();
-      const pInfo = buildQrUrlAndPayload(true);
-      const printUrl = (!state.qrThermal && pInfo && pInfo.url) ? pInfo.url : m.url;
-      let printSvg = svgEl.outerHTML;
-      if (!state.qrThermal && pInfo && pInfo.qrPayload){
-        if (BRAND && BRAND.makeQR) printSvg = BRAND.makeQR(pInfo.qrPayload, { size: 220 }).svg;
-        else if (typeof QR !== "undefined" && QR.makeSvg) printSvg = QR.makeSvg(pInfo.qrPayload);
-      }
-      const w = window.open("", "_blank", "width=540,height=740");
-      if (!w){ toast("Allow popups to print door plaque"); return; }
-      const tagLine = [m.floor ? ("FLOOR " + m.floor) : "", m.spot ? ("SIGN " + m.spot) : "", m.note || ""].filter(Boolean).join(" · ");
-      const trustFooter = (TRUST && TRUST.PLAQUE_TRUST_LINE) || "LOCATION ONLY · ALWAYS indoorstep.org · NEVER ASKS FOR PAYMENT OR LOGIN";
-      w.document.write('<!doctype html><html><head><title>IndoorStep Plaque — ' + escapeHtml(m.code) + '</title><style>body{font-family:"Lato","Source Sans 3",-apple-system,sans-serif;padding:24px;background:#F4F1EA;text-align:center}.card{max-width:420px;margin:0 auto;background:#fff;border:4px solid #181A17;border-radius:14px;padding:20px;position:relative}.hdr{background:#181A17;color:#fff;font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:8px;letter-spacing:.04em;margin-bottom:14px}.qr-frame{display:inline-flex;justify-content:center;padding:10px;border:2px dashed #CBD5E1;border-radius:8px;position:relative;margin:4px 0 8px}.qr-frame::before,.qr-frame::after{content:"";position:absolute;width:22px;height:22px;border:4px solid #C93B2B}.qr-frame::before{top:-2px;left:-2px;border-right:none;border-bottom:none}.qr-frame::after{bottom:-2px;right:-2px;border-left:none;border-top:none}.code{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:19px;font-weight:800;color:#14533C;word-break:break-all;margin:8px 0 5px}.tag{display:inline-block;background:#C93B2B;color:#fff;font-weight:800;font-size:13.5px;padding:5px 14px;border-radius:6px;margin:5px 0}.sub{font-size:12.6px;color:#334155;margin:5px 0}.url{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:11.2px;color:#676D65;word-break:break-all;margin-bottom:10px}.safe{background:#F2F8F5;border:1px solid #B7D8C9;border-radius:7px;padding:7px 10px;font-size:10.5px;font-weight:800;color:#14533C;letter-spacing:.02em;line-height:1.4}.safe small{display:block;font-weight:600;color:#475569;margin-top:2px}@media print{button{display:none}body{background:#fff;padding:0}}</style></head><body><button onclick="window.print()" style="margin-bottom:14px;padding:8px 18px;font-weight:700;cursor:pointer">Print Anti-Tamper Plaque</button><div class="card"><div class="hdr">INDOORSTEP &middot; SCAN FOR EXACT SPOT</div><div class="qr-frame">' + printSvg + '</div><div class="code">' + escapeHtml(m.code) + '</div>' + (tagLine ? ('<div class="tag">' + escapeHtml(tagLine) + '</div>') : '') + '<div class="sub">' + escapeHtml(m.subtitle) + '</div><div class="url">' + escapeHtml(printUrl) + '</div><div class="safe">' + escapeHtml(trustFooter) + '<small>Verify scanned code &amp; floor match this permanent sign &middot; Mount behind acrylic or rivet</small></div></div></body></html>');
-      w.document.close();
+    $("qr-exp-print").addEventListener("click", async () => {
+      const ui = await ensureSecondaryUiReady();
+      if (ui && ui.printQrPlaqueCard) ui.printQrPlaqueCard();
     });
   }
   if ($("qr-exp-nfc")){
     $("qr-exp-nfc").addEventListener("click", async () => {
-      if (!TRUST) await ensureExtrasChunkLoaded();
-      const m = getQrExportMeta();
-      const pInfo = buildQrUrlAndPayload(true);
-      const nfcUrl = (pInfo && pInfo.url) ? pInfo.url : m.url;
-      if (!TRUST || !TRUST.writeNfcPlaque){ copyText(nfcUrl, "NFC NDEF URL"); return; }
-      toast("📡 Hold blank NTAG213 tag near phone (or copying NDEF URI)...");
-      const res = await TRUST.writeNfcPlaque(nfcUrl);
-      if (res.ok){
-        toast("✓ " + res.message);
-      } else if (res.mode === "fallback"){
-        copyText(nfcUrl, "NDEF URI (write & permanently lock in NFC Tools)");
-        toast("Copied NDEF URI — write & lock NTAG213 chip in NFC Tools!");
-      } else {
-        toast(res.message);
-      }
+      const ui = await ensureSecondaryUiReady();
+      if (ui && ui.writeQrNfcPlaque) await ui.writeQrNfcPlaque();
     });
   }
   if ($("pin-copy-inline")){
@@ -14452,26 +14420,35 @@
     state.gpsOutdoorExitStreak = 0;
   }
   let _lastGpsCourseLat = null, _lastGpsCourseLon = null;
-  let _lastGpsCamLat = null, _lastGpsCamLon = null, _lastGpsCamAt = 0;
+  let _lastGpsCamLat = null, _lastGpsCamLon = null, _lastGpsCamAt = 0, _lastGpsCamBrg = null, _pendingGpsCamBrg = null;
   let _lastGpsBannerRemM = null;
 
-  function handleLiveNavGpsFix(lat, lon, accM, heading){
-    if (!isFinite(lat) || !isFinite(lon)) return;
+  function handleLiveNavGpsFix(lat, lon, accM, heading, speed){
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
     // Skip speculative Eiffel-Tower / default-pin /v1/directory fetch while a ?packId= venue is still loading on boot
     if (state.bootPackLoading) return;
     const prevLat = _lastGpsCourseLat, prevLon = _lastGpsCourseLon;
     state.userLat = lat; state.userLon = lon;
-    state.userAcc = isFinite(accM) ? accM : null;
+    state.userAcc = Number.isFinite(accM) ? accM : null;
+    state.userSpeed = Number.isFinite(speed) ? speed : null;
     state.userGpsAt = Date.now();
-    if (isFinite(heading) && heading >= 0){
-      state.gpsMoveHeading = heading;
-      if (!state.hasCompass) state.heading = heading;
+    // Strict GPS heading guard: never treat null/NaN or stationary Qualcomm/MediaTek 0 deg (speed < 0.5 m/s) as Due North!
+    const hasSpeedNum = Number.isFinite(speed);
+    const validGpsHeading = Number.isFinite(heading) && heading >= 0 && heading <= 360 && (
+      hasSpeedNum ? speed >= 0.5 : !(speed === null && heading === 0)
+    );
+    if (validGpsHeading){
+      state.gpsMoveHeading = ((heading % 360) + 360) % 360;
+      state.gpsMoveAt = Date.now();
+      if (!state.hasCompass) state.heading = state.gpsMoveHeading;
+      _lastGpsCourseLat = lat; _lastGpsCourseLon = lon;
     } else if (prevLat !== null && prevLon !== null){
       const stepDeltaM = CP.haversineMeters(prevLat, prevLon, lat, lon);
-      if (stepDeltaM >= 3.0){
+      if (stepDeltaM >= 3.5){
         const cog = computeGeodesicBearingDeg(prevLat, prevLon, lat, lon);
         if (cog !== null){
           state.gpsMoveHeading = cog;
+          state.gpsMoveAt = Date.now();
           if (!state.hasCompass) state.heading = cog;
         }
         _lastGpsCourseLat = lat; _lastGpsCourseLon = lon;
@@ -14576,11 +14553,13 @@
       }
     }
 
-    // Live distance countdown & smooth 2.5D Chase POV / 2D Nav camera glide along the moving blue dot!
+    // Live distance countdown, live compass segment bearing refresh & smooth 2.5D Chase POV / 2D Nav camera glide!
     if (wfOpen && liveSnap && liveSnap.ok && state.wfPreviewStepIdx < 0){
-      if (isFinite(liveSnap.remainingStepM) && (_lastGpsBannerRemM === null || Math.abs(liveSnap.remainingStepM - _lastGpsBannerRemM) >= 3)){
+      if (Number.isFinite(liveSnap.remainingStepM) && (_lastGpsBannerRemM === null || Math.abs(liveSnap.remainingStepM - _lastGpsBannerRemM) >= 3)){
         _lastGpsBannerRemM = liveSnap.remainingStepM;
         if (typeof renderWayfindStep === "function") renderWayfindStep(false);
+      } else if (typeof updateWayfindCompass === "function"){
+        updateWayfindCompass();
       }
       const nowMs = Date.now();
       const camMovedM = (_lastGpsCamLat === null || _lastGpsCamLon === null)
@@ -14592,9 +14571,29 @@
         _lastGpsCamLat = liveSnap.lat;
         _lastGpsCamLon = liveSnap.lon;
         _lastGpsCamAt = nowMs;
-        const followBrg = wf3d.map2dNorthUp
+        const rawFollowBrg = wf3d.map2dNorthUp
           ? 0
-          : (isFinite(liveSnap.segBearing) ? liveSnap.segBearing : (isFinite(wf3d.map2dBearing) ? wf3d.map2dBearing : 0));
+          : ((liveSnap.snapped && liveSnap.accM <= 25 && Number.isFinite(liveSnap.segBearing))
+            ? liveSnap.segBearing
+            : (Number.isFinite(wf3d.map2dBearing) ? wf3d.map2dBearing : 0));
+        // Hysteresis: require bearing changes >= 18 deg to persist across 2 fixes so 1 noisy GPS jump never spins the map!
+        let followBrg = rawFollowBrg;
+        if (!wf3d.map2dNorthUp && Number.isFinite(_lastGpsCamBrg)){
+          const brgDelta = Math.abs(((rawFollowBrg - _lastGpsCamBrg + 540) % 360) - 180);
+          if (brgDelta < 18){
+            followBrg = _lastGpsCamBrg;
+            _pendingGpsCamBrg = null;
+          } else if (_pendingGpsCamBrg === null || Math.abs(((rawFollowBrg - _pendingGpsCamBrg + 540) % 360) - 180) > 28){
+            _pendingGpsCamBrg = rawFollowBrg;
+            followBrg = _lastGpsCamBrg;
+          } else {
+            _pendingGpsCamBrg = null;
+            _lastGpsCamBrg = rawFollowBrg;
+          }
+        } else {
+          _lastGpsCamBrg = rawFollowBrg;
+          _pendingGpsCamBrg = null;
+        }
         // Forward-bias camera center slightly ahead along the path in 2.5D POV so the moving dot sits comfortably in lower third
         let cLat = liveSnap.lat, cLon = liveSnap.lon;
         if (typeof isWfMapLibrePov === "function" && isWfMapLibrePov() && isFinite(followBrg)){
@@ -14636,7 +14635,7 @@
     if (!navigator.geolocation || state.gpsWatchNavId !== null) return;
     state.gpsMode = isIndoorQrLocked() ? "indoor-locked" : "outdoor-live";
     state.gpsWatchNavId = navigator.geolocation.watchPosition(
-      p => handleLiveNavGpsFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.heading),
+      p => handleLiveNavGpsFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.heading, p.coords.speed),
       () => {},
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 12000 }
     );
@@ -15939,8 +15938,11 @@
     prettyFloorName: (...a) => prettyFloorName(...a),
     shortFloorPill: (...a) => shortFloorPill(...a),
     renderWayfindStep: (...a) => renderWayfindStep(...a),
-    resetWfPdrStepCounter: (...a) => resetWfPdrStepCounter(...a),
-    toggleWfReanchor: (...a) => toggleWfReanchor(...a)
+    updateWayfindCompass: (...a) => updateWayfindCompass(...a),
+    toggleWfReanchor: (...a) => toggleWfReanchor(...a),
+    VUX,
+    getLiveYouMarker: () => liveYouMarker,
+    enableTargetTimeCountdown: () => ENABLE_TARGET_TIME_COUNTDOWN
   });
   let _nav3dImpl = (window.IndoorStepNav3D && typeof window.IndoorStepNav3D.init === "function")
     ? window.IndoorStepNav3D.init({ ..._nav3dInitDeps() })
@@ -15992,6 +15994,10 @@
   const syncWfSatFabState = (...a) => _nav3dImpl ? _nav3dImpl.syncWfSatFabState(...a) : undefined;
   const setWf3dExpanded = (...a) => _nav3dImpl ? _nav3dImpl.setWf3dExpanded(...a) : undefined;
   const handleWf3dSlabTap = (...a) => _nav3dImpl ? _nav3dImpl.handleWf3dSlabTap(...a) : false;
+  const getWfPdrInterpolatedLatLon = (...a) => _nav3dImpl ? _nav3dImpl.getWfPdrInterpolatedLatLon(...a) : null;
+  const syncWfPdrAndDeadlineMeta = (...a) => _nav3dImpl ? _nav3dImpl.syncWfPdrAndDeadlineMeta(...a) : undefined;
+  const resetWfPdrStepCounter = (...a) => _nav3dImpl ? _nav3dImpl.resetWfPdrStepCounter(...a) : undefined;
+  const stopWfPdrStepCounter = (...a) => _nav3dImpl ? _nav3dImpl.stopWfPdrStepCounter(...a) : undefined;
 
   function parseFloorNumeric(fl){
     if (!fl) return 0;
@@ -16603,9 +16609,22 @@
       if (endIdx >= n) endIdx = n - 1;
       const endPt = stops[endIdx];
       let firstHopPt = stops[Math.min(i + 1, endIdx)];
-      // Pick first meaningful waypoint (>= 12 m away along the run) for initial compass bearing so micro-jitter stubs don't skew heading
+      // Pick first meaningful leg (>= 4 m) so doorway micro-stubs don't skew heading, and refine to >= 12 m ONLY while staying straight (<= 35 deg) so corners/U-turns never aim diagonally or backwards!
+      let nearLegPt = null, nearLegBrg = null;
       for (let hi = i + 1; hi <= endIdx; hi++){
-        if (CP.haversineMeters(a.lat, a.lon, stops[hi].lat, stops[hi].lon) >= 12){ firstHopPt = stops[hi]; break; }
+        const dHi = CP.haversineMeters(a.lat, a.lon, stops[hi].lat, stops[hi].lon);
+        if (!nearLegPt && dHi >= 4){
+          nearLegPt = stops[hi];
+          firstHopPt = nearLegPt;
+          nearLegBrg = computeGeodesicBearingDeg(a.lat, a.lon, nearLegPt.lat, nearLegPt.lon);
+        }
+        if (dHi >= 12){
+          const farBrg = computeGeodesicBearingDeg(a.lat, a.lon, stops[hi].lat, stops[hi].lon);
+          if (nearLegBrg === null || farBrg === null || Math.abs(((farBrg - nearLegBrg + 540) % 360) - 180) <= 35){
+            firstHopPt = stops[hi];
+          }
+          break;
+        }
       }
       const fEnd = String(endPt.floor || "").toUpperCase();
       const fStart = String(a.floor || "").toUpperCase();
@@ -16791,20 +16810,24 @@
   function updateWayfindCompass(){
     if (!$("wayfind-modal").classList.contains("show") || !state.currentNav) return;
     const steps = state.wfSteps || [];
+    const isArrived = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
+    const chHud = $("wf-3d-compass-hud");
+    const chNeedle = $("wf-3d-ch-needle");
+    const chTxt = $("wf-3d-ch-txt");
+    if (isArrived){
+      if (chHud) chHud.classList.remove("has-live-compass", "aligned", "is-map-nav");
+      return;
+    }
     const showIdx = state.wfPreviewStepIdx >= 0 ? state.wfPreviewStepIdx : state.wfActiveStepIdx;
     const curStep = (showIdx >= 0 && showIdx < steps.length) ? steps[showIdx] : null;
+    const isLiveStep = state.wfPreviewStepIdx < 0 && showIdx === state.wfActiveStepIdx;
     if (curStep && (curStep.kind === "lift" || curStep.kind === "stairs" || curStep.kind === "escalator")){
-      const vDeg = curStep.deltaFloors < 0 ? "180" : "0";
-      $("wf-arrow").style.transform = "rotate(" + vDeg + "deg)";
+      const vDeg = curStep.deltaFloors < 0 ? 180 : 0;
+      setContinuousRotation($("wf-arrow"), vDeg);
       $("wf-arrow").classList.add("aligned");
       $("wf-ring").classList.add("aligned");
-      const chHudV = $("wf-3d-compass-hud"), chNeedleV = $("wf-3d-ch-needle"), chTxtV = $("wf-3d-ch-txt");
-      if (chNeedleV) chNeedleV.style.transform = "rotate(" + vDeg + "deg)";
-      if (chHudV){
-        chHudV.classList.add("aligned");
-        chHudV.classList.toggle("has-live-compass", Boolean(state.hasCompass));
-      }
-      if (chTxtV) chTxtV.textContent = ($("wf-dist") ? $("wf-dist").textContent.trim() : "") || (curStep.deltaFloors < 0 ? "Go Down" : "Go Up");
+      // Hide horizontal compass pill on vertical floor changes so a downward arrow is never misread as "Turn around"
+      if (chHud) chHud.classList.remove("has-live-compass", "aligned", "is-map-nav");
       const pill = $("wf-align-pill");
       pill.style.display = "";
       pill.classList.add("aligned");
@@ -16815,34 +16838,74 @@
           : (curStep.kind === "escalator" ? "Escalator" : "Stairs"));
       return;
     }
+    // Never mix live physical body heading on current floor into a previewed future step on another floor!
+    if (!isLiveStep){
+      if (chHud) chHud.classList.remove("has-live-compass", "aligned", "is-map-nav");
+      const navP = state.currentNav;
+      if (navP && Number.isFinite(navP.bearing)) setContinuousRotation($("wf-arrow"), navP.bearing);
+      $("wf-arrow").classList.remove("aligned");
+      $("wf-ring").classList.remove("aligned");
+      const pillP = $("wf-align-pill");
+      if (pillP){ pillP.style.display = "none"; pillP.textContent = ""; }
+      return;
+    }
     const nav = state.currentNav;
-    const rel = state.hasCompass ? ((nav.bearing - state.heading + 360) % 360) : nav.bearing;
+    const liveSnap = state.liveGpsRouteSnap;
+    const liveSnapFresh = Boolean(liveSnap && liveSnap.ok && (Date.now() - (liveSnap.at || 0)) <= 30000);
+    const isOffRouteRejoin = Boolean(liveSnapFresh && !liveSnap.snapped && Number.isFinite(liveSnap.rejoinBearing));
+    const liveSegBrg = (liveSnapFresh && liveSnap.snapped && Number.isFinite(liveSnap.segBearing)) ? liveSnap.segBearing : null;
+    const targetBrg = isOffRouteRejoin
+      ? liveSnap.rejoinBearing
+      : (liveSegBrg !== null ? liveSegBrg : (Number.isFinite(nav.bearing) ? nav.bearing : 0));
+    const compassFresh = Boolean(state.hasCompass && Number.isFinite(state.heading) && (!state.compassAt || (Date.now() - state.compassAt) <= 8000));
+    const gpsMoveAge = Date.now() - (state.gpsMoveAt || state.userGpsAt || 0);
+    const hasGpsMove = Boolean(liveSnapFresh && Number.isFinite(state.gpsMoveHeading) && gpsMoveAge <= 20000);
+    const preferGpsWalking = Boolean(
+      hasGpsMove && !liveSnap.insideRoof && gpsMoveAge <= 8000 &&
+      (!Number.isFinite(state.userAcc) || state.userAcc <= 20) &&
+      (!Number.isFinite(state.userSpeed) || state.userSpeed >= 0.8)
+    );
+    const hasLiveHeading = compassFresh || hasGpsMove;
+    const userHeading = preferGpsWalking ? state.gpsMoveHeading : (compassFresh ? state.heading : (hasGpsMove ? state.gpsMoveHeading : null));
+    const rel = (hasLiveHeading && userHeading !== null) ? (((targetBrg - userHeading) % 360 + 360) % 360) : ((targetBrg % 360 + 360) % 360);
     const diff = Math.min(rel, 360 - rel);
-    const aligned = state.hasCompass && diff <= 20;
-    $("wf-arrow").style.transform = "rotate(" + rel.toFixed(1) + "deg)";
+    const aligned = hasLiveHeading && diff <= 20;
+    const inMapNav = Boolean(typeof isWfMapLibreMode === "function" && isWfMapLibreMode());
+    setContinuousRotation($("wf-arrow"), rel);
     $("wf-arrow").classList.toggle("aligned", aligned);
     $("wf-ring").classList.toggle("aligned", aligned);
-    // Sync compact inline 3D Compass HUD pill (bottom-left of 3D canvas!)
-    const chHud = $("wf-3d-compass-hud");
-    const chNeedle = $("wf-3d-ch-needle");
-    const chTxt = $("wf-3d-ch-txt");
-    if (chNeedle) chNeedle.style.transform = "rotate(" + rel.toFixed(1) + "deg)";
+    // Sync compact inline Compass HUD pill: in MapLibre 2D/POV, hide redundant opposing needle and show crisp directional cue!
+    if (chNeedle) setContinuousRotation(chNeedle, rel);
     if (chHud){
       chHud.classList.toggle("aligned", aligned);
-      chHud.classList.toggle("has-live-compass", Boolean(state.hasCompass));
+      chHud.classList.toggle("is-map-nav", inMapNav);
+      chHud.classList.toggle("has-live-compass", hasLiveHeading || isOffRouteRejoin);
     }
     if (chTxt){
-      const distLbl = $("wf-dist") ? $("wf-dist").textContent.trim() : "";
-      chTxt.textContent = aligned ? ("Straight ahead · " + distLbl.replace(/^Head\s+/i, "")) : distLbl.replace(/^Head\s+/i, "");
+      if (isOffRouteRejoin){
+        const rDist = fmtDist(Math.max(5, Math.round(liveSnap.crossTrackM || 0)));
+        const rDir = hasLiveHeading ? (aligned ? "↑ " : (diff >= 145 ? "↺ " : (rel < 180 ? "→ " : "← "))) : "↗ ";
+        chTxt.textContent = rDir + "Walk toward route · " + rDist;
+      } else {
+        const distLbl = ($("wf-dist") ? $("wf-dist").textContent.trim() : "").replace(/^Head\s+/i, "");
+        let cue = "";
+        if (hasLiveHeading){
+          if (aligned) cue = inMapNav ? "✓ Facing route" : "Straight ahead";
+          else if (diff >= 145) cue = inMapNav ? "↺ Turn around" : "Turn around";
+          else if (rel < 180) cue = inMapNav ? "→ Turn right" : "Turn right";
+          else cue = inMapNav ? "← Turn left" : "Turn left";
+        }
+        chTxt.textContent = cue ? (distLbl ? (cue + " · " + distLbl) : cue) : distLbl;
+      }
     }
     const pill = $("wf-align-pill");
     pill.classList.toggle("aligned", aligned);
     if (aligned){
       pill.style.display = "";
       pill.textContent = "✓ Walk straight ahead";
-    } else if (state.hasCompass){
+    } else if (hasLiveHeading){
       pill.style.display = "";
-      pill.textContent = "Turn phone to line up arrow";
+      pill.textContent = diff >= 145 ? "Turn around to face route" : "Turn phone to line up arrow";
     } else {
       pill.style.display = "none";
       pill.textContent = "";
@@ -16942,6 +17005,11 @@
         const dStrGps = fmtDist(dispMeters);
         dispTitle = step.title.replace(/\d+(?:\.\d+)?\s*(?:m|km|ft|mi)\b/, dStrGps);
         dispSub = step.sub.replace(/~\d+\s*steps?/, "~" + dispWalkSteps + (dispWalkSteps === 1 ? " step" : " steps"));
+        if (Number.isFinite(state.liveGpsRouteSnap.segBearing)){
+          const liveCompass8 = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
+          const lb = ((state.liveGpsRouteSnap.segBearing % 360) + 360) % 360;
+          activeNav = Object.assign({}, activeNav || {}, { bearing: lb, compassName: liveCompass8[Math.round(lb / 45) % 8] });
+        }
       } else if (isLiveStep && rawArrIdx > step.startStopIdx && rawArrIdx < step.endStopIdx && stops[rawArrIdx]){
         activeFromPt = stops[rawArrIdx];
         let remM = 0;
@@ -18681,59 +18749,10 @@
     toast(lbl);
   });
 
-  // -------------------------------------------------------------------------
-  // DRAGGABLE DIALOG HELPER (MOUSE + TOUCH POINTER EVENTS, VIEWPORT-CLAMPED)
-  // -------------------------------------------------------------------------
-  function makeDialogDraggable(card, handle){
-    if (!card || !handle) return { reset: () => {} };
-    let dx = 0, dy = 0, startX = 0, startY = 0, baseX = 0, baseY = 0, dragging = false;
-    let limMinX = -9999, limMaxX = 9999, limMinY = -9999, limMaxY = 9999;
-    const apply = () => {
-      card.style.transform = (dx === 0 && dy === 0) ? "" : ("translate3d(" + Math.round(dx) + "px," + Math.round(dy) + "px,0)");
-    };
-    const reset = () => { dx = 0; dy = 0; card.classList.remove("is-dragging"); apply(); };
-    handle.addEventListener("dblclick", ev => {
-      if (ev.target.closest("button,a,input,select")) return;
-      reset();
-    });
-    handle.addEventListener("pointerdown", ev => {
-      if (ev.button !== 0 && ev.pointerType === "mouse") return;
-      if (ev.target.closest("button,a,input,select")) return;
-      if (card.classList.contains("is-3d-expanded")) return;
-      dragging = true;
-      startX = ev.clientX; startY = ev.clientY;
-      baseX = dx; baseY = dy;
-      const r = card.getBoundingClientRect();
-      const vw = window.innerWidth, vh = window.innerHeight;
-      limMinX = baseX - (r.right - 80);
-      limMaxX = baseX + (vw - r.left - 80);
-      limMinY = baseY - (r.top - 8);
-      limMaxY = baseY + (vh - r.top - 56);
-      card.classList.add("is-dragging");
-      try { handle.setPointerCapture(ev.pointerId); } catch(e){}
-      ev.preventDefault();
-    });
-    handle.addEventListener("pointermove", ev => {
-      if (!dragging) return;
-      dx = Math.max(limMinX, Math.min(limMaxX, baseX + (ev.clientX - startX)));
-      dy = Math.max(limMinY, Math.min(limMaxY, baseY + (ev.clientY - startY)));
-      apply();
-    });
-    const endDrag = ev => {
-      if (!dragging) return;
-      dragging = false;
-      card.classList.remove("is-dragging");
-      try { if (ev && ev.pointerId !== undefined) handle.releasePointerCapture(ev.pointerId); } catch(e){}
-    };
-    handle.addEventListener("pointerup", endDrag);
-    handle.addEventListener("pointercancel", endDrag);
-    return { reset };
-  }
-  const offDrag = makeDialogDraggable($("off-card"), $("off-drag-head"));
-  const dirDrag = makeDialogDraggable($("dir-card"), $("dir-drag-head"));
-  makeDialogDraggable($("hist-card"), $("hist-drag-head"));
-  wfDrag = null; // 3D Navigation opens edge-to-edge full-screen automatically; never drag off-screen!
-  makeDialogDraggable($("scan-card"), $("scan-drag-head"));
+  // Draggable dialogs & standalone compass modal moved to lazy web/app-secondary-ui.js
+  const offDrag = { reset: () => { if (secondaryUI && secondaryUI.resetDialogDrag) secondaryUI.resetDialogDrag("off"); } };
+  const dirDrag = { reset: () => { if (secondaryUI && secondaryUI.resetDialogDrag) secondaryUI.resetDialogDrag("dir"); } };
+  wfDrag = null;
 
   // -------------------------------------------------------------------------
   // LAZY SECONDARY UI CONTROLLERS (web/app-secondary-ui.js — in extras chunk!)
@@ -18761,7 +18780,12 @@
         applyDirFieldPick, applyOptimalAreaRoute, computeDirectionsBetween,
         setDestinationFromItem, launchSharedPackById,
         resolveRoomIndoorStep, shortVenueLabel, floorNumApprox,
-        retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner
+        retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner,
+        setContinuousRotation,
+        getTrust: () => TRUST,
+        getQrExportMeta,
+        buildQrUrlAndPayload,
+        getBrand: () => (typeof BRAND !== "undefined" ? BRAND : null)
       });
     }
     return secondaryUI;
@@ -18805,8 +18829,12 @@
       if ($("main-sheet")) $("main-sheet").classList.remove("receiver-mode");
       renderPinRoomBadges(null, null);
       renderUI(true);
+      const accNum = Number.isFinite(p.coords.accuracy) ? Math.round(p.coords.accuracy) : null;
+      const isCoarseGps = Boolean(accNum !== null && accNum > 30);
       if (typeof syncNavCameraTarget === "function"){
-        syncNavCameraTarget(p.coords.latitude, p.coords.longitude, (map && state.mapReady) ? Math.max(map.getZoom(), 18.2) : 18.2);
+        const curZ = (map && state.mapReady) ? map.getZoom() : 17.2;
+        const tgtZ = isCoarseGps ? Math.min(Math.max(curZ, 16.8), 17.4) : Math.max(curZ, 18.2);
+        syncNavCameraTarget(p.coords.latitude, p.coords.longitude, tgtZ);
       }
       updateLiveGpsOverlay();
       startOutdoorGpsWatch();
@@ -18837,7 +18865,7 @@
           if (autoActivatedVenue){
             const actPk = getActiveIndoorPack();
             let nearestSpot = null;
-            if (actPk && Array.isArray(actPk.spots)){
+            if (!isCoarseGps && actPk && Array.isArray(actPk.spots)){
               let bestD = 85;
               for (const sp of actPk.spots){
                 if (!sp || !isFinite(sp.lat) || !isFinite(sp.lon) || /corridor/i.test(sp.category || "")) continue;
@@ -18857,19 +18885,23 @@
               toast("🏛 Inside " + shortVenueLabel(actPk) + " · near " + (nearestSpot.label || nearestSpot.spot) + " (" + shortFloorPill(nearestSpot.floor || "U0") + ")");
             } else {
               closePinCard();
-              toast("🏛 Inside " + shortVenueLabel(actPk) + " — 3D Indoor Map ready");
+              toast(isCoarseGps
+                ? ("Weak GPS indoors (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + ") — tap a nearby shop or Scan QR for exact spot")
+                : ("🏛 Inside " + shortVenueLabel(actPk) + " — 3D Indoor Map ready"));
             }
           }
         }
       } catch (e) {}
       if (!autoActivatedVenue){
         openPinCard();
-        if (state.savedTarget && state.savedTarget.smartRoute && state.savedTarget.smartRoute.dynamicDirTarget && (!state.lastScan || state.lastScan.visitedVia === "gps")){
+        if (!isCoarseGps && state.savedTarget && state.savedTarget.smartRoute && state.savedTarget.smartRoute.dynamicDirTarget && (!state.lastScan || state.lastScan.visitedVia === "gps")){
           const gpsEnc = CP.encode(p.coords.latitude, p.coords.longitude, { floor: state.floor || "" });
           const gpsItem = { code: gpsEnc.code, lat: p.coords.latitude, lon: p.coords.longitude, floor: state.floor || "", spot: "", note: "Outdoor GPS", visitedVia: "gps", anchoredAt: Date.now() };
           applyOptimalAreaRoute(gpsItem, state.savedTarget, false, false);
         } else {
-          toast("Locked (±" + fmtDist(Math.round(p.coords.accuracy || 5), { minOne: true }) + ")");
+          toast(isCoarseGps
+            ? ("Weak GPS (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + ") — tap a nearby shop or Scan QR for exact spot")
+            : ("Locked (±" + fmtDist(Math.round(p.coords.accuracy || 5), { minOne: true }) + ")"));
         }
       }
     }, () => {
@@ -18889,29 +18921,128 @@
   if ($("btn-settings-mob")) $("btn-settings-mob").addEventListener("click", () => openSettingsModal());
   if ($("bar-gps-btn")) $("bar-gps-btn").addEventListener("click", locateMyGps);
 
+  function getScreenOrientationAngleDeg(){
+    if (typeof screen !== "undefined" && screen && screen.orientation && Number.isFinite(screen.orientation.angle)){
+      return ((screen.orientation.angle % 360) + 360) % 360;
+    }
+    if (typeof window !== "undefined" && Number.isFinite(window.orientation)){
+      return ((window.orientation % 360) + 360) % 360;
+    }
+    return 0;
+  }
+  // Exact tilt- & screen-orientation-compensated true magnetic heading (0=N, 90=E, 180=S, 270=W).
+  // Rejects Android relative (ev.absolute !== true) events and uncalibrated iOS readings (accuracy < 0) so arrows never lock onto a random/opposite angle!
+  function computeCompassHeadingFromOrientation(ev, screenAngleOverride){
+    if (!ev) return null;
+    const screenAngle = Number.isFinite(screenAngleOverride)
+      ? (((screenAngleOverride % 360) + 360) % 360)
+      : getScreenOrientationAngleDeg();
+    if (Number.isFinite(ev.webkitCompassHeading) && ev.webkitCompassHeading >= 0){
+      if (Number.isFinite(ev.webkitCompassAccuracy) && (ev.webkitCompassAccuracy < 0 || ev.webkitCompassAccuracy > 35)) return null;
+      return ((ev.webkitCompassHeading + screenAngle) % 360 + 360) % 360;
+    }
+    if ((ev.absolute === true || ev.type === "deviceorientationabsolute") && Number.isFinite(ev.alpha)){
+      if (Number.isFinite(ev.beta) && Number.isFinite(ev.gamma)){
+        const D2R = Math.PI / 180;
+        const a = ev.alpha * D2R, b = ev.beta * D2R, g = ev.gamma * D2R;
+        const cA = Math.cos(a), sA = Math.sin(a);
+        const cB = Math.cos(b), sB = Math.sin(b);
+        const cG = Math.cos(g), sG = Math.sin(g);
+        // W3C Z-X'-Y'' rotation matrix columns in Earth ENU (E, N, U)
+        const Ex = cA * cG - sA * sB * sG;
+        const Nx = sA * cG + cA * sB * sG;
+        const Ux = -cB * sG;
+        const Ey = -sA * cB;
+        const Ny = cA * cB;
+        const Uy = sB;
+        const EnegZ = -(cA * sG + sA * sB * cG);
+        const NnegZ = cA * sB * cG - sA * sG;
+        const Uz = cB * cG;
+        // Ignore phone held completely face-down toward the ground
+        if (Uz < -0.65 && Math.abs(Uy) < 0.45 && Math.abs(Ux) < 0.45) return null;
+        // Screen-top vector in device coords: portrait=(0,1,0), landscape-CCW=(1,0,0), landscape-CW=(-1,0,0)
+        const sRad = screenAngle * D2R;
+        const sSin = Math.sin(sRad), sCos = Math.cos(sRad);
+        const Es = sSin * Ex + sCos * Ey;
+        const Ns = sSin * Nx + sCos * Ny;
+        const Us = sSin * Ux + sCos * Uy;
+        const lenS = Math.hypot(Es, Ns);
+        const lenB = Math.hypot(EnegZ, NnegZ);
+        // Smoothly transition from flat screen-top (Us <= 0.35) to upright rear-camera -Z (Us >= 0.65)
+        // Eliminates the 180-deg Euler flip when holding a phone upright (~60-115 deg) while walking!
+        const wBack = Math.max(0, Math.min(1, (Us - 0.35) / 0.30));
+        let eF = 0, nF = 0;
+        if (wBack >= 0.99 && lenB > 0.12){
+          eF = EnegZ / lenB; nF = NnegZ / lenB;
+        } else if (wBack <= 0.01 && lenS > 0.12){
+          eF = Es / lenS; nF = Ns / lenS;
+        } else {
+          const hasS = lenS > 0.12, hasB = lenB > 0.12;
+          if (hasS && hasB){
+            eF = (1 - wBack) * (Es / lenS) + wBack * (EnegZ / lenB);
+            nF = (1 - wBack) * (Ns / lenS) + wBack * (NnegZ / lenB);
+          } else if (hasB){
+            eF = EnegZ / lenB; nF = NnegZ / lenB;
+          } else if (hasS){
+            eF = Es / lenS; nF = Ns / lenS;
+          } else {
+            return null;
+          }
+        }
+        if (Math.hypot(eF, nF) < 0.05) return null;
+        return ((Math.atan2(eF, nF) * 180 / Math.PI) + 360) % 360;
+      }
+      return (((360 - ev.alpha) + screenAngle) % 360 + 360) % 360;
+    }
+    return null;
+  }
+  function smoothHeadingDeg(prevDeg, rawDeg, alpha){
+    const raw = ((rawDeg % 360) + 360) % 360;
+    if (!Number.isFinite(prevDeg)) return raw;
+    const delta = ((raw - prevDeg + 540) % 360) - 180;
+    return ((prevDeg + delta * (alpha || 0.34)) % 360 + 360) % 360;
+  }
+  function setContinuousRotation(el, targetDeg){
+    if (!el || !Number.isFinite(targetDeg)) return;
+    const norm = ((targetDeg % 360) + 360) % 360;
+    let next = norm;
+    if (Number.isFinite(el._contRotDeg)){
+      const prevNorm = ((el._contRotDeg % 360) + 360) % 360;
+      const delta = ((norm - prevNorm + 540) % 360) - 180;
+      next = el._contRotDeg + delta;
+    }
+    el._contRotDeg = next;
+    el.style.transform = "rotate(" + next.toFixed(1) + "deg)";
+  }
+  function requestCompassPermissionIfNeeded(){
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+      DeviceOrientationEvent.requestPermission().then(res => {
+        if (res === "granted") syncCompassOrientationListener();
+      }).catch(() => {});
+    }
+  }
+
   function updateCompassModal(){
-    if (!$("compass-modal").classList.contains("show") || !state.enc) return;
-    const goal = state.savedTarget || { code: activeCode(), lat: state.enc.center.lat, lon: state.enc.center.lon, anchorName: state.enc.anchor.name, note: state.note };
-    $("cmp-target").textContent = "Destination: " + (goal.note ? (goal.note + " (" + goal.code + ")") : goal.code);
-    if (state.userLat === null || state.userLon === null) return;
-    const d = CP.haversineMeters(state.userLat, state.userLon, goal.lat, goal.lon);
-    const p1 = state.userLat * Math.PI / 180, p2 = goal.lat * Math.PI / 180;
-    const dl = CP.wrapDeltaLon(goal.lon - state.userLon) * Math.PI / 180;
-    const brg = (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * 180 / Math.PI + 360) % 360;
-    const rel = (brg - state.heading + 360) % 360;
-    $("cmp-arrow").style.transform = "rotate(" + rel.toFixed(1) + "deg)";
-    $("cmp-dist").textContent = fmtDist(d);
-    $("cmp-hint").textContent = "Bearing " + Math.round(brg) + "° · Outdoor GPS (indoors/basements use Scan QR)";
+    if (secondaryUI && secondaryUI.updateCompassModal) secondaryUI.updateCompassModal();
   }
   let _compassOrientActive = false;
   let _compassOrientLastTs = 0;
+  let _hasAbsoluteOrientEvent = false;
   function handleCompassDeviceOrientation(ev){
+    if (!ev) return;
+    const isAbsEvt = ev.type === "deviceorientationabsolute";
+    // Once Android Chrome delivers true magnetic deviceorientationabsolute, ignore redundant deviceorientation events
+    if (!isAbsEvt && _hasAbsoluteOrientEvent) return;
+    const rawHeading = computeCompassHeadingFromOrientation(ev);
+    if (rawHeading === null) return;
+    if (isAbsEvt) _hasAbsoluteOrientEvent = true;
     const now = performance.now();
     if (now - _compassOrientLastTs < 60) return; // Throttle to ~16 Hz to cut mobile CPU & sensor wakeups
     _compassOrientLastTs = now;
-    if (typeof ev.webkitCompassHeading === "number"){ state.heading = ev.webkitCompassHeading; state.hasCompass = true; }
-    else if (typeof ev.alpha === "number"){ state.heading = (360 - ev.alpha) % 360; state.hasCompass = true; }
-    else return;
+    const freshPrev = (state.hasCompass && (!state.compassAt || (Date.now() - state.compassAt) <= 8000)) ? state.heading : null;
+    state.heading = smoothHeadingDeg(freshPrev, rawHeading, 0.34);
+    state.hasCompass = true;
+    state.compassAt = Date.now();
     if ($("compass-modal") && $("compass-modal").classList.contains("show")) updateCompassModal();
     if ($("wayfind-modal") && $("wayfind-modal").classList.contains("show")) updateWayfindCompass();
     if (typeof updateMapHeadingCone === "function") updateMapHeadingCone();
@@ -18924,29 +19055,24 @@
       document.body.classList.contains("has-route-docked")
     );
     if (needSensor && !_compassOrientActive){
+      window.addEventListener("deviceorientationabsolute", handleCompassDeviceOrientation, { passive: true });
       window.addEventListener("deviceorientation", handleCompassDeviceOrientation, { passive: true });
       _compassOrientActive = true;
     } else if (!needSensor && _compassOrientActive){
+      window.removeEventListener("deviceorientationabsolute", handleCompassDeviceOrientation);
       window.removeEventListener("deviceorientation", handleCompassDeviceOrientation);
       _compassOrientActive = false;
     }
   }
   function startCompassGpsWatch(){
-    if (!navigator.geolocation || state.watchId !== null) return;
-    state.watchId = navigator.geolocation.watchPosition(p => {
-      state.userLat = p.coords.latitude; state.userLon = p.coords.longitude;
-      if (isFinite(p.coords.heading)) state.heading = p.coords.heading;
-      updateCompassModal();
-    }, () => {}, { enableHighAccuracy: true });
+    if (secondaryUI && secondaryUI.startCompassGpsWatch) secondaryUI.startCompassGpsWatch();
   }
-  $("btn-compass").addEventListener("click", () => {
+  $("btn-compass").addEventListener("click", async () => {
     $("compass-modal").classList.add("show");
-    updateCompassModal();
-    startCompassGpsWatch();
     syncCompassOrientationListener();
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function"){
-      DeviceOrientationEvent.requestPermission().then(() => syncCompassOrientationListener()).catch(() => {});
-    }
+    requestCompassPermissionIfNeeded();
+    const ui = await ensureSecondaryUiReady();
+    if (ui){ ui.updateCompassModal(); ui.startCompassGpsWatch(); }
   });
   $("cmp-close").addEventListener("click", () => {
     $("compass-modal").classList.remove("show");
@@ -19599,7 +19725,7 @@
         priority: 11,
         active: isFocusOn,
         makeHtml: (extraCls) =>
-          '<button type="button" class="scope-cat-chip ls-cat-chip floor-focus-chip' + (isFocusOn ? ' active' : '') + extraCls + '" data-scope-floor-focus="1" aria-pressed="' + (isFocusOn ? 'true' : 'false') + '" title="Toggle Floor Focus: show only ' + escapeHtml(flShortTag) + ' layout &amp; spots translucently">' +
+          '<button type="button" class="scope-cat-chip ls-cat-chip floor-focus-chip' + (isFocusOn ? ' active' : '') + extraCls + '" data-scope-floor-focus="1" aria-pressed="' + (isFocusOn ? 'true' : 'false') + '" title="Toggle Floorplan &amp; Major Landmarks view for ' + escapeHtml(flShortTag) + '">' +
             uiIcon("floor_focus", 13) + '<span>' + escapeHtml(flShortTag) + ' ' + escapeHtml(onlyWord) + '</span>' +
             (flSpotCnt ? '<span class="sc-cnt">' + flSpotCnt + '</span>' : '') +
             (isFocusOn ? '<span aria-hidden="true" style="margin-left:1px">&times;</span>' : '') +
@@ -20387,6 +20513,34 @@
         listEl.innerHTML = '<div style="font-size:12.4px;color:var(--muted);padding:12px 6px;text-align:center">No marked spots matching &ldquo;' + escapeHtml(state.venuesSpotQuery || "") + '&rdquo;' + (validFl ? (' on Floor ' + escapeHtml(shortFloorTag(validFl))) : '') + '.</div>';
         return;
       }
+      // Compact 1-row "Key Landmarks" pill strip per floor (hidden while typing a search filter)
+      let lmStripHtml = "";
+      if (!q && filtered.length >= 4 && LOD && typeof LOD.selectFloorMajorLandmarks === "function"){
+        const lmItems = LOD.selectFloorMajorLandmarks(filtered, { maxItems: 8, diverse: true });
+        if (lmItems.length >= 2){
+          const lmTitle = locTr("loc_key_landmarks", "Key Landmarks") + (validFl ? (" · " + shortFloorTag(validFl)) : "");
+          const lmPills = lmItems.map(lm => {
+            const fIdx = filtered.indexOf(lm);
+            if (fIdx < 0) return "";
+            const lmMeta = POI_META[lm.category] || { color: "#14533C" };
+            const flTag = (!validFl && floors.length > 1 && lm.floorShort)
+              ? ('<span class="venues-lm-fl">' + escapeHtml(lm.floorShort) + '</span>')
+              : "";
+            return '<button type="button" class="venues-lm-pill" data-venue-spot-idx="' + fIdx + '" title="' + escapeHtml(lm.name + " (Floor " + lm.floorShort + ")") + '">' +
+              '<span class="venues-lm-dot" style="background:' + escapeHtml(lm.zoneColor || lmMeta.color) + '"></span>' +
+              '<span class="venues-lm-nm">' + escapeHtml(lm.name) + '</span>' +
+              flTag +
+            '</button>';
+          }).join("");
+          if (lmPills){
+            lmStripHtml =
+              '<div class="venues-lm-wrap" id="venues-lm-wrap" role="region" aria-label="' + escapeHtml(lmTitle) + '">' +
+                '<div class="venues-lm-hdr"><span class="venues-lm-title">&#x2605; ' + escapeHtml(lmTitle) + '</span></div>' +
+                '<div class="venues-lm-strip" id="venues-lm-strip">' + lmPills + '</div>' +
+              '</div>';
+          }
+        }
+      }
       const renderSpotRow = (it, idx) => {
         const meta = POI_META[it.category] || { color: "#14533C", svg: "" };
         const subBits = ["Floor " + it.floorShort];
@@ -20426,7 +20580,7 @@
         for (const g of zMap.values()){
           grpParts.push('<details class="dir-zone-grp"><summary><span class="dz-dot" style="background:' + escapeHtml(g.color) + '"></span><span>' + escapeHtml(g.name) + '</span><span class="dz-cnt">' + g.rows.length + ' rooms</span></summary>' + g.rows.map(([it, idx]) => renderSpotRow(it, idx)).join("") + '</details>');
         }
-        listEl.innerHTML = grpParts.join("");
+        listEl.innerHTML = lmStripHtml + grpParts.join("");
         return;
       }
       // Windowed progressive pagination: render only 40-50 rows upfront + auto-expand via IntersectionObserver on scroll!
@@ -20436,7 +20590,7 @@
       const moreHtml = page.hasMore
         ? ('<button type="button" class="venues-load-more" id="btn-venues-load-more" data-venues-more="1">Show ' + Math.min(perfBudget.listPageSize, page.remaining) + ' more (showing ' + page.visible.length + ' of ' + page.total + ') &#x25BE;</button>')
         : "";
-      listEl.innerHTML = rowsHtml + moreHtml;
+      listEl.innerHTML = lmStripHtml + rowsHtml + moreHtml;
       if (venuesLoadMoreObserver){ try { venuesLoadMoreObserver.disconnect(); } catch (e) {} venuesLoadMoreObserver = null; }
       const moreBtn = $("btn-venues-load-more");
       if (moreBtn && typeof IntersectionObserver === "function"){
@@ -23779,285 +23933,24 @@
     }
   });
 
-  // --- #3. 1-TAP CROWD MICRO-CORRECTIONS -> VENUE ADMIN INBOX + SOFT LIFT WARNING ---
-  async function submitQuickMicroReport(category, opts){
-    const o = opts || {};
-    const pk = (typeof getActiveScopedPack === "function" ? getActiveScopedPack() : null) || getActiveIndoorPack();
-    const spPt = o.spotPt || null;
-    const spotLabel = (spPt && cleanLandmarkName(spPt, "")) || state.note || state.spot || "Selected Spot";
-    const spotCode = (spPt && spPt.code) || activeCode() || "";
-    const floor = (spPt && spPt.floor) || state.floor || state.indoorFloor || "U0";
-    const catLabels = {
-      wrong_location: "Spot appears moved / wrong location",
-      closed_shop: "Spot appears closed / no longer here",
-      lift_outage: "Lift reported broken / out of service",
-      wrong_floor: "Spot listed on wrong floor"
-    };
-    const msg = (catLabels[category] || "Visitor spot correction") + ": " + spotLabel + " (" + prettyFloorName(floor) + ")";
-    const btn = o.btnEl || null;
-    if (btn) btn.disabled = true;
-    try {
-      const endpoint = (pk && pk.id && isHostedRegistryPack(pk))
-        ? appApiUrl("/v1/packs/" + encodeURIComponent(pk.id) + "/feedback")
-        : appApiUrl("/v1/feedback");
-      const resp = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({
-          packId: (pk && pk.id) || "general",
-          packName: (pk && pk.name) || "IndoorStep App",
-          category,
-          spotCode,
-          spotLabel,
-          floor,
-          message: msg,
-          source: o.source || "micro_report"
-        })
-      });
-      const j = await resp.json().catch(() => null);
-      if (btn){
-        btn.disabled = false;
-        btn.classList.add("is-sent");
-        btn.textContent = "✓ Sent";
-      }
-      if (j && j.ok && pk && Array.isArray(j.crowdWarnings) && j.crowdWarnings.length){
-        pk._crowdWarnings = j.crowdWarnings;
-        renderLiveSafetyBanner(pk);
-      }
-      toast("✓ Sent to venue ops — thank you for helping keep maps accurate!");
-    } catch (_) {
-      if (btn) btn.disabled = false;
-      toast("Saved locally — reconnect to send report");
-    }
-  }
+  // --- #3. 1-TAP REPORT HOOK (unified in Feedback Modal) ---
   if ($("pc-micro-row")) $("pc-micro-row").addEventListener("click", ev => {
     const repBtn = ev.target.closest("[data-pc-report]");
-    if (repBtn){
-      openFeedbackModal({ spotLabel: state.note || state.spot || activeCode() });
-    }
+    if (repBtn) openFeedbackModal({ spotLabel: state.note || state.spot || activeCode() });
   });
 
-  // --- #4. REALISTIC TIME-BUFFER COUNTDOWN (Boarding / Clinic / Appointment At...) ---
-  // Disabled for now to keep the Directions panel clean & uncluttered.
+  // --- #4. TARGET-TIME COUNTDOWN (disabled to keep Directions uncluttered) ---
   const ENABLE_TARGET_TIME_COUNTDOWN = false;
-  let _lastDirDeadlineRoute = null;
-  let _deadlineTickTimer = null;
-  function syncDirectionsDeadlineUI(routeStats, visible){
-    const row = $("dp-deadline-row");
+  function syncDirectionsDeadlineUI(){
     if (!ENABLE_TARGET_TIME_COUNTDOWN){
       state.dirDeadlineHHMM = "";
       state.dirDeadlineOpen = false;
-      if (_deadlineTickTimer){ clearInterval(_deadlineTickTimer); _deadlineTickTimer = null; }
-      if (row) row.hidden = true;
+      if ($("dp-deadline-row")) $("dp-deadline-row").hidden = true;
       return;
-    }
-    if (!row) return;
-    if (routeStats) _lastDirDeadlineRoute = routeStats;
-    if (visible === false){ row.hidden = true; return; }
-    row.hidden = false;
-    const trig = $("dp-dl-trig"), edit = $("dp-dl-edit"), inp = $("dp-dl-in"), badge = $("dp-dl-badge");
-    const val = String(state.dirDeadlineHHMM || "").trim();
-    if (trig) trig.hidden = Boolean(val || state.dirDeadlineOpen);
-    if (edit) edit.hidden = !Boolean(val || state.dirDeadlineOpen);
-    if (inp && inp.value !== val) inp.value = val;
-    if (!badge) return;
-    const CURB_DL = window.IndoorStepCurbside;
-    const ev = (val && CURB_DL && typeof CURB_DL.evaluateTargetTimeCountdown === "function")
-      ? CURB_DL.evaluateTargetTimeCountdown(val, _lastDirDeadlineRoute || {})
-      : null;
-    if (!ev){
-      badge.hidden = true;
-      badge.textContent = "";
-      return;
-    }
-    badge.className = "dp-dl-badge " + (ev.status === "on_track" ? "is-ok" : (ev.status === "leave_now" ? "is-now" : "is-tight"));
-    badge.textContent = (ev.status === "on_track" ? "✓ " : (ev.status === "leave_now" ? "⚡ " : "⚠ ")) + ev.badgeText;
-    badge.hidden = false;
-    if (!_deadlineTickTimer){
-      _deadlineTickTimer = setInterval(() => {
-        if (state.dirDeadlineHHMM){
-          syncDirectionsDeadlineUI(_lastDirDeadlineRoute, true);
-          syncWfPdrAndDeadlineMeta();
-        }
-      }, 30000);
     }
   }
-  if ($("dp-dl-trig")) $("dp-dl-trig").addEventListener("click", () => {
-    state.dirDeadlineOpen = true;
-    syncDirectionsDeadlineUI(_lastDirDeadlineRoute, true);
-    if ($("dp-dl-in")) $("dp-dl-in").focus();
-  });
-  if ($("dp-dl-in")) $("dp-dl-in").addEventListener("input", () => {
-    state.dirDeadlineHHMM = ($("dp-dl-in").value || "").trim();
-    syncDirectionsDeadlineUI(_lastDirDeadlineRoute, true);
-    syncWfPdrAndDeadlineMeta();
-  });
-  if ($("dp-dl-clr")) $("dp-dl-clr").addEventListener("click", () => {
-    state.dirDeadlineHHMM = "";
-    state.dirDeadlineOpen = false;
-    if ($("dp-dl-in")) $("dp-dl-in").value = "";
-    syncDirectionsDeadlineUI(_lastDirDeadlineRoute, true);
-    syncWfPdrAndDeadlineMeta();
-  });
 
-  // --- #5. ZERO-GPS STEP-COUNTER (PEDESTRIAN DEAD RECKONING) PROGRESS DOT ---
-  let _pdrDetector = null;
-  let _pdrListenerBound = false;
-  function getWfPdrInterpolatedLatLon(){
-    const steps = state.wfSteps || [];
-    const stops = state.wfStops || [];
-    const liveIdx = state.wfActiveStepIdx || 0;
-    if (!wf3d.pdrActive || !(wf3d.pdrMeters > 0.5) || !steps.length || liveIdx >= steps.length) return null;
-    const step = steps[liveIdx];
-    if (!step || step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp") return null;
-    const s0 = Math.max(0, Math.min(stops.length - 1, step.startStopIdx || 0));
-    const s1 = Math.max(s0, Math.min(stops.length - 1, isFinite(step.endStopIdx) ? step.endStopIdx : s0));
-    const segPts = [];
-    for (let i = s0; i <= s1; i++){
-      if (stops[i] && isFinite(stops[i].lat) && isFinite(stops[i].lon)) segPts.push(stops[i]);
-    }
-    if (segPts.length < 2) return null;
-    let rem = wf3d.pdrMeters;
-    for (let i = 0; i < segPts.length - 1; i++){
-      const a = segPts[i], b = segPts[i + 1];
-      const segM = CP.haversineMeters(a.lat, a.lon, b.lat, b.lon);
-      if (segM < 0.5) continue;
-      if (rem <= segM){
-        const f = Math.max(0, Math.min(0.96, rem / segM));
-        return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
-      }
-      rem -= segM;
-    }
-    const lastA = segPts[segPts.length - 2], lastB = segPts[segPts.length - 1];
-    return { lat: lastA.lat + (lastB.lat - lastA.lat) * 0.96, lon: lastA.lon + (lastB.lon - lastA.lon) * 0.96 };
-  }
-  function onPdrDeviceMotion(ev){
-    if (!wf3d.pdrActive || !_pdrDetector) return;
-    const acc = (ev && (ev.accelerationIncludingGravity || ev.acceleration)) || null;
-    if (!acc || !isFinite(acc.x) || !isFinite(acc.y) || !isFinite(acc.z)) return;
-    const r = _pdrDetector.pushSample(acc.x, acc.y, acc.z, Date.now());
-    if (r && r.stepped){
-      wf3d.pdrSteps = r.steps;
-      wf3d.pdrMeters = r.meters;
-      syncWfPdrAndDeadlineMeta();
-      if (liveYouMarker){
-        const pPt = getWfPdrInterpolatedLatLon();
-        if (pPt) liveYouMarker.setLngLat([pPt.lon, pPt.lat]);
-      }
-    }
-  }
-  function isMobileMotionCapable(){
-    if (typeof window === "undefined" || typeof DeviceMotionEvent === "undefined") return false;
-    const coarse = Boolean(window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(hover: none)").matches));
-    const mobUa = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent || "");
-    const touchPts = Number((typeof navigator !== "undefined" && navigator.maxTouchPoints) || 0) > 0;
-    return Boolean(mobUa || (coarse && touchPts));
-  }
-  function syncWfPdrAndDeadlineMeta(){
-    const btn = $("wf-pdr-btn");
-    const hud = $("wf-pdr-hud");
-    const txt = $("wf-pdr-txt");
-    const mobMotion = isMobileMotionCapable();
-    if (!mobMotion && wf3d.pdrActive) wf3d.pdrActive = false;
-    if (btn){
-      btn.hidden = !mobMotion;
-      btn.classList.toggle("active", Boolean(wf3d.pdrActive && mobMotion));
-      btn.setAttribute("aria-pressed", (wf3d.pdrActive && mobMotion) ? "true" : "false");
-    }
-    const steps = state.wfSteps || [];
-    const liveStep = steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
-    const isArr = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
-    if (hud){
-      hud.hidden = !Boolean(mobMotion && wf3d.pdrActive && !isArr);
-      if (!hud.hidden && txt){
-        const stepM = Math.max(0, Number((liveStep && liveStep.meters) || 0));
-        const remM = Math.max(0, Math.round(stepM - (wf3d.pdrMeters || 0)));
-        txt.textContent = (stepM >= 6 && remM <= 2)
-          ? ("👣 Reached turn · Tap Next →")
-          : ("👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : ""));
-      }
-    }
-    // Append concise deadline countdown onto active nav trip summary when target time is set
-    if (ENABLE_TARGET_TIME_COUNTDOWN && $("wf-trip-rem") && state.dirDeadlineHHMM && !isArr){
-      const CURB_DL = window.IndoorStepCurbside;
-      if (CURB_DL && typeof CURB_DL.evaluateTargetTimeCountdown === "function"){
-        const remSteps = steps.slice(state.wfActiveStepIdx || 0);
-        const remDistM = remSteps.reduce((a, s) => a + (s.meters || 0), 0);
-        const ev = CURB_DL.evaluateTargetTimeCountdown(state.dirDeadlineHHMM, { distanceM: remDistM, steps: remSteps });
-        if (ev){
-          const remEl = $("wf-trip-rem");
-          const shortTag = ev.status === "on_track"
-            ? ("✓ Leave in " + ev.leaveInMin + "m")
-            : (ev.status === "leave_now" ? ("⚡ Leave now · " + ev.targetLabel) : ("⚠ Tight · " + ev.targetLabel));
-          const distSpan = remEl.querySelector(".wf-eta-dist");
-          if (distSpan){
-            const existingTag = distSpan.querySelector(".wf-dl-tag");
-            if (existingTag) existingTag.remove();
-            const sp = document.createElement("span");
-            sp.className = "wf-dl-tag";
-            sp.textContent = " · " + shortTag;
-            distSpan.appendChild(sp);
-          } else {
-            const curTxt = (remEl.textContent || "").replace(/\s*·\s*(?:✓|⚡|⚠)\s.*$/, "");
-            remEl.textContent = (curTxt ? (curTxt + " · ") : "") + shortTag;
-          }
-        }
-      }
-    }
-  }
-  function resetWfPdrStepCounter(silent){
-    wf3d.pdrMeters = 0;
-    wf3d.pdrSteps = 0;
-    if (_pdrDetector && typeof _pdrDetector.reset === "function") _pdrDetector.reset();
-    syncWfPdrAndDeadlineMeta();
-    if (typeof updateMapOverlays === "function") updateMapOverlays(false);
-    if (!silent) setWfStepStatus("Step counter reset to start of leg", "info");
-  }
-  function stopWfPdrStepCounter(silent){
-    wf3d.pdrActive = false;
-    wf3d.pdrMeters = 0;
-    wf3d.pdrSteps = 0;
-    if (_pdrListenerBound && typeof window !== "undefined"){
-      window.removeEventListener("devicemotion", onPdrDeviceMotion);
-      _pdrListenerBound = false;
-    }
-    syncWfPdrAndDeadlineMeta();
-    if (typeof updateMapOverlays === "function") updateMapOverlays(false);
-    if (!silent) setWfStepStatus("Step Pace paused", "info");
-  }
-  async function toggleWfPdrStepCounter(){
-    if (wf3d.pdrActive){ stopWfPdrStepCounter(false); return; }
-    if (!isMobileMotionCapable()){
-      setWfStepStatus("Step Pace is only available on mobile devices with a motion sensor", "warn");
-      return;
-    }
-    if (typeof DeviceMotionEvent.requestPermission === "function"){
-      try {
-        const perm = await DeviceMotionEvent.requestPermission();
-        if (perm !== "granted"){ setWfStepStatus("Motion sensor permission declined", "warn"); return; }
-      } catch (_) {
-        setWfStepStatus("Enable Motion & Orientation in browser settings", "warn");
-        return;
-      }
-    }
-    if (!_pdrDetector && VUX && typeof VUX.createStepCadenceDetector === "function"){
-      _pdrDetector = VUX.createStepCadenceDetector({ strideMeters: 0.72 });
-    }
-    if (_pdrDetector) _pdrDetector.reset();
-    wf3d.pdrMeters = 0;
-    wf3d.pdrSteps = 0;
-    wf3d.pdrActive = true;
-    if (!_pdrListenerBound){
-      window.addEventListener("devicemotion", onPdrDeviceMotion, { passive: true });
-      _pdrListenerBound = true;
-    }
-    syncWfPdrAndDeadlineMeta();
-    setWfStepStatus("👣 Step Pace active — your blue dot advances as you walk", "ok");
-  }
-  if ($("wf-pdr-btn")) $("wf-pdr-btn").addEventListener("click", () => { toggleWfPdrStepCounter(); });
-  if ($("wf-pdr-hud")) $("wf-pdr-hud").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
-  if ($("wf-pdr-reset")) $("wf-pdr-reset").addEventListener("click", (e) => { e.stopPropagation(); resetWfPdrStepCounter(false); });
-
+  // (#5 Zero-GPS Step-Counter PDR moved to lazy web/app-nav-3d.js)
   // (#6 Animated 3D Route Fly-Through & Tappable Floor Slabs moved to web/app-nav-3d.js)
   // --- #7. ZERO-LOGIN EPHEMERAL 60-MIN "MEET IN THE MIDDLE" (lazy-loaded in web/app-secondary-ui.js) ---
   if ($("pc-meet-live-btn")) $("pc-meet-live-btn").addEventListener("click", async () => {

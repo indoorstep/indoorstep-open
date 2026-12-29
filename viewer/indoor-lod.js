@@ -344,6 +344,123 @@
     };
   }
 
+  // High-signal venue landmark names across malls, hospitals, airports, campuses, museums, zoos & expos
+  const MAJOR_LANDMARK_NAME_RE = /\b(?:food\s*court|dining\s*(?:hall|quarter|village)|cinema|imax|odeon|vue|cineworld|showcase|everyman|john\s*lewis|marks\s*(?:&|and)\s*spencer|m&s|primark|zara|h&m|selfridges|harrods|next|tk\s*maxx|house\s*of\s*fraser|apple\s*store|apple|lego|boots|superdrug|waitrose|sainsbury|tesco|asda|ikea|decathlon|sports\s*direct|flannels|waterstones|uniqlo|sephora|currys|argos|a\s*&\s*e|emergency|accident|main\s*reception|reception|outpatients|radiology|mri|ct\s*scan|maternity|paediatrics|cardiology|oncology|pharmacy|phlebotomy|icu|main\s*entrance|atrium|departures|arrivals|security|check[-\s]?in|baggage|passport|customs|immigration|lounge|terminal|concourse|train\s*station|metro|bus\s*station|taxi\s*rank|main\s*hall|great\s*hall|library|student(?:s')?\s*union|lecture\s*theatre|auditorium|conference|ballroom|expo|hall\s*[1-9]\b|visitor\s*cent(?:re|er)|ticket|information|concierge|central\s*plaza|amphitheatre|aquarium|safari|pavilion|welcome)\b/i;
+  const LANDMARK_ANCHOR_CATS = new Set(["anchor", "cinema", "landmark", "zone", "department_store", "attraction", "exhibit", "stadium", "auditorium"]);
+  const LANDMARK_DEST_CATS = new Set(["ward", "library", "lecture", "lounge", "gate", "dining", "pharmacy", "aed", "lab"]);
+  const LANDMARK_UTIL_CAPS = {
+    toilet: 1,
+    accessible_toilet: 1,
+    lift: 1,
+    escalator: 1,
+    stairs: 1,
+    parking: 1,
+    entrance: 2,
+    exit: 2,
+    transit: 2
+  };
+  const MAP_FOCUS_UTIL_CAPS = {
+    toilet: 2,
+    accessible_toilet: 2,
+    lift: 2,
+    escalator: 2,
+    stairs: 1,
+    parking: 2,
+    entrance: 3,
+    exit: 2,
+    transit: 2
+  };
+
+  function scoreMajorLandmark(rm, opts) {
+    if (!rm) return 0;
+    const cat = String(rm.category || "room").toLowerCase();
+    if (cat === "shell" || cat === "corridor" || cat === "skybridge") return 0;
+    const name = String(rm.name || rm.label || "").trim();
+    if (!name) return 0;
+    if (isNumberedRoom(rm)) return 18;
+    if (/^(?:unit|kiosk|stall|bay|office)\s*#?\d+[a-z]?$/i.test(name)) return 20;
+
+    const o = opts || {};
+    let score = 34;
+    if (LANDMARK_ANCHOR_CATS.has(cat)) score = 92;
+    else if (cat === "entrance" || cat === "transit" || cat === "exit") {
+      score = /^entrance(?:\s*\d+)?$/i.test(name) ? 58 : 76;
+    } else if (cat === "parking") score = 72;
+    else if (cat === "lift") score = 70;
+    else if (cat === "escalator") score = 66;
+    else if (cat === "accessible_toilet" || cat === "toilet") score = 64;
+    else if (LANDMARK_DEST_CATS.has(cat)) score = 62;
+    else if (cat === "stairs") score = 46;
+
+    if (MAJOR_LANDMARK_NAME_RE.test(name)) score += 22;
+    if (/\b(?:main|central|grand|north|south|east|west|atrium|plaza)\b/i.test(name) && (cat === "entrance" || cat === "lift" || cat === "escalator" || cat === "parking" || cat === "toilet" || cat === "accessible_toilet")) {
+      score += 6;
+    }
+
+    let areaM2 = Number(rm.areaM2);
+    if (!isFinite(areaM2) && Array.isArray(rm.polygon) && rm.polygon.length >= 4 && !isPointOnlyRoomVisual(rm, Boolean(o.isUnofficialAi))) {
+      areaM2 = ringAreaM2(rm.polygon);
+    }
+    if (isFinite(areaM2) && areaM2 > 0) {
+      if (areaM2 >= 1200) score += 28;
+      else if (areaM2 >= 450) score += 18;
+      else if (areaM2 >= 180) score += 9;
+    }
+    return score;
+  }
+
+  /**
+   * Selects a balanced, deduped set of major landmarks & key facilities for a floor (or venue),
+   * powering both the Floor Focus architectural overview and the Places drawer Key Landmarks strip.
+   */
+  function selectFloorMajorLandmarks(items, opts) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return [];
+    const o = opts || {};
+    const maxItems = Math.max(1, Number(o.maxItems) || 8);
+    const minScore = isFinite(Number(o.minScore)) ? Number(o.minScore) : 56;
+    const diverse = o.diverse !== false;
+    const caps = o.utilCaps || LANDMARK_UTIL_CAPS;
+
+    const scored = [];
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!it) continue;
+      const sc = scoreMajorLandmark(it, o);
+      if (sc <= 0) continue;
+      scored.push({ it, sc, idx: i, cat: String(it.category || "room").toLowerCase() });
+    }
+    scored.sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx));
+
+    const out = [];
+    const seenNames = new Set();
+    const catCounts = new Map();
+    const tryAdd = (entry, requireMin) => {
+      if (out.length >= maxItems) return;
+      if (requireMin && entry.sc < minScore) return;
+      const nmKey = String(entry.it.name || entry.it.label || "").toLowerCase().replace(/\s+/g, " ").trim();
+      if (!nmKey || seenNames.has(nmKey)) return;
+      if (diverse) {
+        const capKey = (entry.cat === "accessible_toilet") ? "toilet" : (entry.cat === "exit" ? "entrance" : entry.cat);
+        if (Object.prototype.hasOwnProperty.call(caps, capKey)) {
+          const cur = catCounts.get(capKey) || 0;
+          if (cur >= caps[capKey]) return;
+          catCounts.set(capKey, cur + 1);
+        }
+      }
+      seenNames.add(nmKey);
+      out.push(entry.it);
+    };
+
+    for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true);
+    // Graceful fallback on boutique/small floors where few spots have explicit anchor categories
+    const fallbackTarget = Math.min(maxItems, Math.min(6, list.length));
+    if (out.length < fallbackTarget) {
+      for (let i = 0; i < scored.length && out.length < fallbackTarget; i++) tryAdd(scored[i], false);
+    }
+    return out;
+  }
+
   /**
    * O(1) Spatial-Hash Screen-Space Label Selector with 4-Tier Semantic Zoom & Adaptive Device Cap.
    * Ensures mega-venues (500-2,000+ rooms) never mount more than `maxLabels` DOM markers.
@@ -368,6 +485,7 @@
     const isUnofficialAi = Boolean(o.isUnofficialAi);
     const isPitch3D = Boolean(o.isPitch3D);
     const isRouteFocus = Boolean(o.isRouteFocus);
+    const majorLandmarksOnly = Boolean(o.majorLandmarksOnly);
 
     if (zoomTier === 0) {
       // Semantic Tier 0: Wing/Building titles only — EXCEPT compact point-only landmark arrival packs (0 shells, <= 20 spots)
@@ -383,6 +501,29 @@
       }
     }
 
+    // In Floor Focus architectural mode, pre-select the floor's top major landmarks & key facilities
+    // so small shops never clutter the floorplan while anchors, cinemas, food courts & lifts stay crisp.
+    let majorKeepSet = null;
+    if (majorLandmarksOnly) {
+      const namedRooms = [];
+      for (let i = 0; i < list.length; i++) {
+        const rm = list[i];
+        if (rm && rm.category !== "shell" && rm.category !== "corridor" && rm.name && Array.isArray(rm.centroid) && rm.centroid.length >= 2) {
+          namedRooms.push(rm);
+        }
+      }
+      if (namedRooms.length > maxLabels) {
+        const picked = selectFloorMajorLandmarks(namedRooms, {
+          maxItems: Math.max(maxLabels, 12),
+          minScore: 56,
+          diverse: true,
+          utilCaps: MAP_FOCUS_UTIL_CAPS,
+          isUnofficialAi
+        });
+        majorKeepSet = new Set(picked);
+      }
+    }
+
     const cands = [];
     const zoneAgg = new Map();
     let numRoomTotal = 0;
@@ -392,6 +533,7 @@
       const isRoutePri = Boolean(priorityCodes && rm.code && priorityCodes.has(String(rm.code).toUpperCase()));
       const isSel = Boolean((selectedId && rm.id === selectedId) || (targetCode && rm.code && targetCode === rm.code) || isRoutePri);
       const isPoiHit = Boolean(poiFilterCat && roomMatchesPoi(rm, poiFilterCat));
+      if (majorKeepSet && !isSel && !isPoiHit && !majorKeepSet.has(rm)) continue;
       const numCode = extractNumberedRoomCode(rm);
       const isNumRm = Boolean(numCode);
       if (isNumRm) {
@@ -407,10 +549,10 @@
       }
       const lodTier = getRoomLodTier(rm);
 
-      // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, or numbered room micro-chip at >= 17.8!)
+      // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, major landmark, or numbered room micro-chip at >= 17.8!)
       const effTier = zoomTier === 0 ? 1 : zoomTier;
       const isRoomMicro = Boolean(isNumRm && !isSel && !isPoiHit && zoom >= 17.8 && zoom < 19.0);
-      if (!isSel && !isPoiHit && !isRoomMicro && lodTier > effTier) continue;
+      if (!isSel && !isPoiHit && !isRoomMicro && !(majorKeepSet && majorKeepSet.has(rm)) && lodTier > effTier) continue;
 
       let pt = null;
       if (projectFn) {
@@ -435,8 +577,8 @@
       if (isInUnit && projectFn) {
         polyBox = measurePolygonScreenBox(rm.polygon, projectFn);
         if (polyBox) {
-          // Suppress labels on tiny zoomed-out polygons until user zooms closer (unless selected/route-priority/filter hit)
-          if (!isSel && !isPoiHit && (polyBox.w < 38 || polyBox.h < 18)) continue;
+          // Suppress labels on tiny zoomed-out polygons until user zooms closer (unless selected/route-priority/filter hit/major landmark)
+          if (!isSel && !isPoiHit && !majorLandmarksOnly && (polyBox.w < 38 || polyBox.h < 18)) continue;
           unitMaxWidthPx = Math.max(40, Math.min(132, Math.round(polyBox.w * 0.84)));
           const isAnchorCat = (catLow === "anchor" || catLow === "cinema" || catLow === "department_store");
           isLargeUnit = Boolean(isAnchorCat || (polyBox.w >= 175 && polyBox.h >= 95));
@@ -450,6 +592,11 @@
       else if (catLow === "parking") prio = 68;
       else if (isUtil) prio = 56;
       else if (lodTier === 2) prio += 6;
+      if (majorLandmarksOnly) {
+        const lmScore = scoreMajorLandmark(rm, { isUnofficialAi });
+        if (lmScore > prio) prio = Math.min(90, lmScore);
+        if (isInUnit && lmScore >= 82) isLargeUnit = true;
+      }
       if (isPoiHit) prio = 92;
       if (isSel) prio = 100;
 
@@ -649,6 +796,9 @@
     extractNumberedRoomCode,
     isNumberedRoom,
     measurePolygonScreenBox,
+    ringAreaM2,
+    scoreMajorLandmark,
+    selectFloorMajorLandmarks,
     buildFloorGeoJsonBundle,
     selectVisibleIndoorLabels,
     paginateSpotItems,

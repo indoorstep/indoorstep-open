@@ -5,7 +5,7 @@
   "homepage": "https://indoorstep.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/indoorstep/indoorstep.git",
+    "url": "https://github.com/indoorstep/indoorstep-open.git",
     "directory": "packages/js"
   },
   "author": "INDOTEC LIMITED <hello@indoorstep.org> (https://indoorstep.org)",

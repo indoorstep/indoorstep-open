@@ -3318,6 +3318,9 @@
     renderDirectionsPanel();
   });
   if ($("dp-start")) $("dp-start").addEventListener("click", () => {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+      DeviceOrientationEvent.requestPermission().catch(() => {});
+    }
     const ch = getActiveRouteChain();
     if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))) openWayfindModal();
   });

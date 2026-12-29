@@ -24,7 +24,8 @@
       applyDirFieldPick, applyOptimalAreaRoute, computeDirectionsBetween,
       setDestinationFromItem, launchSharedPackById,
       resolveRoomIndoorStep, shortVenueLabel, floorNumApprox,
-      retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner
+      retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner,
+      setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand
     } = deps;
 
     const OFFLINE_REF = () => (typeof getOffline === "function" ? getOffline() : root.IndoorStepOffline) || null;
@@ -1371,6 +1372,192 @@
       }
     }
 
+    // =========================================================================
+    // 5. DRAGGABLE DIALOGS & STANDALONE COMPASS MODAL CONTROLLER
+    // =========================================================================
+    function makeDialogDraggable(card, handle){
+      if (!card || !handle) return { reset: () => {} };
+      let dx = 0, dy = 0, startX = 0, startY = 0, baseX = 0, baseY = 0, dragging = false;
+      let limMinX = -9999, limMaxX = 9999, limMinY = -9999, limMaxY = 9999;
+      const apply = () => {
+        card.style.transform = (dx === 0 && dy === 0) ? "" : ("translate3d(" + Math.round(dx) + "px," + Math.round(dy) + "px,0)");
+      };
+      const reset = () => { dx = 0; dy = 0; card.classList.remove("is-dragging"); apply(); };
+      handle.addEventListener("dblclick", ev => { if (!ev.target.closest("button,a,input,select")) reset(); });
+      handle.addEventListener("pointerdown", ev => {
+        if ((ev.button !== 0 && ev.pointerType === "mouse") || ev.target.closest("button,a,input,select") || card.classList.contains("is-3d-expanded")) return;
+        dragging = true; startX = ev.clientX; startY = ev.clientY; baseX = dx; baseY = dy;
+        const r = card.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+        limMinX = baseX - (r.right - 80); limMaxX = baseX + (vw - r.left - 80);
+        limMinY = baseY - (r.top - 8); limMaxY = baseY + (vh - r.top - 56);
+        card.classList.add("is-dragging");
+        try { handle.setPointerCapture(ev.pointerId); } catch (_) {}
+        ev.preventDefault();
+      });
+      handle.addEventListener("pointermove", ev => {
+        if (!dragging) return;
+        dx = Math.max(limMinX, Math.min(limMaxX, baseX + (ev.clientX - startX)));
+        dy = Math.max(limMinY, Math.min(limMaxY, baseY + (ev.clientY - startY)));
+        apply();
+      });
+      const endDrag = ev => {
+        if (!dragging) return;
+        dragging = false; card.classList.remove("is-dragging");
+        try { if (ev && ev.pointerId !== undefined) handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+      };
+      handle.addEventListener("pointerup", endDrag);
+      handle.addEventListener("pointercancel", endDrag);
+      return { reset };
+    }
+    const _drags = {
+      off: makeDialogDraggable($("off-card"), $("off-drag-head")),
+      dir: makeDialogDraggable($("dir-card"), $("dir-drag-head")),
+      hist: makeDialogDraggable($("hist-card"), $("hist-drag-head")),
+      scan: makeDialogDraggable($("scan-card"), $("scan-drag-head"))
+    };
+    function resetDialogDrag(key){ if (_drags[key]) _drags[key].reset(); }
+    function updateCompassModal(){
+      if (!$("compass-modal") || !$("compass-modal").classList.contains("show") || !state.enc) return;
+      const goal = state.savedTarget || { code: activeCode(), lat: state.enc.center.lat, lon: state.enc.center.lon, anchorName: state.enc.anchor.name, note: state.note };
+      $("cmp-target").textContent = "Destination: " + (goal.note ? (goal.note + " (" + goal.code + ")") : goal.code);
+      if (state.userLat === null || state.userLon === null) return;
+      const d = CP.haversineMeters(state.userLat, state.userLon, goal.lat, goal.lon);
+      const p1 = state.userLat * Math.PI / 180, p2 = goal.lat * Math.PI / 180;
+      const dl = CP.wrapDeltaLon(goal.lon - state.userLon) * Math.PI / 180;
+      const brg = (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * 180 / Math.PI + 360) % 360;
+      const rel = Number.isFinite(state.heading) ? (((brg - state.heading) % 360 + 360) % 360) : brg;
+      if (typeof setContinuousRotation === "function") setContinuousRotation($("cmp-arrow"), rel);
+      else if ($("cmp-arrow")) $("cmp-arrow").style.transform = "rotate(" + rel.toFixed(1) + "deg)";
+      $("cmp-dist").textContent = fmtDist(d);
+      $("cmp-hint").textContent = "Bearing " + Math.round(brg) + "° · Outdoor GPS (indoors/basements use Scan QR)";
+    }
+    function startCompassGpsWatch(){
+      if (!navigator.geolocation || state.watchId !== null) return;
+      state.watchId = navigator.geolocation.watchPosition(p => {
+        state.userLat = p.coords.latitude; state.userLon = p.coords.longitude;
+        const spdOk = !Number.isFinite(p.coords.speed) || p.coords.speed >= 0.5;
+        if (!state.hasCompass && Number.isFinite(p.coords.heading) && p.coords.heading >= 0 && spdOk){
+          state.heading = ((p.coords.heading % 360) + 360) % 360;
+        }
+        updateCompassModal();
+      }, () => {}, { enableHighAccuracy: true });
+    }
+
+    async function renderQrCardPngBlob(){
+      const TRUST = (typeof getTrust === "function" ? getTrust() : root.IndoorStepTrust) || null;
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (_e) {} }
+      return new Promise((resolve, reject) => {
+        const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
+        if (!svgEl) return reject(new Error("QR not ready"));
+        const m = getQrExportMeta();
+        const svgXml = new XMLSerializer().serializeToString(svgEl);
+        const svgUrl = URL.createObjectURL(new Blob([svgXml], { type: "image/svg+xml;charset=utf-8" }));
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(svgUrl);
+          const W = 900, H = 1140;
+          const c = document.createElement("canvas");
+          c.width = W; c.height = H;
+          const ctx = c.getContext("2d");
+          const bw = m.thermal;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = bw ? "#000000" : "#181A17";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(24, 24, W - 48, H - 48);
+          ctx.fillStyle = bw ? "#000000" : "#181A17";
+          ctx.fillRect(24, 24, W - 48, 116);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "800 36px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("INDOORSTEP  ·  SCAN FOR EXACT SPOT", W / 2, 78);
+          ctx.fillStyle = bw ? "#FFFFFF" : "#7FD5B0";
+          ctx.font = "600 22px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+          ctx.fillText(bw ? "203 DPI THERMAL SHIPPING / DOOR LABEL" : "100% OFFLINE · OPENS GOOGLE / APPLE MAPS & 3D GUIDE", W / 2, 116);
+          const qrSize = 550;
+          const qrX = (W - qrSize) / 2, qrY = 176;
+          if (TRUST && TRUST.drawTamperFrameOnCanvas && !bw) {
+            TRUST.drawTamperFrameOnCanvas(ctx, qrX, qrY, qrSize, { thermal: bw, verified: Boolean(state.plaqueTrust && state.plaqueTrust.status === "verified") });
+          }
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+          ctx.fillStyle = bw ? "#000000" : "#14533C";
+          const codeFont = m.code.length > 26 ? 28 : (m.code.length > 18 ? 38 : 48);
+          ctx.font = "800 " + codeFont + "px 'Source Code Pro', Consolas, Menlo, 'DejaVu Sans Mono', monospace";
+          ctx.fillText(m.code, W / 2, 804, W - 110);
+          const badgeParts = [];
+          if (m.floor) badgeParts.push("FLOOR " + m.floor);
+          if (m.spot) badgeParts.push("SIGN " + m.spot);
+          if (m.note) badgeParts.push(m.note);
+          if (badgeParts.length){
+            const bTxt = badgeParts.join("  ·  ");
+            ctx.fillStyle = bw ? "#000000" : "#C93B2B";
+            ctx.fillRect(72, 832, W - 144, 62);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "800 28px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+            ctx.fillText(bTxt, W / 2, 873, W - 180);
+          }
+          ctx.fillStyle = bw ? "#000000" : "#334155";
+          ctx.font = "600 23px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+          ctx.fillText(m.subtitle, W / 2, badgeParts.length ? 940 : 882, W - 110);
+          ctx.fillStyle = bw ? "#000000" : "#676D65";
+          ctx.font = "600 19px 'Source Code Pro', Consolas, Menlo, 'DejaVu Sans Mono', monospace";
+          ctx.fillText(m.url, W / 2, 998, W - 110);
+          ctx.fillStyle = bw ? "#000000" : "#F2F8F5";
+          if (!bw) ctx.fillRect(48, 1026, W - 96, 66);
+          ctx.fillStyle = bw ? "#000000" : "#14533C";
+          ctx.font = "800 17px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+          ctx.fillText((TRUST && TRUST.PLAQUE_TRUST_LINE) || "LOCATION ONLY · ALWAYS indoorstep.org · NEVER ASKS FOR PAYMENT OR LOGIN", W / 2, 1054, W - 116);
+          ctx.fillStyle = bw ? "#000000" : "#4A5A6D";
+          ctx.font = "600 16px 'Lato','Source Sans 3', Helvetica, Arial, sans-serif";
+          ctx.fillText((TRUST && TRUST.PLAQUE_CHECK_LINE) || "Check that scanned code & floor match permanent text above · indoorstep.org", W / 2, 1080, W - 116);
+          c.toBlob(blob => blob ? resolve({ blob, meta: m }) : reject(new Error("PNG export failed")), "image/png");
+        };
+        img.onerror = () => { URL.revokeObjectURL(svgUrl); reject(new Error("SVG render failed")); };
+        img.src = svgUrl;
+      });
+    }
+
+    function printQrPlaqueCard(){
+      const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
+      if (!svgEl) return;
+      const TRUST = (typeof getTrust === "function" ? getTrust() : root.IndoorStepTrust) || null;
+      const BRAND = (typeof getBrand === "function" ? getBrand() : root.IndoorStepBrand) || null;
+      const QR = (typeof getQr === "function" ? getQr() : null);
+      const m = getQrExportMeta();
+      const pInfo = buildQrUrlAndPayload(true);
+      const printUrl = (!state.qrThermal && pInfo && pInfo.url) ? pInfo.url : m.url;
+      let printSvg = svgEl.outerHTML;
+      if (!state.qrThermal && pInfo && pInfo.qrPayload){
+        if (BRAND && BRAND.makeQR) printSvg = BRAND.makeQR(pInfo.qrPayload, { size: 220 }).svg;
+        else if (QR && QR.makeSvg) printSvg = QR.makeSvg(pInfo.qrPayload);
+      }
+      const w = window.open("", "_blank", "width=540,height=740");
+      if (!w){ toast("Allow popups to print door plaque"); return; }
+      const tagLine = [m.floor ? ("FLOOR " + m.floor) : "", m.spot ? ("SIGN " + m.spot) : "", m.note || ""].filter(Boolean).join(" · ");
+      const trustFooter = (TRUST && TRUST.PLAQUE_TRUST_LINE) || "LOCATION ONLY · ALWAYS indoorstep.org · NEVER ASKS FOR PAYMENT OR LOGIN";
+      w.document.write('<!doctype html><html><head><title>IndoorStep Plaque — ' + escapeHtml(m.code) + '</title><style>body{font-family:"Lato","Source Sans 3",-apple-system,sans-serif;padding:24px;background:#F4F1EA;text-align:center}.card{max-width:420px;margin:0 auto;background:#fff;border:4px solid #181A17;border-radius:14px;padding:20px;position:relative}.hdr{background:#181A17;color:#fff;font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:8px;letter-spacing:.04em;margin-bottom:14px}.qr-frame{display:inline-flex;justify-content:center;padding:10px;border:2px dashed #CBD5E1;border-radius:8px;position:relative;margin:4px 0 8px}.qr-frame::before,.qr-frame::after{content:"";position:absolute;width:22px;height:22px;border:4px solid #C93B2B}.qr-frame::before{top:-2px;left:-2px;border-right:none;border-bottom:none}.qr-frame::after{bottom:-2px;right:-2px;border-left:none;border-top:none}.code{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:19px;font-weight:800;color:#14533C;word-break:break-all;margin:8px 0 5px}.tag{display:inline-block;background:#C93B2B;color:#fff;font-weight:800;font-size:13.5px;padding:5px 14px;border-radius:6px;margin:5px 0}.sub{font-size:12.6px;color:#334155;margin:5px 0}.url{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:11.2px;color:#676D65;word-break:break-all;margin-bottom:10px}.safe{background:#F2F8F5;border:1px solid #B7D8C9;border-radius:7px;padding:7px 10px;font-size:10.5px;font-weight:800;color:#14533C;letter-spacing:.02em;line-height:1.4}.safe small{display:block;font-weight:600;color:#475569;margin-top:2px}@media print{button{display:none}body{background:#fff;padding:0}}</style></head><body><button onclick="window.print()" style="margin-bottom:14px;padding:8px 18px;font-weight:700;cursor:pointer">Print Anti-Tamper Plaque</button><div class="card"><div class="hdr">INDOORSTEP &middot; SCAN FOR EXACT SPOT</div><div class="qr-frame">' + printSvg + '</div><div class="code">' + escapeHtml(m.code) + '</div>' + (tagLine ? ('<div class="tag">' + escapeHtml(tagLine) + '</div>') : '') + '<div class="sub">' + escapeHtml(m.subtitle) + '</div><div class="url">' + escapeHtml(printUrl) + '</div><div class="safe">' + escapeHtml(trustFooter) + '<small>Verify scanned code &amp; floor match this permanent sign &middot; Mount behind acrylic or rivet</small></div></div></body></html>');
+      w.document.close();
+    }
+
+    async function writeQrNfcPlaque(){
+      const TRUST = (typeof getTrust === "function" ? getTrust() : root.IndoorStepTrust) || null;
+      const m = getQrExportMeta();
+      const pInfo = buildQrUrlAndPayload(true);
+      const nfcUrl = (pInfo && pInfo.url) ? pInfo.url : m.url;
+      if (!TRUST || !TRUST.writeNfcPlaque){ copyText(nfcUrl, "NFC NDEF URL"); return; }
+      toast("📡 Hold blank NTAG213 tag near phone (or copying NDEF URI)...");
+      const res = await TRUST.writeNfcPlaque(nfcUrl);
+      if (res.ok){
+        toast("✓ " + res.message);
+      } else if (res.mode === "fallback"){
+        copyText(nfcUrl, "NDEF URI (write & permanently lock in NFC Tools)");
+        toast("Copied NDEF URI — write & lock NTAG213 chip in NFC Tools!");
+      } else {
+        toast(res.message);
+      }
+    }
+
     return {
       refreshOfflineUI,
       openFeedbackModal,
@@ -1382,7 +1569,13 @@
       renderLiveMeetCard,
       openCarSaverModal,
       closeCarSaverModal,
-      exportSavedCarCardPng
+      exportSavedCarCardPng,
+      renderQrCardPngBlob,
+      printQrPlaqueCard,
+      writeQrNfcPlaque,
+      resetDialogDrag,
+      updateCompassModal,
+      startCompassGpsWatch
     };
   }
 
