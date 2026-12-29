@@ -119,6 +119,31 @@
     );
     strip.classList.toggle("show", !blockedByUi);
     strip.setAttribute("aria-hidden", blockedByUi ? "true" : "false");
+    if (!blockedByUi) hydrateFeaturedVenuesStrip();
+  }
+
+  let _fvHydrated = false;
+  function hydrateFeaturedVenuesStrip() {
+    if (_fvHydrated || typeof fetch !== "function") return;
+    const box = $("fv-chips") || document.querySelector("#featured-venues-strip .fv-chips");
+    if (!box) return;
+    _fvHydrated = true;
+    fetch("/v1/packs", { credentials: "same-origin" })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((data) => {
+        const list = (data && (data.packs || data.items)) || [];
+        if (!Array.isArray(list) || !list.length) return;
+        const sectorLbl = { mall: "Mall", hospital: "Hospital", university: "Campus", airport: "Airport", museum: "Museum", station: "Station" };
+        const chips = list.slice(0, 5).map((p) => {
+          const id = String(p.id || "").trim();
+          const name = String(p.name || id).trim();
+          const sub = [p.city || p.country || "", sectorLbl[String(p.sector || "").toLowerCase()] || "3D Map"].filter(Boolean).join(" · ");
+          return '<a class="fv-chip" href="?packId=' + encodeURIComponent(id) + '"><strong>' + esc(name) + "</strong><span>" + esc(sub) + "</span></a>";
+        });
+        chips.push('<a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive · 3D</span></a>');
+        box.innerHTML = chips.join("");
+      })
+      .catch(() => { _fvHydrated = false; });
   }
 
   function initVenueUx() {

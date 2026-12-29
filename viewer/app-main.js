@@ -4072,15 +4072,15 @@
     } else if (ctx.mode === "passphrase"){
       $("pim-title").textContent = "Unlock Encrypted Pack";
       badge.className = "pack-host-badge staff";
-      badge.textContent = "🔒 " + (ctx.envelope.name || "Restricted Pack") + " · AES-256-GCM";
-      desc.textContent = "This staff/partner pack is encrypted with AES-256-GCM. Enter the team passphrase to decrypt and install it locally on this device.";
+      badge.textContent = "🔒 " + (ctx.envelope.name || "Restricted Pack") + " · Encrypted";
+      desc.textContent = "This private staff/partner map is encrypted. Enter your team passphrase to unlock and open it on this device on this device.";
       pWrap.style.display = "block";
       btn.textContent = "🔓 Decrypt & Save Offline";
       setTimeout(() => { if ($("pim-pass-in")) $("pim-pass-in").focus(); }, 60);
     } else if (ctx.mode === "preview"){
       const pk = ctx.sanitizedPack;
       const isStaff = pk.accessTier === "staff";
-      $("pim-title").textContent = "Install Offline Area Pack";
+      $("pim-title").textContent = "Install Offline Venue Map";
       badge.className = "pack-host-badge " + (isStaff ? "staff" : "ok");
       badge.textContent = (isStaff ? "🔒 Staff Only" : (pk.accessTier === "courier" ? "🚚 Courier Pack" : "✓ Public Pack")) + " · " + pk.spots.length + " spots" + (pk.venueGraphs.length ? (" · " + pk.venueGraphs.length + " floor graph" + (pk.venueGraphs.length > 1 ? "s" : "")) : "");
       const sample = pk.spots.slice(0, 4).map(s => s.label).join(", ");
@@ -4122,7 +4122,7 @@
       return;
     }
     const san = await sanitizeWithAtlasFallback(obj);
-    if (!san.ok){ toast("Invalid Area Pack: " + san.error); return; }
+    if (!san.ok){ toast("Could not load venue map: " + san.error); return; }
     // Preserve ?manifest=1 lazy floor markers so non-active floors stream on demand or idle!
     if (obj && obj.lazyFloors && Array.isArray(obj.indoorFloors) && Array.isArray(san.pack.indoorFloors)){
       san.pack.lazyFloors = true;
@@ -4306,7 +4306,7 @@
       await navigator.clipboard.writeText(shareUrl).catch(() => {});
     }
     showSt("✓ Copied 1-tap " + PACKS.tierLabel(tier) + " link (" + pack.spots.length + " spots · " + shareUrl.length + " chars)!", true);
-    toast("✓ Copied 1-tap Area Pack link!");
+    toast("✓ Copied 1-tap venue map link!");
   }
   function openPackScreenQr(url, label){
     if (!$("qr-modal")) return;
@@ -4317,7 +4317,7 @@
       const q = qrFn(url, { size: 220, thermal: true });
       box.innerHTML = (q && q.svg) || "";
     }
-    if ($("qr-title")) $("qr-title").textContent = label || "Area Pack QR";
+    if ($("qr-title")) $("qr-title").textContent = label || "Venue Map QR";
     if ($("qr-sub")) $("qr-sub").textContent = "Scan face-to-face to install offline · " + url.slice(0, 72) + (url.length > 72 ? "…" : "");
     if ($("share-link-in")) $("share-link-in").value = url;
     $("qr-modal").classList.add("show");
@@ -4345,7 +4345,7 @@
         if (txt.length > PACKS.MAX_PACK_BYTES){ toast("File exceeds 1.5 MB pack limit"); return; }
         const obj = JSON.parse(txt);
         await processRawPackPayload(obj, { sourceHost: f.name });
-      } catch (e){ toast("Could not read .isdir file: invalid JSON"); }
+      } catch (e){ toast("Could not read map file — invalid format."); }
     });
   }
   function closeAreaDirModal(){
@@ -5210,7 +5210,7 @@
       }
       if (!raw){
         if (await tryOfflineCachedFallback()) return true;
-        toast("Shared pack response was not valid JSON.");
+        toast("Could not load shared venue map.");
         return false;
       }
       const sanMeta = { sourceHost: raw.issuer || "indoorstep.org", sourceUrl: location.origin + "/v1/packs/" + encodeURIComponent(packId), trustedPreHealed: true };
@@ -21921,7 +21921,7 @@
             const file = await launchParams.files[0].getFile();
             const obj = JSON.parse(await file.text());
             await processRawPackPayload(obj, { sourceHost: file.name });
-          } catch (e) { toast("Could not open Area Pack file"); }
+          } catch (e) { toast("Could not open venue map file"); }
         });
       }
     } catch (e) {}

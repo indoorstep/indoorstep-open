@@ -10041,12 +10041,12 @@ body.has-dir-steps .dp-sum-warn{display:none}
 
       <div class="pack-box" style="margin-bottom:0">
         <h4>Share or Export by Access Tier</h4>
-        <p style="margin:0 0 7px;font-size:11.6px;color:var(--muted);line-height:1.4">Public exports strip Staff &amp; Courier spots. Staff exports encrypt locally with AES-256-GCM.</p>
+        <p style="margin:0 0 7px;font-size:11.6px;color:var(--muted);line-height:1.4">Public exports hide Staff &amp; Courier areas. Staff exports are privately encrypted on your device.</p>
         <div class="pack-row" style="margin-bottom:6px">
           <select id="dir-exp-tier" aria-label="Export Access Tier">
             <option value="public">Public Only (strips staff &amp; courier)</option>
             <option value="courier">Courier / Partner (+ Public)</option>
-            <option value="staff">Staff Only — Encrypted (AES-256-GCM)</option>
+            <option value="staff">Staff Only — Encrypted Private Map</option>
           </select>
         </div>
         <div class="pack-row" id="dir-exp-pass-row" style="display:none;margin-bottom:7px">
@@ -10162,7 +10162,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
     </div>
     <div class="off-storage" id="off-storage">
       <span>Checking device storage...</span>
-      <span>OPFS / IndexedDB</span>
+      <span>Saved on device</span>
     </div>
 
     <button class="off-cta live" id="btn-return-live" type="button" style="display:none">Switch Back to Live Online Streets</button>
@@ -10244,7 +10244,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
 
     <details class="pm-details">
       <summary>Advanced &middot; Full Street-Level Country Archive (.pmtiles Import)</summary>
-      <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> archive (OPFS flash, ~0 MB RAM):</div>
+      <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> street map file (stored locally on your device):</div>
       <div id="pm-dropzone" class="pm-dropzone" role="button" tabindex="0">
         <strong>&#x1F4C2; Drop .pmtiles File Here or Tap to Import</strong>
         <span>Auto-styles BBBike Shortbread, Protomaps &amp; OpenMapTiles offline</span>
@@ -10401,13 +10401,13 @@ body.has-dir-steps .dp-sum-warn{display:none}
     <a class="fv-all" href="/venues">All venues &rarr;</a>
     <button type="button" class="fv-close" id="fv-strip-close" aria-label="Dismiss featured venues" title="Dismiss">&times;</button>
   </div>
-  <div class="fv-chips">
-    <a class="fv-chip" href="?packId=sumarecon-mall-bekasi-v9-public"><strong>Summarecon Mall Bekasi</strong><span>Jakarta · 5 fl</span></a>
-    <a class="fv-chip" href="?packId=westfield-stratford-city-public"><strong>Westfield Stratford</strong><span>London · 3D</span></a>
-    <a class="fv-chip" href="?packId=nexus-koramangala-v5-public"><strong>Nexus Koramangala</strong><span>Bengaluru · 5 fl</span></a>
-    <a class="fv-chip" href="?packId=heathrow-airport-public"><strong>Heathrow Airport</strong><span>London · Terminals</span></a>
-    <a class="fv-chip" href="?packId=the-swan-centre-v5-public"><strong>The Swan Centre</strong><span>Eastleigh · UK</span></a>
-    <a class="fv-chip" href="?packId=guy-s-hospital-public"><strong>Guy's Hospital</strong><span>London · Campus</span></a>
+  <div class="fv-chips" id="fv-chips">
+    <a class="fv-chip" href="?packId=festival-place-v8-public"><strong>Festival Place</strong><span>Basingstoke &middot; Mall</span></a>
+    <a class="fv-chip" href="?packId=royal-hampshire-county-hospital-v13-public"><strong>Royal Hampshire Hospital</strong><span>Winchester &middot; NHS</span></a>
+    <a class="fv-chip" href="?packId=the-swan-centre-v8-public"><strong>The Swan Centre</strong><span>Eastleigh &middot; Mall</span></a>
+    <a class="fv-chip" href="?packId=guy-s-hospital-v3-public"><strong>Guy&rsquo;s Hospital</strong><span>London &middot; Campus</span></a>
+    <a class="fv-chip" href="?packId=university-of-winchester-public"><strong>University of Winchester</strong><span>Winchester &middot; Campus</span></a>
+    <a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive &middot; 3D</span></a>
   </div>
 </aside>
 <a class="embed-brand-pill" id="embed-brand-pill" href="https://indoorstep.org/pricing?ref=embed" target="_blank" rel="noopener">Powered by IndoorStep 3D &nearr;</a>
@@ -10419,7 +10419,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
 <aside class="pwa-fs-banner" id="pwa-fs-banner" role="region" aria-label="Install fullscreen app" aria-hidden="true">
   <div class="pfb-txt">
     <strong id="pfb-title">Open in Full Screen</strong>
-    <span id="pfb-sub">Add IndoorStep to your home screen for chrome-free offline maps</span>
+    <span id="pfb-sub">Add IndoorStep to your home screen for full-screen offline maps</span>
   </div>
   <button type="button" class="pfb-go" id="pfb-go">Install</button>
   <button type="button" class="pfb-x" id="pfb-dismiss" aria-label="Dismiss">&times;</button>
@@ -10439,10 +10439,10 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <div class="cvm-grid">
         <div class="cvm-fld">
           <label for="cvm-venue">Venue Name *</label>
-          <input id="cvm-venue" type="text" required placeholder="e.g. Summarecon Mall Bekasi">
+          <input id="cvm-venue" type="text" required placeholder="e.g. Westfield London or St Mary's Hospital">
         </div>
         <div class="cvm-fld">
-          <label for="cvm-pack">Pack ID</label>
+          <label for="cvm-pack">Venue Map ID</label>
           <input id="cvm-pack" type="text" readonly placeholder="Auto-filled">
         </div>
       </div>
@@ -45964,6 +45964,31 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     );
     strip.classList.toggle("show", !blockedByUi);
     strip.setAttribute("aria-hidden", blockedByUi ? "true" : "false");
+    if (!blockedByUi) hydrateFeaturedVenuesStrip();
+  }
+
+  let _fvHydrated = false;
+  function hydrateFeaturedVenuesStrip() {
+    if (_fvHydrated || typeof fetch !== "function") return;
+    const box = $("fv-chips") || document.querySelector("#featured-venues-strip .fv-chips");
+    if (!box) return;
+    _fvHydrated = true;
+    fetch("/v1/packs", { credentials: "same-origin" })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((data) => {
+        const list = (data && (data.packs || data.items)) || [];
+        if (!Array.isArray(list) || !list.length) return;
+        const sectorLbl = { mall: "Mall", hospital: "Hospital", university: "Campus", airport: "Airport", museum: "Museum", station: "Station" };
+        const chips = list.slice(0, 5).map((p) => {
+          const id = String(p.id || "").trim();
+          const name = String(p.name || id).trim();
+          const sub = [p.city || p.country || "", sectorLbl[String(p.sector || "").toLowerCase()] || "3D Map"].filter(Boolean).join(" · ");
+          return '<a class="fv-chip" href="?packId=' + encodeURIComponent(id) + '"><strong>' + esc(name) + "</strong><span>" + esc(sub) + "</span></a>";
+        });
+        chips.push('<a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive · 3D</span></a>');
+        box.innerHTML = chips.join("");
+      })
+      .catch(() => { _fvHydrated = false; });
   }
 
   function initVenueUx() {
@@ -46905,7 +46930,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         setProgressUI(false);
         state.downloadAbort = null;
         if (err && err.name === "AbortError") toast("Download cancelled");
-        else toast(err && err.message ? err.message : "PMTiles download failed");
+        else toast(err && err.message ? err.message : "Offline street map download failed");
       }
     }
     if ($("btn-pm-url")) $("btn-pm-url").addEventListener("click", () => runPMTilesUrlDownload($("pm-url-in").value));
@@ -64516,15 +64541,15 @@ return maplibregl$1;
     } else if (ctx.mode === "passphrase"){
       $("pim-title").textContent = "Unlock Encrypted Pack";
       badge.className = "pack-host-badge staff";
-      badge.textContent = "🔒 " + (ctx.envelope.name || "Restricted Pack") + " · AES-256-GCM";
-      desc.textContent = "This staff/partner pack is encrypted with AES-256-GCM. Enter the team passphrase to decrypt and install it locally on this device.";
+      badge.textContent = "🔒 " + (ctx.envelope.name || "Restricted Pack") + " · Encrypted";
+      desc.textContent = "This private staff/partner map is encrypted. Enter your team passphrase to unlock and open it on this device on this device.";
       pWrap.style.display = "block";
       btn.textContent = "🔓 Decrypt & Save Offline";
       setTimeout(() => { if ($("pim-pass-in")) $("pim-pass-in").focus(); }, 60);
     } else if (ctx.mode === "preview"){
       const pk = ctx.sanitizedPack;
       const isStaff = pk.accessTier === "staff";
-      $("pim-title").textContent = "Install Offline Area Pack";
+      $("pim-title").textContent = "Install Offline Venue Map";
       badge.className = "pack-host-badge " + (isStaff ? "staff" : "ok");
       badge.textContent = (isStaff ? "🔒 Staff Only" : (pk.accessTier === "courier" ? "🚚 Courier Pack" : "✓ Public Pack")) + " · " + pk.spots.length + " spots" + (pk.venueGraphs.length ? (" · " + pk.venueGraphs.length + " floor graph" + (pk.venueGraphs.length > 1 ? "s" : "")) : "");
       const sample = pk.spots.slice(0, 4).map(s => s.label).join(", ");
@@ -64566,7 +64591,7 @@ return maplibregl$1;
       return;
     }
     const san = await sanitizeWithAtlasFallback(obj);
-    if (!san.ok){ toast("Invalid Area Pack: " + san.error); return; }
+    if (!san.ok){ toast("Could not load venue map: " + san.error); return; }
     // Preserve ?manifest=1 lazy floor markers so non-active floors stream on demand or idle!
     if (obj && obj.lazyFloors && Array.isArray(obj.indoorFloors) && Array.isArray(san.pack.indoorFloors)){
       san.pack.lazyFloors = true;
@@ -64750,7 +64775,7 @@ return maplibregl$1;
       await navigator.clipboard.writeText(shareUrl).catch(() => {});
     }
     showSt("✓ Copied 1-tap " + PACKS.tierLabel(tier) + " link (" + pack.spots.length + " spots · " + shareUrl.length + " chars)!", true);
-    toast("✓ Copied 1-tap Area Pack link!");
+    toast("✓ Copied 1-tap venue map link!");
   }
   function openPackScreenQr(url, label){
     if (!$("qr-modal")) return;
@@ -64761,7 +64786,7 @@ return maplibregl$1;
       const q = qrFn(url, { size: 220, thermal: true });
       box.innerHTML = (q && q.svg) || "";
     }
-    if ($("qr-title")) $("qr-title").textContent = label || "Area Pack QR";
+    if ($("qr-title")) $("qr-title").textContent = label || "Venue Map QR";
     if ($("qr-sub")) $("qr-sub").textContent = "Scan face-to-face to install offline · " + url.slice(0, 72) + (url.length > 72 ? "…" : "");
     if ($("share-link-in")) $("share-link-in").value = url;
     $("qr-modal").classList.add("show");
@@ -64789,7 +64814,7 @@ return maplibregl$1;
         if (txt.length > PACKS.MAX_PACK_BYTES){ toast("File exceeds 1.5 MB pack limit"); return; }
         const obj = JSON.parse(txt);
         await processRawPackPayload(obj, { sourceHost: f.name });
-      } catch (e){ toast("Could not read .isdir file: invalid JSON"); }
+      } catch (e){ toast("Could not read map file — invalid format."); }
     });
   }
   function closeAreaDirModal(){
@@ -65654,7 +65679,7 @@ return maplibregl$1;
       }
       if (!raw){
         if (await tryOfflineCachedFallback()) return true;
-        toast("Shared pack response was not valid JSON.");
+        toast("Could not load shared venue map.");
         return false;
       }
       const sanMeta = { sourceHost: raw.issuer || "indoorstep.org", sourceUrl: location.origin + "/v1/packs/" + encodeURIComponent(packId), trustedPreHealed: true };
@@ -82365,7 +82390,7 @@ return maplibregl$1;
             const file = await launchParams.files[0].getFile();
             const obj = JSON.parse(await file.text());
             await processRawPackPayload(obj, { sourceHost: file.name });
-          } catch (e) { toast("Could not open Area Pack file"); }
+          } catch (e) { toast("Could not open venue map file"); }
         });
       }
     } catch (e) {}

@@ -1315,12 +1315,12 @@
 
       <div class="pack-box" style="margin-bottom:0">
         <h4>Share or Export by Access Tier</h4>
-        <p style="margin:0 0 7px;font-size:11.6px;color:var(--muted);line-height:1.4">Public exports strip Staff &amp; Courier spots. Staff exports encrypt locally with AES-256-GCM.</p>
+        <p style="margin:0 0 7px;font-size:11.6px;color:var(--muted);line-height:1.4">Public exports hide Staff &amp; Courier areas. Staff exports are privately encrypted on your device.</p>
         <div class="pack-row" style="margin-bottom:6px">
           <select id="dir-exp-tier" aria-label="Export Access Tier">
             <option value="public">Public Only (strips staff &amp; courier)</option>
             <option value="courier">Courier / Partner (+ Public)</option>
-            <option value="staff">Staff Only — Encrypted (AES-256-GCM)</option>
+            <option value="staff">Staff Only — Encrypted Private Map</option>
           </select>
         </div>
         <div class="pack-row" id="dir-exp-pass-row" style="display:none;margin-bottom:7px">
@@ -1436,7 +1436,7 @@
     </div>
     <div class="off-storage" id="off-storage">
       <span>Checking device storage...</span>
-      <span>OPFS / IndexedDB</span>
+      <span>Saved on device</span>
     </div>
 
     <button class="off-cta live" id="btn-return-live" type="button" style="display:none">Switch Back to Live Online Streets</button>
@@ -1518,7 +1518,7 @@
 
     <details class="pm-details">
       <summary>Advanced &middot; Full Street-Level Country Archive (.pmtiles Import)</summary>
-      <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> archive (OPFS flash, ~0 MB RAM):</div>
+      <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> street map file (stored locally on your device):</div>
       <div id="pm-dropzone" class="pm-dropzone" role="button" tabindex="0">
         <strong>&#x1F4C2; Drop .pmtiles File Here or Tap to Import</strong>
         <span>Auto-styles BBBike Shortbread, Protomaps &amp; OpenMapTiles offline</span>
@@ -1675,13 +1675,13 @@
     <a class="fv-all" href="/venues">All venues &rarr;</a>
     <button type="button" class="fv-close" id="fv-strip-close" aria-label="Dismiss featured venues" title="Dismiss">&times;</button>
   </div>
-  <div class="fv-chips">
-    <a class="fv-chip" href="?packId=sumarecon-mall-bekasi-v9-public"><strong>Summarecon Mall Bekasi</strong><span>Jakarta · 5 fl</span></a>
-    <a class="fv-chip" href="?packId=westfield-stratford-city-public"><strong>Westfield Stratford</strong><span>London · 3D</span></a>
-    <a class="fv-chip" href="?packId=nexus-koramangala-v5-public"><strong>Nexus Koramangala</strong><span>Bengaluru · 5 fl</span></a>
-    <a class="fv-chip" href="?packId=heathrow-airport-public"><strong>Heathrow Airport</strong><span>London · Terminals</span></a>
-    <a class="fv-chip" href="?packId=the-swan-centre-v5-public"><strong>The Swan Centre</strong><span>Eastleigh · UK</span></a>
-    <a class="fv-chip" href="?packId=guy-s-hospital-public"><strong>Guy's Hospital</strong><span>London · Campus</span></a>
+  <div class="fv-chips" id="fv-chips">
+    <a class="fv-chip" href="?packId=festival-place-v8-public"><strong>Festival Place</strong><span>Basingstoke &middot; Mall</span></a>
+    <a class="fv-chip" href="?packId=royal-hampshire-county-hospital-v13-public"><strong>Royal Hampshire Hospital</strong><span>Winchester &middot; NHS</span></a>
+    <a class="fv-chip" href="?packId=the-swan-centre-v8-public"><strong>The Swan Centre</strong><span>Eastleigh &middot; Mall</span></a>
+    <a class="fv-chip" href="?packId=guy-s-hospital-v3-public"><strong>Guy&rsquo;s Hospital</strong><span>London &middot; Campus</span></a>
+    <a class="fv-chip" href="?packId=university-of-winchester-public"><strong>University of Winchester</strong><span>Winchester &middot; Campus</span></a>
+    <a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive &middot; 3D</span></a>
   </div>
 </aside>
 <a class="embed-brand-pill" id="embed-brand-pill" href="https://indoorstep.org/pricing?ref=embed" target="_blank" rel="noopener">Powered by IndoorStep 3D &nearr;</a>
@@ -1693,7 +1693,7 @@
 <aside class="pwa-fs-banner" id="pwa-fs-banner" role="region" aria-label="Install fullscreen app" aria-hidden="true">
   <div class="pfb-txt">
     <strong id="pfb-title">Open in Full Screen</strong>
-    <span id="pfb-sub">Add IndoorStep to your home screen for chrome-free offline maps</span>
+    <span id="pfb-sub">Add IndoorStep to your home screen for full-screen offline maps</span>
   </div>
   <button type="button" class="pfb-go" id="pfb-go">Install</button>
   <button type="button" class="pfb-x" id="pfb-dismiss" aria-label="Dismiss">&times;</button>
@@ -1713,10 +1713,10 @@
       <div class="cvm-grid">
         <div class="cvm-fld">
           <label for="cvm-venue">Venue Name *</label>
-          <input id="cvm-venue" type="text" required placeholder="e.g. Summarecon Mall Bekasi">
+          <input id="cvm-venue" type="text" required placeholder="e.g. Westfield London or St Mary's Hospital">
         </div>
         <div class="cvm-fld">
-          <label for="cvm-pack">Pack ID</label>
+          <label for="cvm-pack">Venue Map ID</label>
           <input id="cvm-pack" type="text" readonly placeholder="Auto-filled">
         </div>
       </div>

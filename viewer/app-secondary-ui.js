@@ -430,7 +430,7 @@
         setProgressUI(false);
         state.downloadAbort = null;
         if (err && err.name === "AbortError") toast("Download cancelled");
-        else toast(err && err.message ? err.message : "PMTiles download failed");
+        else toast(err && err.message ? err.message : "Offline street map download failed");
       }
     }
     if ($("btn-pm-url")) $("btn-pm-url").addEventListener("click", () => runPMTilesUrlDownload($("pm-url-in").value));
