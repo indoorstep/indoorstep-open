@@ -349,6 +349,8 @@
   const LANDMARK_ANCHOR_CATS = new Set(["anchor", "cinema", "landmark", "zone", "department_store", "attraction", "exhibit", "stadium", "auditorium"]);
   const LANDMARK_DEST_CATS = new Set(["ward", "library", "lecture", "lounge", "gate", "dining", "pharmacy", "aed", "lab"]);
   const LANDMARK_UTIL_CAPS = {
+    anchor: 4,
+    cinema: 1,
     toilet: 1,
     accessible_toilet: 1,
     lift: 1,
@@ -359,6 +361,15 @@
     exit: 2,
     transit: 2
   };
+  const FLOOR_QUAL_RE = /\s*(?:\((?:lower|upper|ground|basement|mezzanine|level\s*[\w.-]+|fl\.?\s*[\w.-]+|mall|[glub]\d?)\b[^)]*\)|[-–—]\s*(?:lower|upper|ground|level\s*[\w.-]+|floor\s*[\w.-]+)\b.*)$/i;
+  function normalizeLandmarkDedupKey(name, stripFloorQual) {
+    let s = String(name || "").trim();
+    if (stripFloorQual) {
+      const stripped = s.replace(FLOOR_QUAL_RE, "").replace(/\s*\+\s*caf[eé]\s*$/i, "").trim();
+      if (stripped.length >= 2) s = stripped;
+    }
+    return s.toLowerCase().replace(/\s+/g, " ").trim();
+  }
   const MAP_FOCUS_UTIL_CAPS = {
     toilet: 2,
     accessible_toilet: 2,
@@ -420,6 +431,7 @@
     const maxItems = Math.max(1, Number(o.maxItems) || 8);
     const minScore = isFinite(Number(o.minScore)) ? Number(o.minScore) : 56;
     const diverse = o.diverse !== false;
+    const dedupeBaseName = Boolean(o.dedupeBaseName);
     const caps = o.utilCaps || LANDMARK_UTIL_CAPS;
 
     const scored = [];
@@ -435,12 +447,21 @@
     const out = [];
     const seenNames = new Set();
     const catCounts = new Map();
-    const tryAdd = (entry, requireMin) => {
+    const hasDuplicateName = (nmKey) => {
+      if (seenNames.has(nmKey)) return true;
+      if (dedupeBaseName && nmKey.length >= 6) {
+        for (const prev of seenNames) {
+          if (prev.length >= 6 && (nmKey.startsWith(prev + " ") || prev.startsWith(nmKey + " "))) return true;
+        }
+      }
+      return false;
+    };
+    const tryAdd = (entry, requireMin, enforceCaps) => {
       if (out.length >= maxItems) return;
       if (requireMin && entry.sc < minScore) return;
-      const nmKey = String(entry.it.name || entry.it.label || "").toLowerCase().replace(/\s+/g, " ").trim();
-      if (!nmKey || seenNames.has(nmKey)) return;
-      if (diverse) {
+      const nmKey = normalizeLandmarkDedupKey(entry.it.name || entry.it.label || "", dedupeBaseName);
+      if (!nmKey || hasDuplicateName(nmKey)) return;
+      if (diverse && enforceCaps) {
         const capKey = (entry.cat === "accessible_toilet") ? "toilet" : (entry.cat === "exit" ? "entrance" : entry.cat);
         if (Object.prototype.hasOwnProperty.call(caps, capKey)) {
           const cur = catCounts.get(capKey) || 0;
@@ -452,11 +473,15 @@
       out.push(entry.it);
     };
 
-    for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true);
+    for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true, true);
+    // Second pass: if diversity caps left empty slots while other high-scoring landmarks exist, fill cleanly
+    if (out.length < maxItems) {
+      for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true, false);
+    }
     // Graceful fallback on boutique/small floors where few spots have explicit anchor categories
     const fallbackTarget = Math.min(maxItems, Math.min(6, list.length));
     if (out.length < fallbackTarget) {
-      for (let i = 0; i < scored.length && out.length < fallbackTarget; i++) tryAdd(scored[i], false);
+      for (let i = 0; i < scored.length && out.length < fallbackTarget; i++) tryAdd(scored[i], false, false);
     }
     return out;
   }
@@ -533,7 +558,6 @@
       const isRoutePri = Boolean(priorityCodes && rm.code && priorityCodes.has(String(rm.code).toUpperCase()));
       const isSel = Boolean((selectedId && rm.id === selectedId) || (targetCode && rm.code && targetCode === rm.code) || isRoutePri);
       const isPoiHit = Boolean(poiFilterCat && roomMatchesPoi(rm, poiFilterCat));
-      if (majorKeepSet && !isSel && !isPoiHit && !majorKeepSet.has(rm)) continue;
       const numCode = extractNumberedRoomCode(rm);
       const isNumRm = Boolean(numCode);
       if (isNumRm) {
@@ -547,6 +571,7 @@
         // Tier A (< 17.8): hide individual numbered rooms (replaced by clean Zone Summary Pills), unless selected/filtered
         if (!isSel && !isPoiHit && zoom < 17.8) continue;
       }
+      if (majorKeepSet && !isSel && !isPoiHit && !majorKeepSet.has(rm)) continue;
       const lodTier = getRoomLodTier(rm);
 
       // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, major landmark, or numbered room micro-chip at >= 17.8!)

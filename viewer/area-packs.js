@@ -1380,7 +1380,7 @@
     try {
       plainBuf = await subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ct);
     } catch (e) {
-      throw new Error("Decryption failed — wrong passphrase or key.");
+      throw new Error("Decryption failed. Wrong passphrase or key.");
     }
     return JSON.parse(new TextDecoder().decode(new Uint8Array(plainBuf)));
   }
@@ -5665,7 +5665,7 @@
 
     return buildAreaPack({
       id: "st-marys-paddington-indoor",
-      name: "St Mary's Hospital — Paddington",
+      name: "St Mary's Hospital, Paddington",
       sector: "hospital",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -6203,7 +6203,7 @@
 
     return buildAreaPack({
       id: "bluewater-shopping-centre-kent",
-      name: "Bluewater Shopping Centre — Kent",
+      name: "Bluewater Shopping Centre, Kent",
       sector: "mall",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -6544,7 +6544,7 @@
 
     return buildAreaPack({
       id: "hamad-airport-doha-indoor",
-      name: "Hamad International Airport (DOH) — Doha",
+      name: "Hamad International Airport (DOH), Doha",
       sector: "airport",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -6564,7 +6564,7 @@
       id: "hamad-airport-doha-indoor-public",
       demoKey: "airport",
       aliases: ["airport", "doha", "doh", "hamad"],
-      name: "Hamad International Airport (DOH) — Doha",
+      name: "Hamad International Airport (DOH), Doha",
       shortName: "Doha Airport",
       subtitle: "3 Levels · Gates A/B/C · Lamp Bear · Lounges · Qatar",
       sector: "airport",
@@ -6577,7 +6577,7 @@
       id: "bluewater-shopping-centre-kent-public",
       demoKey: "mall",
       aliases: ["mall", "bluewater"],
-      name: "Bluewater Shopping Centre — Kent",
+      name: "Bluewater Shopping Centre, Kent",
       shortName: "Bluewater Mall",
       subtitle: "3 Malls · 2 Floors · 60+ Stores · 4 Lifts · Kent",
       sector: "mall",
@@ -6591,7 +6591,7 @@
       id: "st-marys-paddington-indoor-public",
       demoKey: "hospital",
       aliases: ["hospital", "indoor", "stmarys"],
-      name: "St Mary's Hospital — Paddington",
+      name: "St Mary's Hospital, Paddington",
       shortName: "St Mary's",
       subtitle: "2 Wings · 4 Floors · Skybridges · London",
       sector: "hospital",

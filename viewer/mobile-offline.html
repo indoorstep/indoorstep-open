@@ -4866,13 +4866,13 @@ html[dir="rtl"] #venues-fl-pills.venues-fl-pills{
 
 /* Per-Floor Key Landmarks 1-row pill strip inside #venues-panel Places list */
 .venues-lm-wrap{
-  margin:2px 0 8px;padding:7px 8px 6px;border-radius:11px;
+  margin:2px 0 7px;padding:6px 7px 5px;border-radius:11px;
   background:rgba(241,245,249,.78);border:1px solid rgba(15,23,42,.08);
 }
-.venues-lm-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;padding:0 2px}
-.venues-lm-title{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#475569}
+.venues-lm-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;padding:0 2px}
+.venues-lm-title{font-size:10.4px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#475569}
 .venues-lm-strip{
-  display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 16px 2px 0;
+  display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;padding:1px 16px 2px 0;
   -webkit-mask-image:linear-gradient(to right,#000 0%,#000 88%,transparent 100%);
   mask-image:linear-gradient(to right,#000 0%,#000 88%,transparent 100%);
 }
@@ -4884,14 +4884,14 @@ html[dir="rtl"] .venues-lm-strip{
 }
 .venues-lm-pill{
   flex-shrink:0;display:inline-flex;align-items:center;gap:5px;
-  min-height:29px;padding:4px 10px;border-radius:99px;
+  min-height:28px;padding:3px 9px;border-radius:99px;
   border:1px solid rgba(15,23,42,.12);background:#FFFFFF;color:var(--navy);
-  font-family:var(--sans);font-size:11.8px;font-weight:700;cursor:pointer;white-space:nowrap;
+  font-family:var(--sans);font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;
   box-shadow:0 1px 2px rgba(15,23,42,.05);transition:border-color .12s,background .12s,color .12s;
 }
 .venues-lm-pill:hover{border-color:#0068E8;color:#0068E8;background:#EFF6FF}
 .venues-lm-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.venues-lm-nm{max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.venues-lm-nm{max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .venues-lm-fl{
   font-size:10px;font-weight:800;padding:1px 5px;border-radius:99px;
   background:rgba(15,23,42,.07);color:#475569;flex-shrink:0;
@@ -5027,7 +5027,7 @@ html[dir="rtl"] .venues-lm-strip{
   .loc-ctx-btn{min-height:38px;font-size:12.4px}
   .venue-unselect-btn{min-height:36px;padding:0 11px;font-size:11.8px}
   #venues-fl-pills .venues-fl-pill{min-height:32px;padding:5px 11px;font-size:12px}
-  .venues-lm-pill{min-height:32px;padding:5px 11px;font-size:12px}
+  .venues-lm-pill{min-height:30px;padding:4px 9px;font-size:11.6px}
   .venue-row-wrap .mm-item.venue-card{padding:10px}
 }
 @media(max-width:375px),(max-height:640px){
@@ -32381,7 +32381,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     try {
       plainBuf = await subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, ct);
     } catch (e) {
-      throw new Error("Decryption failed — wrong passphrase or key.");
+      throw new Error("Decryption failed. Wrong passphrase or key.");
     }
     return JSON.parse(new TextDecoder().decode(new Uint8Array(plainBuf)));
   }
@@ -36666,7 +36666,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
     return buildAreaPack({
       id: "st-marys-paddington-indoor",
-      name: "St Mary's Hospital — Paddington",
+      name: "St Mary's Hospital, Paddington",
       sector: "hospital",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -37204,7 +37204,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
     return buildAreaPack({
       id: "bluewater-shopping-centre-kent",
-      name: "Bluewater Shopping Centre — Kent",
+      name: "Bluewater Shopping Centre, Kent",
       sector: "mall",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -37545,7 +37545,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
     return buildAreaPack({
       id: "hamad-airport-doha-indoor",
-      name: "Hamad International Airport (DOH) — Doha",
+      name: "Hamad International Airport (DOH), Doha",
       sector: "airport",
       defaultBuilding: BLDG,
       accessTier: tier,
@@ -37565,7 +37565,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       id: "hamad-airport-doha-indoor-public",
       demoKey: "airport",
       aliases: ["airport", "doha", "doh", "hamad"],
-      name: "Hamad International Airport (DOH) — Doha",
+      name: "Hamad International Airport (DOH), Doha",
       shortName: "Doha Airport",
       subtitle: "3 Levels · Gates A/B/C · Lamp Bear · Lounges · Qatar",
       sector: "airport",
@@ -37578,7 +37578,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       id: "bluewater-shopping-centre-kent-public",
       demoKey: "mall",
       aliases: ["mall", "bluewater"],
-      name: "Bluewater Shopping Centre — Kent",
+      name: "Bluewater Shopping Centre, Kent",
       shortName: "Bluewater Mall",
       subtitle: "3 Malls · 2 Floors · 60+ Stores · 4 Lifts · Kent",
       sector: "mall",
@@ -37592,7 +37592,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       id: "st-marys-paddington-indoor-public",
       demoKey: "hospital",
       aliases: ["hospital", "indoor", "stmarys"],
-      name: "St Mary's Hospital — Paddington",
+      name: "St Mary's Hospital, Paddington",
       shortName: "St Mary's",
       subtitle: "2 Wings · 4 Floors · Skybridges · London",
       sector: "hospital",
@@ -39860,7 +39860,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "All Venues", loc_by_wing: "By Wing", loc_route_btn: "Route",
       loc_search_inside: "Search inside {name}…",
       loc_unselected_toast: "Unselected {name} · Outdoor Map", loc_viewing_outdoor: "Viewing Outdoor Map",
-      loc_terms_aria: "Terms & layout sources"
+      loc_terms_aria: "Terms & layout sources", loc_key_landmarks: "Key Landmarks",
+      ff_toast_landmarks: "Floorplan · Key landmarks ({floor}) — zoom in for all"
     },
     ar: {
       loc_browse_places: "تصفح الأماكن", loc_unselect: "إلغاء التحديد", loc_outdoor_map: "الخريطة الخارجية",
@@ -39875,7 +39876,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "جميع المواقع", loc_by_wing: "حسب الجناح", loc_route_btn: "مسار",
       loc_search_inside: "ابحث داخل {name}…",
       loc_unselected_toast: "تم إلغاء تحديد {name} · الخريطة الخارجية", loc_viewing_outdoor: "عرض الخريطة الخارجية",
-      loc_terms_aria: "الشروط ومصادر المخطط"
+      loc_terms_aria: "الشروط ومصادر المخطط", loc_key_landmarks: "أبرز المعالم",
+      ff_toast_landmarks: "مخطط الطابق · أبرز المعالم ({floor}) — كبّر لعرض الكل"
     },
     es: {
       loc_browse_places: "Explorar lugares", loc_unselect: "Quitar", loc_outdoor_map: "Mapa exterior",
@@ -39890,7 +39892,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Todos los lugares", loc_by_wing: "Por ala", loc_route_btn: "Ruta",
       loc_search_inside: "Buscar en {name}…",
       loc_unselected_toast: "{name} quitado · Mapa exterior", loc_viewing_outdoor: "Viendo mapa exterior",
-      loc_terms_aria: "Términos y fuentes del plano"
+      loc_terms_aria: "Términos y fuentes del plano", loc_key_landmarks: "Puntos clave",
+      ff_toast_landmarks: "Plano · Puntos clave ({floor}) — acerca para ver todo"
     },
     fr: {
       loc_browse_places: "Parcourir les lieux", loc_unselect: "Quitter", loc_outdoor_map: "Carte extérieure",
@@ -39905,7 +39908,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Tous les lieux", loc_by_wing: "Par aile", loc_route_btn: "Trajet",
       loc_search_inside: "Rechercher dans {name}…",
       loc_unselected_toast: "{name} désélectionné · Carte extérieure", loc_viewing_outdoor: "Carte extérieure",
-      loc_terms_aria: "Conditions et sources du plan"
+      loc_terms_aria: "Conditions et sources du plan", loc_key_landmarks: "Repères clés",
+      ff_toast_landmarks: "Plan · Repères clés ({floor}) — zoomez pour tout voir"
     },
     de: {
       loc_browse_places: "Orte durchsuchen", loc_unselect: "Abwählen", loc_outdoor_map: "Außenkarte",
@@ -39920,7 +39924,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Alle Orte", loc_by_wing: "Nach Flügel", loc_route_btn: "Route",
       loc_search_inside: "In {name} suchen…",
       loc_unselected_toast: "{name} abgewählt · Außenkarte", loc_viewing_outdoor: "Außenkarte aktiv",
-      loc_terms_aria: "Hinweise & Planquellen"
+      loc_terms_aria: "Hinweise & Planquellen", loc_key_landmarks: "Wichtige Orte",
+      ff_toast_landmarks: "Grundriss · Wichtige Orte ({floor}) — für alle zoomen"
     },
     pt: {
       loc_browse_places: "Ver locais", loc_unselect: "Remover", loc_outdoor_map: "Mapa externo",
@@ -39935,7 +39940,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Todos os locais", loc_by_wing: "Por ala", loc_route_btn: "Rota",
       loc_search_inside: "Buscar em {name}…",
       loc_unselected_toast: "{name} removido · Mapa externo", loc_viewing_outdoor: "Vendo mapa externo",
-      loc_terms_aria: "Termos e fontes do mapa"
+      loc_terms_aria: "Termos e fontes do mapa", loc_key_landmarks: "Principais pontos",
+      ff_toast_landmarks: "Planta · Principais pontos ({floor}) — aproxime para ver tudo"
     },
     it: {
       loc_browse_places: "Esplora luoghi", loc_unselect: "Deseleziona", loc_outdoor_map: "Mappa esterna",
@@ -39950,7 +39956,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Tutti i luoghi", loc_by_wing: "Per ala", loc_route_btn: "Percorso",
       loc_search_inside: "Cerca in {name}…",
       loc_unselected_toast: "{name} deselezionato · Mappa esterna", loc_viewing_outdoor: "Mappa esterna",
-      loc_terms_aria: "Termini e fonti della mappa"
+      loc_terms_aria: "Termini e fonti della mappa", loc_key_landmarks: "Punti principali",
+      ff_toast_landmarks: "Planimetria · Punti principali ({floor}) — ingrandisci per tutti"
     },
     ja: {
       loc_browse_places: "施設内を見る", loc_unselect: "解除", loc_outdoor_map: "屋外マップ",
@@ -39965,7 +39972,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "すべての施設", loc_by_wing: "エリア別", loc_route_btn: "ルート",
       loc_search_inside: "{name}内を検索…",
       loc_unselected_toast: "{name}を解除 · 屋外マップ", loc_viewing_outdoor: "屋外マップを表示中",
-      loc_terms_aria: "規約とマップ出典"
+      loc_terms_aria: "規約とマップ出典", loc_key_landmarks: "主な目印",
+      ff_toast_landmarks: "フロア図 · 主な目印 ({floor}) — 拡大で全表示"
     },
     ko: {
       loc_browse_places: "장소 둘러보기", loc_unselect: "선택 해제", loc_outdoor_map: "야외 지도",
@@ -39980,7 +39988,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "모든 장소", loc_by_wing: "구역별", loc_route_btn: "경로",
       loc_search_inside: "{name} 내부 검색…",
       loc_unselected_toast: "{name} 해제됨 · 야외 지도", loc_viewing_outdoor: "야외 지도 보기",
-      loc_terms_aria: "약관 및 도면 출처"
+      loc_terms_aria: "약관 및 도면 출처", loc_key_landmarks: "주요 랜드마크",
+      ff_toast_landmarks: "평면도 · 주요 랜드마크 ({floor}) — 확대 시 전체 표시"
     },
     zh: {
       loc_browse_places: "浏览场所", loc_unselect: "取消选择", loc_outdoor_map: "室外地图",
@@ -39995,7 +40004,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "全部场所", loc_by_wing: "按区域", loc_route_btn: "路线",
       loc_search_inside: "在 {name} 内搜索…",
       loc_unselected_toast: "已退出 {name} · 室外地图", loc_viewing_outdoor: "正在查看室外地图",
-      loc_terms_aria: "条款与布局来源"
+      loc_terms_aria: "条款与布局来源", loc_key_landmarks: "主要地标",
+      ff_toast_landmarks: "平面图 · 主要地标 ({floor}) — 放大查看全部"
     },
     "zh-TW": {
       loc_browse_places: "瀏覽場所", loc_unselect: "取消選取", loc_outdoor_map: "室外地圖",
@@ -40010,7 +40020,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "全部場所", loc_by_wing: "依區域", loc_route_btn: "路線",
       loc_search_inside: "在 {name} 內搜尋…",
       loc_unselected_toast: "已退出 {name} · 室外地圖", loc_viewing_outdoor: "正在檢視室外地圖",
-      loc_terms_aria: "條款與圖資來源"
+      loc_terms_aria: "條款與圖資來源", loc_key_landmarks: "主要地標",
+      ff_toast_landmarks: "平面圖 · 主要地標 ({floor}) — 放大查看全部"
     },
     tr: {
       loc_browse_places: "Yerlere Göz At", loc_unselect: "Seçimi Kaldır", loc_outdoor_map: "Dış Harita",
@@ -40025,7 +40036,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Tüm Konumlar", loc_by_wing: "Kanada Göre", loc_route_btn: "Rota",
       loc_search_inside: "{name} içinde ara…",
       loc_unselected_toast: "{name} seçimi kaldırıldı · Dış Harita", loc_viewing_outdoor: "Dış Harita görüntüleniyor",
-      loc_terms_aria: "Koşullar ve plan kaynakları"
+      loc_terms_aria: "Koşullar ve plan kaynakları", loc_key_landmarks: "Önemli Noktalar",
+      ff_toast_landmarks: "Kat Planı · Önemli noktalar ({floor}) — tümü için yakınlaştırın"
     },
     id: {
       loc_browse_places: "Jelajahi Tempat", loc_unselect: "Batal Pilih", loc_outdoor_map: "Peta Luar",
@@ -40040,7 +40052,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       loc_all_locations: "Semua Lokasi", loc_by_wing: "Per Area", loc_route_btn: "Rute",
       loc_search_inside: "Cari di dalam {name}…",
       loc_unselected_toast: "{name} dibatalkan · Peta Luar", loc_viewing_outdoor: "Menampilkan Peta Luar",
-      loc_terms_aria: "Ketentuan & sumber denah"
+      loc_terms_aria: "Ketentuan & sumber denah", loc_key_landmarks: "Landmark Utama",
+      ff_toast_landmarks: "Denah · Landmark utama ({floor}) — perbesar untuk semua"
     }
   };
   Object.keys(VENUES_I18N).forEach(function (lang) {
@@ -42698,6 +42711,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   const LANDMARK_ANCHOR_CATS = new Set(["anchor", "cinema", "landmark", "zone", "department_store", "attraction", "exhibit", "stadium", "auditorium"]);
   const LANDMARK_DEST_CATS = new Set(["ward", "library", "lecture", "lounge", "gate", "dining", "pharmacy", "aed", "lab"]);
   const LANDMARK_UTIL_CAPS = {
+    anchor: 4,
+    cinema: 1,
     toilet: 1,
     accessible_toilet: 1,
     lift: 1,
@@ -42708,6 +42723,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     exit: 2,
     transit: 2
   };
+  const FLOOR_QUAL_RE = /\s*(?:\((?:lower|upper|ground|basement|mezzanine|level\s*[\w.-]+|fl\.?\s*[\w.-]+|mall|[glub]\d?)\b[^)]*\)|[-–—]\s*(?:lower|upper|ground|level\s*[\w.-]+|floor\s*[\w.-]+)\b.*)$/i;
+  function normalizeLandmarkDedupKey(name, stripFloorQual) {
+    let s = String(name || "").trim();
+    if (stripFloorQual) {
+      const stripped = s.replace(FLOOR_QUAL_RE, "").replace(/\s*\+\s*caf[eé]\s*$/i, "").trim();
+      if (stripped.length >= 2) s = stripped;
+    }
+    return s.toLowerCase().replace(/\s+/g, " ").trim();
+  }
   const MAP_FOCUS_UTIL_CAPS = {
     toilet: 2,
     accessible_toilet: 2,
@@ -42769,6 +42793,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const maxItems = Math.max(1, Number(o.maxItems) || 8);
     const minScore = isFinite(Number(o.minScore)) ? Number(o.minScore) : 56;
     const diverse = o.diverse !== false;
+    const dedupeBaseName = Boolean(o.dedupeBaseName);
     const caps = o.utilCaps || LANDMARK_UTIL_CAPS;
 
     const scored = [];
@@ -42784,12 +42809,21 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const out = [];
     const seenNames = new Set();
     const catCounts = new Map();
-    const tryAdd = (entry, requireMin) => {
+    const hasDuplicateName = (nmKey) => {
+      if (seenNames.has(nmKey)) return true;
+      if (dedupeBaseName && nmKey.length >= 6) {
+        for (const prev of seenNames) {
+          if (prev.length >= 6 && (nmKey.startsWith(prev + " ") || prev.startsWith(nmKey + " "))) return true;
+        }
+      }
+      return false;
+    };
+    const tryAdd = (entry, requireMin, enforceCaps) => {
       if (out.length >= maxItems) return;
       if (requireMin && entry.sc < minScore) return;
-      const nmKey = String(entry.it.name || entry.it.label || "").toLowerCase().replace(/\s+/g, " ").trim();
-      if (!nmKey || seenNames.has(nmKey)) return;
-      if (diverse) {
+      const nmKey = normalizeLandmarkDedupKey(entry.it.name || entry.it.label || "", dedupeBaseName);
+      if (!nmKey || hasDuplicateName(nmKey)) return;
+      if (diverse && enforceCaps) {
         const capKey = (entry.cat === "accessible_toilet") ? "toilet" : (entry.cat === "exit" ? "entrance" : entry.cat);
         if (Object.prototype.hasOwnProperty.call(caps, capKey)) {
           const cur = catCounts.get(capKey) || 0;
@@ -42801,11 +42835,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       out.push(entry.it);
     };
 
-    for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true);
+    for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true, true);
+    // Second pass: if diversity caps left empty slots while other high-scoring landmarks exist, fill cleanly
+    if (out.length < maxItems) {
+      for (let i = 0; i < scored.length && out.length < maxItems; i++) tryAdd(scored[i], true, false);
+    }
     // Graceful fallback on boutique/small floors where few spots have explicit anchor categories
     const fallbackTarget = Math.min(maxItems, Math.min(6, list.length));
     if (out.length < fallbackTarget) {
-      for (let i = 0; i < scored.length && out.length < fallbackTarget; i++) tryAdd(scored[i], false);
+      for (let i = 0; i < scored.length && out.length < fallbackTarget; i++) tryAdd(scored[i], false, false);
     }
     return out;
   }
@@ -42882,7 +42920,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const isRoutePri = Boolean(priorityCodes && rm.code && priorityCodes.has(String(rm.code).toUpperCase()));
       const isSel = Boolean((selectedId && rm.id === selectedId) || (targetCode && rm.code && targetCode === rm.code) || isRoutePri);
       const isPoiHit = Boolean(poiFilterCat && roomMatchesPoi(rm, poiFilterCat));
-      if (majorKeepSet && !isSel && !isPoiHit && !majorKeepSet.has(rm)) continue;
       const numCode = extractNumberedRoomCode(rm);
       const isNumRm = Boolean(numCode);
       if (isNumRm) {
@@ -42896,6 +42933,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         // Tier A (< 17.8): hide individual numbered rooms (replaced by clean Zone Summary Pills), unless selected/filtered
         if (!isSel && !isPoiHit && zoom < 17.8) continue;
       }
+      if (majorKeepSet && !isSel && !isPoiHit && !majorKeepSet.has(rm)) continue;
       const lodTier = getRoomLodTier(rm);
 
       // Dynamic LOD filter: drop lower-priority tiers when zoomed out (unless selected, route-priority, active POI filter hit, major landmark, or numbered room micro-chip at >= 17.8!)
@@ -46520,7 +46558,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       setDestinationFromItem, launchSharedPackById,
       resolveRoomIndoorStep, shortVenueLabel, floorNumApprox,
       retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner,
-      setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand
+      setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand,
+      openScanModal, locateMyGps, getAllActiveAreaSpots, getAllActiveAreaGraphs, navOpts,
+      resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts
     } = deps;
 
     const OFFLINE_REF = () => (typeof getOffline === "function" ? getOffline() : root.IndoorStepOffline) || null;
@@ -48053,6 +48093,147 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
     }
 
+    function renderAreaDirModal(){
+      const oBar = $("dir-orient-bar"), listEl = $("dir-list"), metaEl = $("dir-area-meta");
+      if (!oBar || !listEl) return;
+      const showUnrev = $("dir-show-unrev") ? $("dir-show-unrev").checked : true;
+      if ($("dir-stepfree")) $("dir-stepfree").checked = Boolean(state.stepFree);
+      const gpsAnchor = (state.userLat !== null && state.userLon !== null)
+        ? CP.encode(state.userLat, state.userLon, { floor: state.floor || "" })
+        : null;
+      const orientPt = state.lastScan || (gpsAnchor ? { code: gpsAnchor.code, lat: state.userLat, lon: state.userLon, floor: state.floor || "", spot: "", note: "Outdoor GPS", visitedVia: "gps" } : null);
+      if (orientPt){
+        const viaTxt = orientPt.visitedVia === "nfc" ? "NFC" : (orientPt.visitedVia === "qr" ? "QR" : (orientPt.visitedVia === "gps" ? "GPS" : "Checked-in"));
+        oBar.className = "dir-orient-bar ok";
+        oBar.innerHTML = '<span class="dir-orient-lbl">Anchored (' + viaTxt + '): <strong>' + escapeHtml(orientPt.note || orientPt.spot || orientPt.code) + '</strong></span>' +
+          '<div class="dir-orient-btns"><button type="button" class="dir-orient-btn" id="dir-act-scan">Scan QR</button></div>';
+        if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
+      } else {
+        oBar.className = "dir-orient-bar";
+        oBar.innerHTML = '<span class="dir-orient-lbl">Set starting point</span>' +
+          '<div class="dir-orient-btns">' +
+            '<button type="button" class="dir-orient-btn prim" id="dir-act-scan">Scan QR</button>' +
+            '<button type="button" class="dir-orient-btn" id="dir-act-nfc">NFC</button>' +
+            '<button type="button" class="dir-orient-btn" id="dir-act-gps">GPS</button>' +
+          "</div>";
+        if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
+        if ($("dir-act-nfc")) $("dir-act-nfc").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); setTimeout(() => { if ($("btn-scan-nfc")) $("btn-scan-nfc").click(); }, 100); });
+        if ($("dir-act-gps")) $("dir-act-gps").addEventListener("click", () => { $("dir-modal").classList.remove("show"); locateMyGps(); });
+      }
+      const offRaw = state.areaDir.official || [];
+      const unrevRaw = showUnrev ? (state.areaDir.unreviewed || []) : [];
+      const allForBldg = offRaw.concat(unrevRaw);
+      const bldgChipsEl = $("dir-bldg-chips");
+      const bldgs = state.areaDir.buildings || [];
+      if (state.dirBuilding && !bldgs.includes(state.dirBuilding)) state.dirBuilding = "";
+      if (bldgChipsEl){
+        if (bldgs.length >= 2){
+          bldgChipsEl.style.display = "flex";
+          bldgChipsEl.innerHTML =
+            '<button type="button" class="dir-bchip' + (!state.dirBuilding ? " active" : "") + '" data-bldg="">All (' + allForBldg.length + ")</button>" +
+            bldgs.map(b => {
+              const cntB = allForBldg.filter(x => x.building === b).length;
+              return '<button type="button" class="dir-bchip' + (state.dirBuilding === b ? " active" : "") + '" data-bldg="' + escapeHtml(b) + '">' + escapeHtml(b) + " (" + cntB + ")</button>";
+            }).join("");
+        } else {
+          bldgChipsEl.style.display = "none";
+          bldgChipsEl.innerHTML = "";
+        }
+      }
+      const qLow = (state.dirSearch || "").trim().toLowerCase();
+      const matchesFilter = e => {
+        if (state.dirBuilding && e.building !== state.dirBuilding) return false;
+        if (!qLow) return true;
+        const hay = ((e.label || "") + " " + (e.building || "") + " " + (e.spot || "") + " " + (e.code || "") + " " + (e.category || "")).toLowerCase();
+        return hay.includes(qLow);
+      };
+      const off = offRaw.filter(matchesFilter);
+      const unrev = unrevRaw.filter(matchesFilter);
+      const allSpotsForPreview = getAllActiveAreaSpots();
+      const allGraphsForPreview = getAllActiveAreaGraphs();
+      if (metaEl){
+        const gTag = allGraphsForPreview.length ? " · Indoor Graph" : "";
+        metaEl.textContent = (off.length + unrev.length) > 0
+          ? (off.length + " Official" + (unrev.length ? (" · " + unrev.length + " Community") : "") + gTag)
+          : "";
+      }
+      const renderRow = (e, isUnrev, arrKey) => {
+        let deltaTxt = (Number.isFinite(e.distanceM) ? (fmtDist(e.distanceM) + " away") : e.code);
+        let smartPreview = "";
+        const isHere = Boolean(orientPt && orientPt.code === e.code);
+        const accInfo = CP.classifyAccessibility ? CP.classifyAccessibility(e, { isOfficial: !isUnrev }) : null;
+        let accTag = "";
+        let isBlockedInSF = false;
+        if (accInfo){
+          if (accInfo.state === "blocked"){
+            accTag = '<span class="dir-acc-tag blk">' + escapeHtml(accInfo.badge) + "</span>";
+            isBlockedInSF = Boolean(state.stepFree);
+          } else if (accInfo.state === "verified_step_free" && (state.stepFree || e.category === "lift" || e.category === "ramp" || e.category === "entrance")){
+            accTag = '<span class="dir-acc-tag ok">♿ Step-Free</span>';
+          } else if (state.stepFree && (accInfo.state === "inferred_step_free" || accInfo.state === "unknown")){
+            accTag = '<span class="dir-acc-tag warn">⚠ Unconfirmed</span>';
+          }
+        }
+        if (isHere){
+          deltaTxt = "📍 You are currently anchored here";
+        } else if (orientPt && CP.navigate3D){
+          try {
+            const n = CP.navigate3D(orientPt.code, e.code, navOpts());
+            const vIc = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "→"));
+            deltaTxt = vIc + " " + n.verticalHeadline + " · " + n.horizontalHeadline;
+            if (CP.computeOptimalAreaRoute){
+              const previewPack = getActiveIndoorPack() || resolveContainingPackForSegment(orientPt, e);
+              const safetyPreview = getEffectiveRoutingSafetyOpts(previewPack);
+              const opt = CP.computeOptimalAreaRoute(orientPt, e, allSpotsForPreview, Object.assign({
+                venueGraphs: allGraphsForPreview, indoorFloors: previewPack && previewPack.indoorFloors, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
+                skipAlternatives: true
+              }, safetyPreview));
+              if (opt && opt.ok && opt.tier <= 2 && opt.viaConnectors && opt.viaConnectors.length){
+                const pfx = opt.twoPhase ? ("🗺️ Two-Phase (" + fmtDist(opt.outdoorMeters) + " out + indoor)") : (opt.tier === 1 ? (state.stepFree ? "Step-Free A*" : "Optimal A*") : "Smart Route");
+                smartPreview = '<div class="dir-item-rt">⚡ ' + escapeHtml(pfx + " · via " + opt.viaConnectors.slice(0, 3).join(" → ") + (opt.viaConnectors.length > 3 ? "…" : "") + " (" + fmtDist(opt.totalMeters) + ")") + "</div>";
+              }
+            }
+          } catch (_err) {}
+        }
+        const badge = isUnrev ? '<span class="dir-pill unrev">⚠ Unofficial</span>' : '<span class="dir-pill off">✓ Official</span>';
+        const tierBadge = e.accessTier === "staff"
+          ? '<span class="dir-tier-pill staff">🔒 Staff</span>'
+          : (e.accessTier === "courier" ? '<span class="dir-tier-pill courier">🚚 Courier</span>' : "");
+        const srcBadge = e.sourceHost
+          ? '<span class="dir-tier-pill hosted">🌐 ' + escapeHtml(e.sourceHost) + '</span>'
+          : (e.importedPack ? '<span class="dir-tier-pill hosted">📦 Pack</span>' : "");
+        const metaSub = (e.building ? (e.building + " · ") : "") + e.code;
+        return '<div class="dir-item' + (isUnrev ? " unrev" : "") + (isBlockedInSF ? " acc-blk" : "") + '" data-dir-grp="' + arrKey + '" data-dir-code="' + escapeHtml(e.code) + '" role="button" tabindex="0">' +
+          '<div class="dir-item-l">' +
+            '<div class="dir-item-t">' + escapeHtml(e.label || e.spot || e.code) + badge + tierBadge + srcBadge + accTag + "</div>" +
+            '<div class="dir-item-m">' + escapeHtml(metaSub) + "</div>" +
+            '<div class="dir-item-d">' + escapeHtml(deltaTxt) + "</div>" +
+            smartPreview +
+          "</div>" +
+          '<div class="dir-item-acts">' +
+            (isHere
+              ? '<span class="dir-pill off" style="margin:0;padding:5px 9px">✓ Here</span>'
+              : '<button type="button" class="dir-here-btn" data-dir-here="1" title="Anchor You Are Here at this spot">📍 Here</button><button type="button" class="hub-item-r" data-dir-go="1" style="border:none;cursor:pointer">' + (orientPt ? "Guide &rarr;" : "Set Target") + "</button>") +
+          "</div>" +
+        "</div>";
+      };
+      const parts = [];
+      if (off.length){
+        parts.push('<div class="dir-sec-hdr off"><span>✓ Official Verified Area QR Codes (' + off.length + ')</span></div>');
+        off.forEach(e => parts.push(renderRow(e, false, "off")));
+      }
+      if (unrev.length){
+        parts.push('<div class="dir-sec-hdr unrev"><span>⚠ Unreviewed Community Submissions — Unofficial (' + unrev.length + ')</span></div>');
+        unrev.forEach(e => parts.push(renderRow(e, true, "unrev")));
+      }
+      if (!parts.length){
+        parts.push('<div class="dir-empty"><strong>' + (qLow || state.dirBuilding ? 'No matching spots' : 'No directory spots nearby') + '</strong>' +
+          (qLow || state.dirBuilding ? 'Try a different search term or clear filters.' : 'Submit a spot in the Submit tab, load a Pack, or preview the 3D hospital map.') +
+          '<div><button type="button" class="dir-empty-btn" data-dir-demo-hosp="1">Preview 3D Hospital Map</button></div></div>');
+      }
+      listEl.innerHTML = parts.join("");
+    }
+
     return {
       refreshOfflineUI,
       openFeedbackModal,
@@ -48068,6 +48249,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       renderQrCardPngBlob,
       printQrPlaqueCard,
       writeQrNfcPlaque,
+      renderAreaDirModal,
       resetDialogDrag,
       updateCompassModal,
       startCompassGpsWatch
@@ -52641,6 +52823,35 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
   }
 
+  function fitFloorFocusOverview(pack){
+    const map = getMap();
+    if (!map || !state.mapReady || !pack || !Array.isArray(pack.indoorFloors)) return;
+    const curFl = pack.indoorFloors.find(f => f && String(f.floor || "").toUpperCase() === String(state.indoorFloor || "U0").toUpperCase()) || pack.indoorFloors[0];
+    if (!curFl || !Array.isArray(curFl.rooms) || !curFl.rooms.length) return;
+    let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    const addPt = (lon, lat) => {
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+      if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+    };
+    const shells = curFl.rooms.filter(r => r && r.category === "shell" && Array.isArray(r.polygon) && r.polygon.length >= 4);
+    if (shells.length){
+      shells.forEach(s => s.polygon.forEach(p => addPt(p[0], p[1])));
+    } else {
+      curFl.rooms.forEach(r => { if (r && Array.isArray(r.centroid) && r.centroid.length >= 2) addPt(r.centroid[0], r.centroid[1]); });
+    }
+    if (!Number.isFinite(minLon) || !Number.isFinite(maxLon) || maxLon - minLon < 1e-6) return;
+    const isMob = window.innerWidth < 760;
+    try {
+      map.fitBounds([[minLon, minLat], [maxLon, maxLat]], {
+        padding: isMob ? { top: 118, bottom: 92, left: 26, right: 62 } : { top: 96, bottom: 72, left: 84, right: 92 },
+        maxZoom: 18.2,
+        pitch: 0,
+        duration: 480
+      });
+    } catch (_e) {}
+  }
+
   function toggleFloorFocus(forceVal, opts){
     const o = opts || {};
     const pack = getActiveIndoorPack();
@@ -52655,10 +52866,21 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     updateMapOverlays(false);
     if (typeof renderLocationScopeBar === "function") renderLocationScopeBar(getActiveScopedPack());
     syncFloorFocusUI();
-    if (state.floorFocus && !o.silent && typeof toast === "function"){
-      const flShort = (typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor");
-      toast("Floorplan view · Key landmarks on " + flShort + " (zoom in for all shops)");
+    if (state.floorFocus && !o.silent){
+      const hasRt = (typeof hasActiveNearbyRoute === "function" && hasActiveNearbyRoute()) || document.body.classList.contains("has-wayfind");
+      if (!hasRt) fitFloorFocusOverview(pack);
+      if (typeof toast === "function"){
+        const flShort = ((typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor")).replace(/\s+/g, "\u00A0");
+        const msg = (typeof tr === "function" && tr("ff_toast_landmarks", { floor: flShort }) !== "ff_toast_landmarks")
+          ? tr("ff_toast_landmarks", { floor: flShort })
+          : ("Floorplan · Key landmarks (" + flShort + ") — zoom in for all");
+        toast(msg);
+      }
     } else {
+      const mOff = getMap();
+      if (!o.silent && state.indoor3D && mOff && state.mapReady && typeof mOff.getPitch === "function" && mOff.getPitch() < 8){
+        try { mOff.easeTo({ pitch: 44, duration: 360 }); } catch (_e) {}
+      }
       clearToast();
     }
   }
@@ -52827,10 +53049,10 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         // Active turn-by-turn navigation & Directions route focus hide unlabelled background POI dots completely (0 opacity) to eliminate dot soup!
         map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.92));
         map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.96));
-        // Floor Focus architectural view keeps Tier 1 landmarks & facilities crisp while whispering non-landmark small-shop dots.
+        // Floor Focus architectural view keeps Tier 1 landmarks & facilities crisp while whispering non-landmark small-shop dots until deep zoom (>= 20.3).
         if (isFloorFocus && !isWayfindActive && !isCleanRouteFocus){
-          map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.90, 0.14]);
-          map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.95, 0.16]);
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", ["step", ["zoom"], ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.90, 0.14], 20.3, 0.92]);
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", ["step", ["zoom"], ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.95, 0.16], 20.3, 0.96]);
         }
         // Floor Focus hides any stray POI dots whose coordinates fall outside the active floor's building shell
         map.setFilter("istep-indoor-poi-dots", state.floorFocus ? ["==", ["get", "inShell"], 1] : null);
@@ -52998,26 +53220,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       if (el.className !== next) el.className = next;
     };
 
-    // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
-    // Keeps mobile & laptop Chrome at 60fps even on 500-2,000+ spot mega-venues!
-    // In Floor Focus mode, render a clean "Architectural Floorplan + Major Landmarks only" view
-    // (~8-12 major anchors/key facilities on mobile, up to 16 on desktop) unless user zooms deeply in (>= 20.3) or filters by POI category.
-    const isFocus = Boolean(state.floorFocus && activePack && !state.indoorHidden);
-    const isPersonalLandmarkPack = Boolean(
-      (floorObj && floorObj.isLandmarkOverview) ||
-      (activePack && activePack.sector === "personal_arrival")
-    );
-    const useMajorLandmarksOnly = Boolean(isFocus && !state.poiFilterCat && zoom < 20.3 && !isPersonalLandmarkPack);
-    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, useMajorLandmarksOnly ? 17.6 : 18.8) : zoom;
-    const isMegaMobileFloor = Boolean(perfBudget.isMobile && !isFocus && floorObj.rooms.length > 80);
-    const effMaxLabels = useMajorLandmarksOnly
-      ? (perfBudget.isMobile ? 12 : 16)
-      : (isFocus
-        ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
-        : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
-    const effCellPx = useMajorLandmarksOnly
-      ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
-      : perfBudget.spatialCellPx;
     // Clean Route Focus: softly quiet non-route background markers during active Directions or 3D Navigation
     // so Start, Via stops, Floor-Transfer icons, Chevron path & Destination stay visually dominant.
     const rfPts = (state.activePanel === "directions" || document.body.classList.contains("has-route-docked") || document.body.classList.contains("has-wayfind")) ? buildRoutePointList() : [];
@@ -53043,6 +53245,27 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         for (const st of chRf.stops) addRf(st);
       }
     }
+
+    // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
+    // Keeps mobile & laptop Chrome at 60fps even on 500-2,000+ spot mega-venues!
+    // In Floor Focus mode, render a clean "Architectural Floorplan + Major Landmarks only" view
+    // (~8-12 major anchors/key facilities on mobile, up to 16 on desktop) unless navigating a route, zooming deeply in (>= 20.3), or filtering by POI category.
+    const isFocus = Boolean(state.floorFocus && activePack && !state.indoorHidden);
+    const isPersonalLandmarkPack = Boolean(
+      (floorObj && floorObj.isLandmarkOverview) ||
+      (activePack && activePack.sector === "personal_arrival")
+    );
+    const useMajorLandmarksOnly = Boolean(isFocus && !isCleanRouteFocus && !state.poiFilterCat && zoom < 20.3 && !isPersonalLandmarkPack);
+    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, useMajorLandmarksOnly ? 17.6 : 18.8) : zoom;
+    const isMegaMobileFloor = Boolean(perfBudget.isMobile && !isFocus && floorObj.rooms.length > 80);
+    const effMaxLabels = useMajorLandmarksOnly
+      ? (perfBudget.isMobile ? 12 : 16)
+      : (isFocus
+        ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
+        : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
+    const effCellPx = useMajorLandmarksOnly
+      ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
+      : perfBudget.spatialCellPx;
 
     const sel = (isPersonalLandmarkPack && floorObj.rooms.length <= 20)
       ? {
@@ -64170,146 +64393,9 @@ return maplibregl$1;
     areaDirTimer = setTimeout(() => fetchAreaDirectory(lat, lon, false), 260);
   }
   function renderAreaDirModal(){
-    const oBar = $("dir-orient-bar"), listEl = $("dir-list"), metaEl = $("dir-area-meta");
-    if (!oBar || !listEl) return;
-    const showUnrev = $("dir-show-unrev") ? $("dir-show-unrev").checked : true;
-    if ($("dir-stepfree")) $("dir-stepfree").checked = Boolean(state.stepFree);
-    const gpsAnchor = (state.userLat !== null && state.userLon !== null)
-      ? CP.encode(state.userLat, state.userLon, { floor: state.floor || "" })
-      : null;
-    const orientPt = state.lastScan || (gpsAnchor ? { code: gpsAnchor.code, lat: state.userLat, lon: state.userLon, floor: state.floor || "", spot: "", note: "Outdoor GPS", visitedVia: "gps" } : null);
-    if (orientPt){
-      const viaTxt = orientPt.visitedVia === "nfc" ? "NFC" : (orientPt.visitedVia === "qr" ? "QR" : (orientPt.visitedVia === "gps" ? "GPS" : "Checked-in"));
-      oBar.className = "dir-orient-bar ok";
-      oBar.innerHTML = '<span class="dir-orient-lbl">Anchored (' + viaTxt + '): <strong>' + escapeHtml(orientPt.note || orientPt.spot || orientPt.code) + '</strong></span>' +
-        '<div class="dir-orient-btns"><button type="button" class="dir-orient-btn" id="dir-act-scan">Scan QR</button></div>';
-      if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
-    } else {
-      oBar.className = "dir-orient-bar";
-      oBar.innerHTML = '<span class="dir-orient-lbl">Set starting point</span>' +
-        '<div class="dir-orient-btns">' +
-          '<button type="button" class="dir-orient-btn prim" id="dir-act-scan">Scan QR</button>' +
-          '<button type="button" class="dir-orient-btn" id="dir-act-nfc">NFC</button>' +
-          '<button type="button" class="dir-orient-btn" id="dir-act-gps">GPS</button>' +
-        "</div>";
-      if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
-      if ($("dir-act-nfc")) $("dir-act-nfc").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); setTimeout(() => { if ($("btn-scan-nfc")) $("btn-scan-nfc").click(); }, 100); });
-      if ($("dir-act-gps")) $("dir-act-gps").addEventListener("click", () => { $("dir-modal").classList.remove("show"); locateMyGps(); });
-    }
-    const offRaw = state.areaDir.official || [];
-    const unrevRaw = showUnrev ? (state.areaDir.unreviewed || []) : [];
-    const allForBldg = offRaw.concat(unrevRaw);
-    const bldgChipsEl = $("dir-bldg-chips");
-    const bldgs = state.areaDir.buildings || [];
-    if (state.dirBuilding && !bldgs.includes(state.dirBuilding)) state.dirBuilding = "";
-    if (bldgChipsEl){
-      if (bldgs.length >= 2){
-        bldgChipsEl.style.display = "flex";
-        bldgChipsEl.innerHTML =
-          '<button type="button" class="dir-bchip' + (!state.dirBuilding ? " active" : "") + '" data-bldg="">All (' + allForBldg.length + ")</button>" +
-          bldgs.map(b => {
-            const cntB = allForBldg.filter(x => x.building === b).length;
-            return '<button type="button" class="dir-bchip' + (state.dirBuilding === b ? " active" : "") + '" data-bldg="' + escapeHtml(b) + '">' + escapeHtml(b) + " (" + cntB + ")</button>";
-          }).join("");
-      } else {
-        bldgChipsEl.style.display = "none";
-        bldgChipsEl.innerHTML = "";
-      }
-    }
-    const qLow = (state.dirSearch || "").trim().toLowerCase();
-    const matchesFilter = e => {
-      if (state.dirBuilding && e.building !== state.dirBuilding) return false;
-      if (!qLow) return true;
-      const hay = ((e.label || "") + " " + (e.building || "") + " " + (e.spot || "") + " " + (e.code || "") + " " + (e.category || "")).toLowerCase();
-      return hay.includes(qLow);
-    };
-    const off = offRaw.filter(matchesFilter);
-    const unrev = unrevRaw.filter(matchesFilter);
-    const allSpotsForPreview = getAllActiveAreaSpots();
-    const allGraphsForPreview = getAllActiveAreaGraphs();
-    if (metaEl){
-      const gTag = allGraphsForPreview.length ? " · Indoor Graph" : "";
-      metaEl.textContent = (off.length + unrev.length) > 0
-        ? (off.length + " Official" + (unrev.length ? (" · " + unrev.length + " Community") : "") + gTag)
-        : "";
-    }
-    const renderRow = (e, isUnrev, arrKey) => {
-      let deltaTxt = (isFinite(e.distanceM) ? (fmtDist(e.distanceM) + " away") : e.code);
-      let smartPreview = "";
-      const isHere = Boolean(orientPt && orientPt.code === e.code);
-      const accInfo = CP.classifyAccessibility ? CP.classifyAccessibility(e, { isOfficial: !isUnrev }) : null;
-      let accTag = "";
-      let isBlockedInSF = false;
-      if (accInfo){
-        if (accInfo.state === "blocked"){
-          accTag = '<span class="dir-acc-tag blk">' + escapeHtml(accInfo.badge) + "</span>";
-          isBlockedInSF = Boolean(state.stepFree);
-        } else if (accInfo.state === "verified_step_free" && (state.stepFree || e.category === "lift" || e.category === "ramp" || e.category === "entrance")){
-          accTag = '<span class="dir-acc-tag ok">♿ Step-Free</span>';
-        } else if (state.stepFree && (accInfo.state === "inferred_step_free" || accInfo.state === "unknown")){
-          accTag = '<span class="dir-acc-tag warn">⚠ Unconfirmed</span>';
-        }
-      }
-      if (isHere){
-        deltaTxt = "📍 You are currently anchored here";
-      } else if (orientPt && CP.navigate3D){
-        try {
-          const n = CP.navigate3D(orientPt.code, e.code, navOpts());
-          const vIc = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "→"));
-          deltaTxt = vIc + " " + n.verticalHeadline + " · " + n.horizontalHeadline;
-          if (CP.computeOptimalAreaRoute){
-            const previewPack = getActiveIndoorPack() || resolveContainingPackForSegment(orientPt, e);
-            const safetyPreview = getEffectiveRoutingSafetyOpts(previewPack);
-            const opt = CP.computeOptimalAreaRoute(orientPt, e, allSpotsForPreview, Object.assign({
-              venueGraphs: allGraphsForPreview, indoorFloors: previewPack && previewPack.indoorFloors, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
-              skipAlternatives: true
-            }, safetyPreview));
-            if (opt && opt.ok && opt.tier <= 2 && opt.viaConnectors && opt.viaConnectors.length){
-              const pfx = opt.twoPhase ? ("🗺️ Two-Phase (" + fmtDist(opt.outdoorMeters) + " out + indoor)") : (opt.tier === 1 ? (state.stepFree ? "Step-Free A*" : "Optimal A*") : "Smart Route");
-              smartPreview = '<div class="dir-item-rt">⚡ ' + escapeHtml(pfx + " · via " + opt.viaConnectors.slice(0, 3).join(" → ") + (opt.viaConnectors.length > 3 ? "…" : "") + " (" + fmtDist(opt.totalMeters) + ")") + "</div>";
-            }
-          }
-        } catch(err){}
-      }
-      const badge = isUnrev
-        ? '<span class="dir-pill unrev">⚠ Unofficial</span>'
-        : '<span class="dir-pill off">✓ Official</span>';
-      const tierBadge = e.accessTier === "staff"
-        ? '<span class="dir-tier-pill staff">🔒 Staff</span>'
-        : (e.accessTier === "courier" ? '<span class="dir-tier-pill courier">🚚 Courier</span>' : "");
-      const srcBadge = e.sourceHost
-        ? '<span class="dir-tier-pill hosted">🌐 ' + escapeHtml(e.sourceHost) + '</span>'
-        : (e.importedPack ? '<span class="dir-tier-pill hosted">📦 Pack</span>' : "");
-      const metaSub = (e.building ? (e.building + " · ") : "") + e.code;
-      return '<div class="dir-item' + (isUnrev ? " unrev" : "") + (isBlockedInSF ? " acc-blk" : "") + '" data-dir-grp="' + arrKey + '" data-dir-code="' + escapeHtml(e.code) + '" role="button" tabindex="0">' +
-        '<div class="dir-item-l">' +
-          '<div class="dir-item-t">' + escapeHtml(e.label || e.spot || e.code) + badge + tierBadge + srcBadge + accTag + "</div>" +
-          '<div class="dir-item-m">' + escapeHtml(metaSub) + "</div>" +
-          '<div class="dir-item-d">' + escapeHtml(deltaTxt) + "</div>" +
-          smartPreview +
-        "</div>" +
-        '<div class="dir-item-acts">' +
-          (isHere
-            ? '<span class="dir-pill off" style="margin:0;padding:5px 9px">✓ Here</span>'
-            : '<button type="button" class="dir-here-btn" data-dir-here="1" title="Anchor You Are Here at this spot">📍 Here</button><button type="button" class="hub-item-r" data-dir-go="1" style="border:none;cursor:pointer">' + (orientPt ? "Guide &rarr;" : "Set Target") + "</button>") +
-        "</div>" +
-      "</div>";
-    };
-    const parts = [];
-    if (off.length){
-      parts.push('<div class="dir-sec-hdr off"><span>✓ Official Verified Area QR Codes (' + off.length + ')</span></div>');
-      off.forEach(e => parts.push(renderRow(e, false, "off")));
-    }
-    if (unrev.length){
-      parts.push('<div class="dir-sec-hdr unrev"><span>⚠ Unreviewed Community Submissions — Unofficial (' + unrev.length + ')</span></div>');
-      unrev.forEach(e => parts.push(renderRow(e, true, "unrev")));
-    }
-    if (!parts.length){
-      parts.push('<div class="dir-empty"><strong>' + (qLow || state.dirBuilding ? 'No matching spots' : 'No directory spots nearby') + '</strong>' +
-        (qLow || state.dirBuilding ? 'Try a different search term or clear filters.' : 'Submit a spot in the Submit tab, load a Pack, or preview the 3D hospital map.') +
-        '<div><button type="button" class="dir-empty-btn" data-dir-demo-hosp="1">Preview 3D Hospital Map</button></div></div>');
-    }
-    listEl.innerHTML = parts.join("");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.renderAreaDirModal){ ui.renderAreaDirModal(); return; }
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.renderAreaDirModal) loaded.renderAreaDirModal(); }).catch(() => {});
   }
   function setDirTab(tab){
     const active = (tab === "submit" || tab === "packs") ? tab : "browse";
@@ -79249,7 +79335,9 @@ return maplibregl$1;
         getTrust: () => TRUST,
         getQrExportMeta,
         buildQrUrlAndPayload,
-        getBrand: () => (typeof BRAND !== "undefined" ? BRAND : null)
+        getBrand: () => (typeof BRAND !== "undefined" ? BRAND : null),
+        openScanModal, locateMyGps, getAllActiveAreaSpots, getAllActiveAreaGraphs, navOpts,
+        resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts
       });
     }
     return secondaryUI;
@@ -80191,7 +80279,7 @@ return maplibregl$1;
         makeHtml: (extraCls) =>
           '<button type="button" class="scope-cat-chip ls-cat-chip floor-focus-chip' + (isFocusOn ? ' active' : '') + extraCls + '" data-scope-floor-focus="1" aria-pressed="' + (isFocusOn ? 'true' : 'false') + '" title="Toggle Floorplan &amp; Major Landmarks view for ' + escapeHtml(flShortTag) + '">' +
             uiIcon("floor_focus", 13) + '<span>' + escapeHtml(flShortTag) + ' ' + escapeHtml(onlyWord) + '</span>' +
-            (flSpotCnt ? '<span class="sc-cnt">' + flSpotCnt + '</span>' : '') +
+            (flSpotCnt && !isFocusOn ? '<span class="sc-cnt">' + flSpotCnt + '</span>' : '') +
             (isFocusOn ? '<span aria-hidden="true" style="margin-left:1px">&times;</span>' : '') +
           '</button>'
       });
@@ -80980,7 +81068,7 @@ return maplibregl$1;
       // Compact 1-row "Key Landmarks" pill strip per floor (hidden while typing a search filter)
       let lmStripHtml = "";
       if (!q && filtered.length >= 4 && LOD && typeof LOD.selectFloorMajorLandmarks === "function"){
-        const lmItems = LOD.selectFloorMajorLandmarks(filtered, { maxItems: 8, diverse: true });
+        const lmItems = LOD.selectFloorMajorLandmarks(filtered, { maxItems: 8, diverse: true, dedupeBaseName: !validFl });
         if (lmItems.length >= 2){
           const lmTitle = locTr("loc_key_landmarks", "Key Landmarks") + (validFl ? (" · " + shortFloorTag(validFl)) : "");
           const lmPills = lmItems.map(lm => {
@@ -81636,6 +81724,14 @@ return maplibregl$1;
     renderVenuesPanel();
     resetVenuesScrollTop();
   });
+  if ($("venues-panel")) $("venues-panel").addEventListener("wheel", ev => {
+    const strip = ev.target && ev.target.closest ? ev.target.closest("#venues-lm-strip, #venues-fl-pills") : null;
+    if (!strip || strip.scrollWidth <= strip.clientWidth + 2) return;
+    if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)){
+      strip.scrollLeft += ev.deltaY;
+      ev.preventDefault();
+    }
+  }, { passive: false });
   if ($("venues-fl-pills")) $("venues-fl-pills").addEventListener("click", ev => {
     const secBtn = ev.target.closest("[data-vsec]");
     if (secBtn){

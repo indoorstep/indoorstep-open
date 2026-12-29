@@ -2181,7 +2181,8 @@
       loc_all_locations: "All Venues", loc_by_wing: "By Wing", loc_route_btn: "Route",
       loc_search_inside: "Search inside {name}…",
       loc_unselected_toast: "Unselected {name} · Outdoor Map", loc_viewing_outdoor: "Viewing Outdoor Map",
-      loc_terms_aria: "Terms & layout sources"
+      loc_terms_aria: "Terms & layout sources", loc_key_landmarks: "Key Landmarks",
+      ff_toast_landmarks: "Floorplan · Key landmarks ({floor}) — zoom in for all"
     },
     ar: {
       loc_browse_places: "تصفح الأماكن", loc_unselect: "إلغاء التحديد", loc_outdoor_map: "الخريطة الخارجية",
@@ -2196,7 +2197,8 @@
       loc_all_locations: "جميع المواقع", loc_by_wing: "حسب الجناح", loc_route_btn: "مسار",
       loc_search_inside: "ابحث داخل {name}…",
       loc_unselected_toast: "تم إلغاء تحديد {name} · الخريطة الخارجية", loc_viewing_outdoor: "عرض الخريطة الخارجية",
-      loc_terms_aria: "الشروط ومصادر المخطط"
+      loc_terms_aria: "الشروط ومصادر المخطط", loc_key_landmarks: "أبرز المعالم",
+      ff_toast_landmarks: "مخطط الطابق · أبرز المعالم ({floor}) — كبّر لعرض الكل"
     },
     es: {
       loc_browse_places: "Explorar lugares", loc_unselect: "Quitar", loc_outdoor_map: "Mapa exterior",
@@ -2211,7 +2213,8 @@
       loc_all_locations: "Todos los lugares", loc_by_wing: "Por ala", loc_route_btn: "Ruta",
       loc_search_inside: "Buscar en {name}…",
       loc_unselected_toast: "{name} quitado · Mapa exterior", loc_viewing_outdoor: "Viendo mapa exterior",
-      loc_terms_aria: "Términos y fuentes del plano"
+      loc_terms_aria: "Términos y fuentes del plano", loc_key_landmarks: "Puntos clave",
+      ff_toast_landmarks: "Plano · Puntos clave ({floor}) — acerca para ver todo"
     },
     fr: {
       loc_browse_places: "Parcourir les lieux", loc_unselect: "Quitter", loc_outdoor_map: "Carte extérieure",
@@ -2226,7 +2229,8 @@
       loc_all_locations: "Tous les lieux", loc_by_wing: "Par aile", loc_route_btn: "Trajet",
       loc_search_inside: "Rechercher dans {name}…",
       loc_unselected_toast: "{name} désélectionné · Carte extérieure", loc_viewing_outdoor: "Carte extérieure",
-      loc_terms_aria: "Conditions et sources du plan"
+      loc_terms_aria: "Conditions et sources du plan", loc_key_landmarks: "Repères clés",
+      ff_toast_landmarks: "Plan · Repères clés ({floor}) — zoomez pour tout voir"
     },
     de: {
       loc_browse_places: "Orte durchsuchen", loc_unselect: "Abwählen", loc_outdoor_map: "Außenkarte",
@@ -2241,7 +2245,8 @@
       loc_all_locations: "Alle Orte", loc_by_wing: "Nach Flügel", loc_route_btn: "Route",
       loc_search_inside: "In {name} suchen…",
       loc_unselected_toast: "{name} abgewählt · Außenkarte", loc_viewing_outdoor: "Außenkarte aktiv",
-      loc_terms_aria: "Hinweise & Planquellen"
+      loc_terms_aria: "Hinweise & Planquellen", loc_key_landmarks: "Wichtige Orte",
+      ff_toast_landmarks: "Grundriss · Wichtige Orte ({floor}) — für alle zoomen"
     },
     pt: {
       loc_browse_places: "Ver locais", loc_unselect: "Remover", loc_outdoor_map: "Mapa externo",
@@ -2256,7 +2261,8 @@
       loc_all_locations: "Todos os locais", loc_by_wing: "Por ala", loc_route_btn: "Rota",
       loc_search_inside: "Buscar em {name}…",
       loc_unselected_toast: "{name} removido · Mapa externo", loc_viewing_outdoor: "Vendo mapa externo",
-      loc_terms_aria: "Termos e fontes do mapa"
+      loc_terms_aria: "Termos e fontes do mapa", loc_key_landmarks: "Principais pontos",
+      ff_toast_landmarks: "Planta · Principais pontos ({floor}) — aproxime para ver tudo"
     },
     it: {
       loc_browse_places: "Esplora luoghi", loc_unselect: "Deseleziona", loc_outdoor_map: "Mappa esterna",
@@ -2271,7 +2277,8 @@
       loc_all_locations: "Tutti i luoghi", loc_by_wing: "Per ala", loc_route_btn: "Percorso",
       loc_search_inside: "Cerca in {name}…",
       loc_unselected_toast: "{name} deselezionato · Mappa esterna", loc_viewing_outdoor: "Mappa esterna",
-      loc_terms_aria: "Termini e fonti della mappa"
+      loc_terms_aria: "Termini e fonti della mappa", loc_key_landmarks: "Punti principali",
+      ff_toast_landmarks: "Planimetria · Punti principali ({floor}) — ingrandisci per tutti"
     },
     ja: {
       loc_browse_places: "施設内を見る", loc_unselect: "解除", loc_outdoor_map: "屋外マップ",
@@ -2286,7 +2293,8 @@
       loc_all_locations: "すべての施設", loc_by_wing: "エリア別", loc_route_btn: "ルート",
       loc_search_inside: "{name}内を検索…",
       loc_unselected_toast: "{name}を解除 · 屋外マップ", loc_viewing_outdoor: "屋外マップを表示中",
-      loc_terms_aria: "規約とマップ出典"
+      loc_terms_aria: "規約とマップ出典", loc_key_landmarks: "主な目印",
+      ff_toast_landmarks: "フロア図 · 主な目印 ({floor}) — 拡大で全表示"
     },
     ko: {
       loc_browse_places: "장소 둘러보기", loc_unselect: "선택 해제", loc_outdoor_map: "야외 지도",
@@ -2301,7 +2309,8 @@
       loc_all_locations: "모든 장소", loc_by_wing: "구역별", loc_route_btn: "경로",
       loc_search_inside: "{name} 내부 검색…",
       loc_unselected_toast: "{name} 해제됨 · 야외 지도", loc_viewing_outdoor: "야외 지도 보기",
-      loc_terms_aria: "약관 및 도면 출처"
+      loc_terms_aria: "약관 및 도면 출처", loc_key_landmarks: "주요 랜드마크",
+      ff_toast_landmarks: "평면도 · 주요 랜드마크 ({floor}) — 확대 시 전체 표시"
     },
     zh: {
       loc_browse_places: "浏览场所", loc_unselect: "取消选择", loc_outdoor_map: "室外地图",
@@ -2316,7 +2325,8 @@
       loc_all_locations: "全部场所", loc_by_wing: "按区域", loc_route_btn: "路线",
       loc_search_inside: "在 {name} 内搜索…",
       loc_unselected_toast: "已退出 {name} · 室外地图", loc_viewing_outdoor: "正在查看室外地图",
-      loc_terms_aria: "条款与布局来源"
+      loc_terms_aria: "条款与布局来源", loc_key_landmarks: "主要地标",
+      ff_toast_landmarks: "平面图 · 主要地标 ({floor}) — 放大查看全部"
     },
     "zh-TW": {
       loc_browse_places: "瀏覽場所", loc_unselect: "取消選取", loc_outdoor_map: "室外地圖",
@@ -2331,7 +2341,8 @@
       loc_all_locations: "全部場所", loc_by_wing: "依區域", loc_route_btn: "路線",
       loc_search_inside: "在 {name} 內搜尋…",
       loc_unselected_toast: "已退出 {name} · 室外地圖", loc_viewing_outdoor: "正在檢視室外地圖",
-      loc_terms_aria: "條款與圖資來源"
+      loc_terms_aria: "條款與圖資來源", loc_key_landmarks: "主要地標",
+      ff_toast_landmarks: "平面圖 · 主要地標 ({floor}) — 放大查看全部"
     },
     tr: {
       loc_browse_places: "Yerlere Göz At", loc_unselect: "Seçimi Kaldır", loc_outdoor_map: "Dış Harita",
@@ -2346,7 +2357,8 @@
       loc_all_locations: "Tüm Konumlar", loc_by_wing: "Kanada Göre", loc_route_btn: "Rota",
       loc_search_inside: "{name} içinde ara…",
       loc_unselected_toast: "{name} seçimi kaldırıldı · Dış Harita", loc_viewing_outdoor: "Dış Harita görüntüleniyor",
-      loc_terms_aria: "Koşullar ve plan kaynakları"
+      loc_terms_aria: "Koşullar ve plan kaynakları", loc_key_landmarks: "Önemli Noktalar",
+      ff_toast_landmarks: "Kat Planı · Önemli noktalar ({floor}) — tümü için yakınlaştırın"
     },
     id: {
       loc_browse_places: "Jelajahi Tempat", loc_unselect: "Batal Pilih", loc_outdoor_map: "Peta Luar",
@@ -2361,7 +2373,8 @@
       loc_all_locations: "Semua Lokasi", loc_by_wing: "Per Area", loc_route_btn: "Rute",
       loc_search_inside: "Cari di dalam {name}…",
       loc_unselected_toast: "{name} dibatalkan · Peta Luar", loc_viewing_outdoor: "Menampilkan Peta Luar",
-      loc_terms_aria: "Ketentuan & sumber denah"
+      loc_terms_aria: "Ketentuan & sumber denah", loc_key_landmarks: "Landmark Utama",
+      ff_toast_landmarks: "Denah · Landmark utama ({floor}) — perbesar untuk semua"
     }
   };
   Object.keys(VENUES_I18N).forEach(function (lang) {

@@ -186,6 +186,35 @@
     }
   }
 
+  function fitFloorFocusOverview(pack){
+    const map = getMap();
+    if (!map || !state.mapReady || !pack || !Array.isArray(pack.indoorFloors)) return;
+    const curFl = pack.indoorFloors.find(f => f && String(f.floor || "").toUpperCase() === String(state.indoorFloor || "U0").toUpperCase()) || pack.indoorFloors[0];
+    if (!curFl || !Array.isArray(curFl.rooms) || !curFl.rooms.length) return;
+    let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    const addPt = (lon, lat) => {
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+      if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+    };
+    const shells = curFl.rooms.filter(r => r && r.category === "shell" && Array.isArray(r.polygon) && r.polygon.length >= 4);
+    if (shells.length){
+      shells.forEach(s => s.polygon.forEach(p => addPt(p[0], p[1])));
+    } else {
+      curFl.rooms.forEach(r => { if (r && Array.isArray(r.centroid) && r.centroid.length >= 2) addPt(r.centroid[0], r.centroid[1]); });
+    }
+    if (!Number.isFinite(minLon) || !Number.isFinite(maxLon) || maxLon - minLon < 1e-6) return;
+    const isMob = window.innerWidth < 760;
+    try {
+      map.fitBounds([[minLon, minLat], [maxLon, maxLat]], {
+        padding: isMob ? { top: 118, bottom: 92, left: 26, right: 62 } : { top: 96, bottom: 72, left: 84, right: 92 },
+        maxZoom: 18.2,
+        pitch: 0,
+        duration: 480
+      });
+    } catch (_e) {}
+  }
+
   function toggleFloorFocus(forceVal, opts){
     const o = opts || {};
     const pack = getActiveIndoorPack();
@@ -200,10 +229,21 @@
     updateMapOverlays(false);
     if (typeof renderLocationScopeBar === "function") renderLocationScopeBar(getActiveScopedPack());
     syncFloorFocusUI();
-    if (state.floorFocus && !o.silent && typeof toast === "function"){
-      const flShort = (typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor");
-      toast("Floorplan view · Key landmarks on " + flShort + " (zoom in for all shops)");
+    if (state.floorFocus && !o.silent){
+      const hasRt = (typeof hasActiveNearbyRoute === "function" && hasActiveNearbyRoute()) || document.body.classList.contains("has-wayfind");
+      if (!hasRt) fitFloorFocusOverview(pack);
+      if (typeof toast === "function"){
+        const flShort = ((typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor")).replace(/\s+/g, "\u00A0");
+        const msg = (typeof tr === "function" && tr("ff_toast_landmarks", { floor: flShort }) !== "ff_toast_landmarks")
+          ? tr("ff_toast_landmarks", { floor: flShort })
+          : ("Floorplan · Key landmarks (" + flShort + ") — zoom in for all");
+        toast(msg);
+      }
     } else {
+      const mOff = getMap();
+      if (!o.silent && state.indoor3D && mOff && state.mapReady && typeof mOff.getPitch === "function" && mOff.getPitch() < 8){
+        try { mOff.easeTo({ pitch: 44, duration: 360 }); } catch (_e) {}
+      }
       clearToast();
     }
   }
@@ -372,10 +412,10 @@
         // Active turn-by-turn navigation & Directions route focus hide unlabelled background POI dots completely (0 opacity) to eliminate dot soup!
         map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.92));
         map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", isWayfindActive ? 0 : (isCleanRouteFocus ? 0 : 0.96));
-        // Floor Focus architectural view keeps Tier 1 landmarks & facilities crisp while whispering non-landmark small-shop dots.
+        // Floor Focus architectural view keeps Tier 1 landmarks & facilities crisp while whispering non-landmark small-shop dots until deep zoom (>= 20.3).
         if (isFloorFocus && !isWayfindActive && !isCleanRouteFocus){
-          map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.90, 0.14]);
-          map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.95, 0.16]);
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-opacity", ["step", ["zoom"], ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.90, 0.14], 20.3, 0.92]);
+          map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-opacity", ["step", ["zoom"], ["case", ["any", ["==", ["get", "lodTier"], 1], ["==", ["get", "isUtil"], 1]], 0.95, 0.16], 20.3, 0.96]);
         }
         // Floor Focus hides any stray POI dots whose coordinates fall outside the active floor's building shell
         map.setFilter("istep-indoor-poi-dots", state.floorFocus ? ["==", ["get", "inShell"], 1] : null);
@@ -543,26 +583,6 @@
       if (el.className !== next) el.className = next;
     };
 
-    // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
-    // Keeps mobile & laptop Chrome at 60fps even on 500-2,000+ spot mega-venues!
-    // In Floor Focus mode, render a clean "Architectural Floorplan + Major Landmarks only" view
-    // (~8-12 major anchors/key facilities on mobile, up to 16 on desktop) unless user zooms deeply in (>= 20.3) or filters by POI category.
-    const isFocus = Boolean(state.floorFocus && activePack && !state.indoorHidden);
-    const isPersonalLandmarkPack = Boolean(
-      (floorObj && floorObj.isLandmarkOverview) ||
-      (activePack && activePack.sector === "personal_arrival")
-    );
-    const useMajorLandmarksOnly = Boolean(isFocus && !state.poiFilterCat && zoom < 20.3 && !isPersonalLandmarkPack);
-    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, useMajorLandmarksOnly ? 17.6 : 18.8) : zoom;
-    const isMegaMobileFloor = Boolean(perfBudget.isMobile && !isFocus && floorObj.rooms.length > 80);
-    const effMaxLabels = useMajorLandmarksOnly
-      ? (perfBudget.isMobile ? 12 : 16)
-      : (isFocus
-        ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
-        : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
-    const effCellPx = useMajorLandmarksOnly
-      ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
-      : perfBudget.spatialCellPx;
     // Clean Route Focus: softly quiet non-route background markers during active Directions or 3D Navigation
     // so Start, Via stops, Floor-Transfer icons, Chevron path & Destination stay visually dominant.
     const rfPts = (state.activePanel === "directions" || document.body.classList.contains("has-route-docked") || document.body.classList.contains("has-wayfind")) ? buildRoutePointList() : [];
@@ -588,6 +608,27 @@
         for (const st of chRf.stops) addRf(st);
       }
     }
+
+    // Dynamic 4-Tier Semantic Zoom LOD + O(1) Spatial Hash Grid + Adaptive Device Cap
+    // Keeps mobile & laptop Chrome at 60fps even on 500-2,000+ spot mega-venues!
+    // In Floor Focus mode, render a clean "Architectural Floorplan + Major Landmarks only" view
+    // (~8-12 major anchors/key facilities on mobile, up to 16 on desktop) unless navigating a route, zooming deeply in (>= 20.3), or filtering by POI category.
+    const isFocus = Boolean(state.floorFocus && activePack && !state.indoorHidden);
+    const isPersonalLandmarkPack = Boolean(
+      (floorObj && floorObj.isLandmarkOverview) ||
+      (activePack && activePack.sector === "personal_arrival")
+    );
+    const useMajorLandmarksOnly = Boolean(isFocus && !isCleanRouteFocus && !state.poiFilterCat && zoom < 20.3 && !isPersonalLandmarkPack);
+    const effZoom = (isFocus && zoom >= 14.2) ? Math.max(zoom, useMajorLandmarksOnly ? 17.6 : 18.8) : zoom;
+    const isMegaMobileFloor = Boolean(perfBudget.isMobile && !isFocus && floorObj.rooms.length > 80);
+    const effMaxLabels = useMajorLandmarksOnly
+      ? (perfBudget.isMobile ? 12 : 16)
+      : (isFocus
+        ? Math.min(48, Math.round(perfBudget.maxMapLabels * 1.15))
+        : (isMegaMobileFloor ? Math.min(perfBudget.maxMapLabels, 26) : perfBudget.maxMapLabels));
+    const effCellPx = useMajorLandmarksOnly
+      ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
+      : perfBudget.spatialCellPx;
 
     const sel = (isPersonalLandmarkPack && floorObj.rooms.length <= 20)
       ? {

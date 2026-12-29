@@ -25,7 +25,9 @@
       setDestinationFromItem, launchSharedPackById,
       resolveRoomIndoorStep, shortVenueLabel, floorNumApprox,
       retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner,
-      setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand
+      setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand,
+      openScanModal, locateMyGps, getAllActiveAreaSpots, getAllActiveAreaGraphs, navOpts,
+      resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts
     } = deps;
 
     const OFFLINE_REF = () => (typeof getOffline === "function" ? getOffline() : root.IndoorStepOffline) || null;
@@ -1558,6 +1560,147 @@
       }
     }
 
+    function renderAreaDirModal(){
+      const oBar = $("dir-orient-bar"), listEl = $("dir-list"), metaEl = $("dir-area-meta");
+      if (!oBar || !listEl) return;
+      const showUnrev = $("dir-show-unrev") ? $("dir-show-unrev").checked : true;
+      if ($("dir-stepfree")) $("dir-stepfree").checked = Boolean(state.stepFree);
+      const gpsAnchor = (state.userLat !== null && state.userLon !== null)
+        ? CP.encode(state.userLat, state.userLon, { floor: state.floor || "" })
+        : null;
+      const orientPt = state.lastScan || (gpsAnchor ? { code: gpsAnchor.code, lat: state.userLat, lon: state.userLon, floor: state.floor || "", spot: "", note: "Outdoor GPS", visitedVia: "gps" } : null);
+      if (orientPt){
+        const viaTxt = orientPt.visitedVia === "nfc" ? "NFC" : (orientPt.visitedVia === "qr" ? "QR" : (orientPt.visitedVia === "gps" ? "GPS" : "Checked-in"));
+        oBar.className = "dir-orient-bar ok";
+        oBar.innerHTML = '<span class="dir-orient-lbl">Anchored (' + viaTxt + '): <strong>' + escapeHtml(orientPt.note || orientPt.spot || orientPt.code) + '</strong></span>' +
+          '<div class="dir-orient-btns"><button type="button" class="dir-orient-btn" id="dir-act-scan">Scan QR</button></div>';
+        if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
+      } else {
+        oBar.className = "dir-orient-bar";
+        oBar.innerHTML = '<span class="dir-orient-lbl">Set starting point</span>' +
+          '<div class="dir-orient-btns">' +
+            '<button type="button" class="dir-orient-btn prim" id="dir-act-scan">Scan QR</button>' +
+            '<button type="button" class="dir-orient-btn" id="dir-act-nfc">NFC</button>' +
+            '<button type="button" class="dir-orient-btn" id="dir-act-gps">GPS</button>' +
+          "</div>";
+        if ($("dir-act-scan")) $("dir-act-scan").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); });
+        if ($("dir-act-nfc")) $("dir-act-nfc").addEventListener("click", () => { $("dir-modal").classList.remove("show"); openScanModal("nav"); setTimeout(() => { if ($("btn-scan-nfc")) $("btn-scan-nfc").click(); }, 100); });
+        if ($("dir-act-gps")) $("dir-act-gps").addEventListener("click", () => { $("dir-modal").classList.remove("show"); locateMyGps(); });
+      }
+      const offRaw = state.areaDir.official || [];
+      const unrevRaw = showUnrev ? (state.areaDir.unreviewed || []) : [];
+      const allForBldg = offRaw.concat(unrevRaw);
+      const bldgChipsEl = $("dir-bldg-chips");
+      const bldgs = state.areaDir.buildings || [];
+      if (state.dirBuilding && !bldgs.includes(state.dirBuilding)) state.dirBuilding = "";
+      if (bldgChipsEl){
+        if (bldgs.length >= 2){
+          bldgChipsEl.style.display = "flex";
+          bldgChipsEl.innerHTML =
+            '<button type="button" class="dir-bchip' + (!state.dirBuilding ? " active" : "") + '" data-bldg="">All (' + allForBldg.length + ")</button>" +
+            bldgs.map(b => {
+              const cntB = allForBldg.filter(x => x.building === b).length;
+              return '<button type="button" class="dir-bchip' + (state.dirBuilding === b ? " active" : "") + '" data-bldg="' + escapeHtml(b) + '">' + escapeHtml(b) + " (" + cntB + ")</button>";
+            }).join("");
+        } else {
+          bldgChipsEl.style.display = "none";
+          bldgChipsEl.innerHTML = "";
+        }
+      }
+      const qLow = (state.dirSearch || "").trim().toLowerCase();
+      const matchesFilter = e => {
+        if (state.dirBuilding && e.building !== state.dirBuilding) return false;
+        if (!qLow) return true;
+        const hay = ((e.label || "") + " " + (e.building || "") + " " + (e.spot || "") + " " + (e.code || "") + " " + (e.category || "")).toLowerCase();
+        return hay.includes(qLow);
+      };
+      const off = offRaw.filter(matchesFilter);
+      const unrev = unrevRaw.filter(matchesFilter);
+      const allSpotsForPreview = getAllActiveAreaSpots();
+      const allGraphsForPreview = getAllActiveAreaGraphs();
+      if (metaEl){
+        const gTag = allGraphsForPreview.length ? " · Indoor Graph" : "";
+        metaEl.textContent = (off.length + unrev.length) > 0
+          ? (off.length + " Official" + (unrev.length ? (" · " + unrev.length + " Community") : "") + gTag)
+          : "";
+      }
+      const renderRow = (e, isUnrev, arrKey) => {
+        let deltaTxt = (Number.isFinite(e.distanceM) ? (fmtDist(e.distanceM) + " away") : e.code);
+        let smartPreview = "";
+        const isHere = Boolean(orientPt && orientPt.code === e.code);
+        const accInfo = CP.classifyAccessibility ? CP.classifyAccessibility(e, { isOfficial: !isUnrev }) : null;
+        let accTag = "";
+        let isBlockedInSF = false;
+        if (accInfo){
+          if (accInfo.state === "blocked"){
+            accTag = '<span class="dir-acc-tag blk">' + escapeHtml(accInfo.badge) + "</span>";
+            isBlockedInSF = Boolean(state.stepFree);
+          } else if (accInfo.state === "verified_step_free" && (state.stepFree || e.category === "lift" || e.category === "ramp" || e.category === "entrance")){
+            accTag = '<span class="dir-acc-tag ok">♿ Step-Free</span>';
+          } else if (state.stepFree && (accInfo.state === "inferred_step_free" || accInfo.state === "unknown")){
+            accTag = '<span class="dir-acc-tag warn">⚠ Unconfirmed</span>';
+          }
+        }
+        if (isHere){
+          deltaTxt = "📍 You are currently anchored here";
+        } else if (orientPt && CP.navigate3D){
+          try {
+            const n = CP.navigate3D(orientPt.code, e.code, navOpts());
+            const vIc = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "→"));
+            deltaTxt = vIc + " " + n.verticalHeadline + " · " + n.horizontalHeadline;
+            if (CP.computeOptimalAreaRoute){
+              const previewPack = getActiveIndoorPack() || resolveContainingPackForSegment(orientPt, e);
+              const safetyPreview = getEffectiveRoutingSafetyOpts(previewPack);
+              const opt = CP.computeOptimalAreaRoute(orientPt, e, allSpotsForPreview, Object.assign({
+                venueGraphs: allGraphsForPreview, indoorFloors: previewPack && previewPack.indoorFloors, stepFree: Boolean(state.stepFree), includeUnreviewedConnectors: showUnrev,
+                skipAlternatives: true
+              }, safetyPreview));
+              if (opt && opt.ok && opt.tier <= 2 && opt.viaConnectors && opt.viaConnectors.length){
+                const pfx = opt.twoPhase ? ("🗺️ Two-Phase (" + fmtDist(opt.outdoorMeters) + " out + indoor)") : (opt.tier === 1 ? (state.stepFree ? "Step-Free A*" : "Optimal A*") : "Smart Route");
+                smartPreview = '<div class="dir-item-rt">⚡ ' + escapeHtml(pfx + " · via " + opt.viaConnectors.slice(0, 3).join(" → ") + (opt.viaConnectors.length > 3 ? "…" : "") + " (" + fmtDist(opt.totalMeters) + ")") + "</div>";
+              }
+            }
+          } catch (_err) {}
+        }
+        const badge = isUnrev ? '<span class="dir-pill unrev">⚠ Unofficial</span>' : '<span class="dir-pill off">✓ Official</span>';
+        const tierBadge = e.accessTier === "staff"
+          ? '<span class="dir-tier-pill staff">🔒 Staff</span>'
+          : (e.accessTier === "courier" ? '<span class="dir-tier-pill courier">🚚 Courier</span>' : "");
+        const srcBadge = e.sourceHost
+          ? '<span class="dir-tier-pill hosted">🌐 ' + escapeHtml(e.sourceHost) + '</span>'
+          : (e.importedPack ? '<span class="dir-tier-pill hosted">📦 Pack</span>' : "");
+        const metaSub = (e.building ? (e.building + " · ") : "") + e.code;
+        return '<div class="dir-item' + (isUnrev ? " unrev" : "") + (isBlockedInSF ? " acc-blk" : "") + '" data-dir-grp="' + arrKey + '" data-dir-code="' + escapeHtml(e.code) + '" role="button" tabindex="0">' +
+          '<div class="dir-item-l">' +
+            '<div class="dir-item-t">' + escapeHtml(e.label || e.spot || e.code) + badge + tierBadge + srcBadge + accTag + "</div>" +
+            '<div class="dir-item-m">' + escapeHtml(metaSub) + "</div>" +
+            '<div class="dir-item-d">' + escapeHtml(deltaTxt) + "</div>" +
+            smartPreview +
+          "</div>" +
+          '<div class="dir-item-acts">' +
+            (isHere
+              ? '<span class="dir-pill off" style="margin:0;padding:5px 9px">✓ Here</span>'
+              : '<button type="button" class="dir-here-btn" data-dir-here="1" title="Anchor You Are Here at this spot">📍 Here</button><button type="button" class="hub-item-r" data-dir-go="1" style="border:none;cursor:pointer">' + (orientPt ? "Guide &rarr;" : "Set Target") + "</button>") +
+          "</div>" +
+        "</div>";
+      };
+      const parts = [];
+      if (off.length){
+        parts.push('<div class="dir-sec-hdr off"><span>✓ Official Verified Area QR Codes (' + off.length + ')</span></div>');
+        off.forEach(e => parts.push(renderRow(e, false, "off")));
+      }
+      if (unrev.length){
+        parts.push('<div class="dir-sec-hdr unrev"><span>⚠ Unreviewed Community Submissions — Unofficial (' + unrev.length + ')</span></div>');
+        unrev.forEach(e => parts.push(renderRow(e, true, "unrev")));
+      }
+      if (!parts.length){
+        parts.push('<div class="dir-empty"><strong>' + (qLow || state.dirBuilding ? 'No matching spots' : 'No directory spots nearby') + '</strong>' +
+          (qLow || state.dirBuilding ? 'Try a different search term or clear filters.' : 'Submit a spot in the Submit tab, load a Pack, or preview the 3D hospital map.') +
+          '<div><button type="button" class="dir-empty-btn" data-dir-demo-hosp="1">Preview 3D Hospital Map</button></div></div>');
+      }
+      listEl.innerHTML = parts.join("");
+    }
+
     return {
       refreshOfflineUI,
       openFeedbackModal,
@@ -1573,6 +1716,7 @@
       renderQrCardPngBlob,
       printQrPlaqueCard,
       writeQrNfcPlaque,
+      renderAreaDirModal,
       resetDialogDrag,
       updateCompassModal,
       startCompassGpsWatch
