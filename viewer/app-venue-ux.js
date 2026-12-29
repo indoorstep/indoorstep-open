@@ -28,8 +28,8 @@
     if (venue && !place.toLowerCase().includes(venue.toLowerCase())) ctxParts.push(venue);
     const ctx = ctxParts.length ? (" (" + ctxParts.join(" · ") + ")") : "";
     const msg = isId
-      ? ("Temui saya di " + place + ctx + " — panduan jalan kaki 3D: " + url)
-      : ("Meet me at " + place + ctx + " — live 3D walking directions: " + url);
+      ? ("Temui saya di " + place + ctx + ": panduan jalan kaki 3D: " + url)
+      : ("Meet me at " + place + ctx + ": live 3D walking directions: " + url);
     return "https://wa.me/?text=" + encodeURIComponent(msg);
   }
 
@@ -234,7 +234,7 @@
         } catch (_err) {
           if (st) {
             st.className = "cvm-status err";
-            st.textContent = "Offline or network error — you can also claim at indoorstep.org/pricing#claim.";
+            st.textContent = "Offline or network error. You can also claim at indoorstep.org/pricing#claim.";
           }
         } finally {
           if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Submit Free Verification Request →"; }

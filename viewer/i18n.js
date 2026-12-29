@@ -68,7 +68,7 @@
       sq_3m_imp: "11 ft square",
       unverified_note: "Unverified note:",
       delivery_note: "Delivery Note",
-      area_dir_empty: "🏛 Building & Area Directory — Browse or Submit QR",
+      area_dir_empty: "🏛 Building & Area Directory. Browse or Submit QR",
       area_dir_open: "Open",
       area_dir_add: "+ Add",
       act_copy: "Copy",
@@ -118,7 +118,7 @@
       // QR modal
       qr_spot: "This Spot QR",
       qr_route: "Route QR (Here → Dest.)",
-      qr_sub: "Scan with any phone camera — generated 100% offline",
+      qr_sub: "Scan with any phone camera. Generated 100% offline",
       qr_copy_link: "Copy Link",
       qr_share_card: "Share / Save Printable PNG Card",
       qr_dl_png: "Download PNG Card",
@@ -129,7 +129,7 @@
       // Compass modal
       cmp_title: "Offline Compass Guide",
       cmp_waiting: "Waiting for GPS...",
-      cmp_hint: "Outdoor GPS only (requires sky view) — indoors or in basements, use Scan QR instead (zero GPS needed).",
+      cmp_hint: "Outdoor GPS only (requires sky view). Indoors or in basements, use Scan QR instead (zero GPS needed).",
       cmp_open_maps: "Open Outdoor Directions in Maps ↗",
       cmp_close: "Close Compass",
       // History modal
@@ -139,16 +139,16 @@
       hist_save: "+ Save",
       hist_clear: "Clear",
       // Anti-tamper Trust banners
-      trust_verified: "✓ Verified Venue Plaque ({venue}) — cryptographically signed offline.",
+      trust_verified: "✓ Verified Venue Plaque ({venue}). Cryptographically signed offline.",
       trust_tampered: "⚠ WARNING: Tampered or fake QR signature! Do not trust this sticker.",
-      trust_jump: "⚠ Location jump detected ({dist}) — check physical wall sign carefully.",
+      trust_jump: "⚠ Location jump detected ({dist}). Check physical wall sign carefully.",
       // Guest Arrival Message Builder
       gm_header: "📍 Exact Arrival Directions ({name})",
       gm_step: "Step {n}",
       gm_floor: "Floor {floor}",
       gm_note: "Note: {note}",
       gm_cta: "Open 1-tap map & offline indoor compass (auto-translates on your phone):",
-      gm_footer: "Works offline in garages & stairwells — no app install needed."
+      gm_footer: "Works offline in garages & stairwells. No app install needed."
     },
     "en-US": {
       floor_u0: "U0 (1st Floor / Ground)",
@@ -188,7 +188,7 @@
       sq_3m: "cuadro de 3,33 m",
       unverified_note: "Nota sin verificar:",
       delivery_note: "Nota de entrega",
-      area_dir_empty: "🏛 Directorio del edificio — Ver o enviar QR",
+      area_dir_empty: "🏛 Directorio del edificio. Ver o enviar QR",
       area_dir_open: "Abrir",
       area_dir_add: "+ Añadir",
       act_copy: "Copiar",
@@ -234,7 +234,7 @@
       scan_nfc: "📡 Tocar placa NFC",
       qr_spot: "QR de este punto",
       qr_route: "QR de ruta",
-      qr_sub: "Escanea con cualquier cámara — generado 100% sin conexión",
+      qr_sub: "Escanea con cualquier cámara. Generado 100% sin conexión",
       qr_copy_link: "Copiar enlace",
       qr_share_card: "Compartir / Guardar tarjeta PNG",
       qr_dl_png: "Descargar PNG",
@@ -244,7 +244,7 @@
       qr_done: "Listo",
       cmp_title: "Brújula sin conexión",
       cmp_waiting: "Esperando GPS...",
-      cmp_hint: "Solo GPS exterior — en interiores o garajes usa Escanear QR (sin GPS).",
+      cmp_hint: "Solo GPS exterior. En interiores o garajes usa Escanear QR (sin GPS).",
       cmp_open_maps: "Abrir ruta exterior en Maps ↗",
       cmp_close: "Cerrar brújula",
       hist_title: "Historial y ruta",
@@ -252,15 +252,15 @@
       hist_active: "Ruta activa",
       hist_save: "+ Guardar",
       hist_clear: "Limpiar",
-      trust_verified: "✓ Placa oficial verificada ({venue}) — firmada sin conexión.",
+      trust_verified: "✓ Placa oficial verificada ({venue}). Firmada sin conexión.",
       trust_tampered: "⚠ ALERTA: ¡Firma QR alterada o falsa! No confíes en esta pegatina.",
-      trust_jump: "⚠ Salto de ubicación detectado ({dist}) — comprueba el cartel físico.",
+      trust_jump: "⚠ Salto de ubicación detectado ({dist}). Comprueba el cartel físico.",
       gm_header: "📍 Instrucciones exactas de llegada ({name})",
       gm_step: "Paso {n}",
       gm_floor: "Planta {floor}",
       gm_note: "Nota: {note}",
       gm_cta: "Abre el mapa en 1 toque y brújula interior sin conexión:",
-      gm_footer: "Funciona sin señal en garajes y escaleras — sin instalar ninguna app."
+      gm_footer: "Funciona sin señal en garajes y escaleras. Sin instalar ninguna app."
     },
     fr: {
       nav_arrival: "Lien d'arrivée",
@@ -294,7 +294,7 @@
       sq_3m: "carré de 3,33 m",
       unverified_note: "Note non vérifiée :",
       delivery_note: "Note livreur",
-      area_dir_empty: "🏛 Annuaire du bâtiment — Voir ou ajouter un QR",
+      area_dir_empty: "🏛 Annuaire du bâtiment. Voir ou ajouter un QR",
       area_dir_open: "Ouvrir",
       area_dir_add: "+ Ajouter",
       act_copy: "Copier",
@@ -340,7 +340,7 @@
       scan_nfc: "📡 Badge NFC",
       qr_spot: "QR de ce point",
       qr_route: "QR d'itinéraire",
-      qr_sub: "Scannable par tout téléphone — généré 100% hors ligne",
+      qr_sub: "Scannable par tout téléphone. Généré 100% hors ligne",
       qr_copy_link: "Copier le lien",
       qr_share_card: "Partager / Enregistrer carte PNG",
       qr_dl_png: "Télécharger PNG",
@@ -350,7 +350,7 @@
       qr_done: "Fermer",
       cmp_title: "Boussole hors ligne",
       cmp_waiting: "En attente du GPS...",
-      cmp_hint: "GPS extérieur uniquement — en intérieur ou parking, utilisez Scanner QR.",
+      cmp_hint: "GPS extérieur uniquement. En intérieur ou parking, utilisez Scanner QR.",
       cmp_open_maps: "Ouvrir l'itinéraire dans Maps ↗",
       cmp_close: "Fermer",
       hist_title: "Historique et itinéraire",
@@ -358,15 +358,15 @@
       hist_active: "Itinéraire actif",
       hist_save: "+ Sauver",
       hist_clear: "Effacer",
-      trust_verified: "✓ Plaque officielle vérifiée ({venue}) — signée hors ligne.",
+      trust_verified: "✓ Plaque officielle vérifiée ({venue}). Signée hors ligne.",
       trust_tampered: "⚠ ALERTE : Signature QR falsifiée ! Ne faites pas confiance à cet autocollant.",
-      trust_jump: "⚠ Saut de position détecté ({dist}) — vérifiez la plaque murale.",
+      trust_jump: "⚠ Saut de position détecté ({dist}). Vérifiez la plaque murale.",
       gm_header: "📍 Instructions d'arrivée précises ({name})",
       gm_step: "Étape {n}",
       gm_floor: "Étage {floor}",
       gm_note: "Note : {note}",
       gm_cta: "Ouvrez la carte en 1 clic et la boussole intérieure hors ligne :",
-      gm_footer: "Fonctionne hors ligne dans les parkings et escaliers — sans installer d'application."
+      gm_footer: "Fonctionne hors ligne dans les parkings et escaliers. Sans installer d'application."
     },
     de: {
       nav_arrival: "Anreise-Link",
@@ -400,7 +400,7 @@
       sq_3m: "3,33-m-Quadrat",
       unverified_note: "Ungeprüfter Hinweis:",
       delivery_note: "Lieferhinweis",
-      area_dir_empty: "🏛 Gebäudeverzeichnis — QR suchen oder melden",
+      area_dir_empty: "🏛 Gebäudeverzeichnis. QR suchen oder melden",
       area_dir_open: "Öffnen",
       area_dir_add: "+ Neu",
       act_copy: "Kopieren",
@@ -446,7 +446,7 @@
       scan_nfc: "📡 NFC-Plakette tippen",
       qr_spot: "Punkt-QR",
       qr_route: "Routen-QR",
-      qr_sub: "Mit jeder Kamera scanbar — 100% offline erzeugt",
+      qr_sub: "Mit jeder Kamera scanbar. 100% offline erzeugt",
       qr_copy_link: "Link kopieren",
       qr_share_card: "PNG-Karte teilen / speichern",
       qr_dl_png: "PNG laden",
@@ -456,7 +456,7 @@
       qr_done: "Fertig",
       cmp_title: "Offline-Kompass",
       cmp_waiting: "Warte auf GPS...",
-      cmp_hint: "Nur für Außen-GPS — in Tiefgaragen & Gebäuden QR scannen.",
+      cmp_hint: "Nur für Außen-GPS. In Tiefgaragen & Gebäuden QR scannen.",
       cmp_open_maps: "Route in Maps öffnen ↗",
       cmp_close: "Schließen",
       hist_title: "Verlauf & Routen-Stapel",
@@ -464,15 +464,15 @@
       hist_active: "Aktive Route",
       hist_save: "+ Speichern",
       hist_clear: "Leeren",
-      trust_verified: "✓ Verifizierte Gebäude-Plakette ({venue}) — offline signiert.",
+      trust_verified: "✓ Verifizierte Gebäude-Plakette ({venue}). Offline signiert.",
       trust_tampered: "⚠ WARNUNG: Manipulierte QR-Signatur! Diesem Aufkleber nicht vertrauen.",
-      trust_jump: "⚠ Positionssprung erkannt ({dist}) — bitte Wandschild prüfen.",
+      trust_jump: "⚠ Positionssprung erkannt ({dist}). Bitte Wandschild prüfen.",
       gm_header: "📍 Genaue Anreisebeschreibung ({name})",
       gm_step: "Schritt {n}",
       gm_floor: "Etage {floor}",
       gm_note: "Hinweis: {note}",
       gm_cta: "1-Tap-Karte & Offline-Indoor-Kompass öffnen:",
-      gm_footer: "Funktioniert offline in Tiefgaragen & Treppenhäusern — ohne App-Installation."
+      gm_footer: "Funktioniert offline in Tiefgaragen & Treppenhäusern. Ohne App-Installation."
     },
     pt: {
       nav_arrival: "Link de Chegada",
@@ -506,7 +506,7 @@
       sq_3m: "quadrado de 3,33 m",
       unverified_note: "Nota não verificada:",
       delivery_note: "Nota de entrega",
-      area_dir_empty: "🏛 Diretório do local — Ver ou enviar QR",
+      area_dir_empty: "🏛 Diretório do local. Ver ou enviar QR",
       area_dir_open: "Abrir",
       area_dir_add: "+ Adicionar",
       act_copy: "Copiar",
@@ -552,7 +552,7 @@
       scan_nfc: "📡 Aproximar NFC",
       qr_spot: "QR deste ponto",
       qr_route: "QR de rota",
-      qr_sub: "Escaneie com qualquer câmera — gerado 100% offline",
+      qr_sub: "Escaneie com qualquer câmera. Gerado 100% offline",
       qr_copy_link: "Copiar link",
       qr_share_card: "Compartilhar / Salvar PNG",
       qr_dl_png: "Baixar PNG",
@@ -562,7 +562,7 @@
       qr_done: "Concluir",
       cmp_title: "Bússola Offline",
       cmp_waiting: "Aguardando GPS...",
-      cmp_hint: "Apenas GPS externo — em garagens ou prédios, use Escanear QR.",
+      cmp_hint: "Apenas GPS externo. Em garagens ou prédios, use Escanear QR.",
       cmp_open_maps: "Abrir direções no Maps ↗",
       cmp_close: "Fechar",
       hist_title: "Histórico e Rota",
@@ -570,15 +570,15 @@
       hist_active: "Rota ativa",
       hist_save: "+ Salvar",
       hist_clear: "Limpar",
-      trust_verified: "✓ Placa oficial verificada ({venue}) — assinada offline.",
+      trust_verified: "✓ Placa oficial verificada ({venue}). Assinada offline.",
       trust_tampered: "⚠ ALERTA: Assinatura QR adulterada! Não confie neste adesivo.",
-      trust_jump: "⚠ Salto de localização detectado ({dist}) — confira a placa na parede.",
+      trust_jump: "⚠ Salto de localização detectado ({dist}). Confira a placa na parede.",
       gm_header: "📍 Instruções exatas de chegada ({name})",
       gm_step: "Passo {n}",
       gm_floor: "Andar {floor}",
       gm_note: "Observação: {note}",
       gm_cta: "Abra o mapa em 1 toque e a bússola interna offline:",
-      gm_footer: "Funciona sem internet em garagens e escadas — sem precisar instalar app."
+      gm_footer: "Funciona sem internet em garagens e escadas. Sem precisar instalar app."
     },
     it: {
       nav_arrival: "Link d'Arrivo",
@@ -612,7 +612,7 @@
       sq_3m: "quadrato di 3,33 m",
       unverified_note: "Nota non verificata:",
       delivery_note: "Nota corriere",
-      area_dir_empty: "🏛 Elenco edificio — Sfoglia o invia QR",
+      area_dir_empty: "🏛 Elenco edificio. Sfoglia o invia QR",
       area_dir_open: "Apri",
       area_dir_add: "+ Aggiungi",
       act_copy: "Copia",
@@ -658,7 +658,7 @@
       scan_nfc: "📡 Tocca NFC",
       qr_spot: "QR di questo punto",
       qr_route: "QR percorso",
-      qr_sub: "Scansionabile da qualsiasi telefono — generato 100% offline",
+      qr_sub: "Scansionabile da qualsiasi telefono. Generato 100% offline",
       qr_copy_link: "Copia link",
       qr_share_card: "Condividi / Salva PNG",
       qr_dl_png: "Scarica PNG",
@@ -668,7 +668,7 @@
       qr_done: "Fatto",
       cmp_title: "Bussola Offline",
       cmp_waiting: "In attesa del GPS...",
-      cmp_hint: "Solo GPS esterno — al chiuso o in garage usa Scansiona QR.",
+      cmp_hint: "Solo GPS esterno. Al chiuso o in garage usa Scansiona QR.",
       cmp_open_maps: "Apri indicazioni in Maps ↗",
       cmp_close: "Chiudi",
       hist_title: "Cronologia e Percorso",
@@ -676,15 +676,15 @@
       hist_active: "Percorso attivo",
       hist_save: "+ Salva",
       hist_clear: "Pulisci",
-      trust_verified: "✓ Targa ufficiale verificata ({venue}) — firmata offline.",
+      trust_verified: "✓ Targa ufficiale verificata ({venue}). Firmata offline.",
       trust_tampered: "⚠ ATTENZIONE: Firma QR manomessa! Non fidarti di questo adesivo.",
-      trust_jump: "⚠ Salto di posizione rilevato ({dist}) — controlla la targa fisica.",
+      trust_jump: "⚠ Salto di posizione rilevato ({dist}). Controlla la targa fisica.",
       gm_header: "📍 Indicazioni esatte di arrivo ({name})",
       gm_step: "Tappa {n}",
       gm_floor: "Piano {floor}",
       gm_note: "Nota: {note}",
       gm_cta: "Apri mappa 1-tap e bussola interna offline:",
-      gm_footer: "Funziona offline in garage e scale — nessuna app da installare."
+      gm_footer: "Funziona offline in garage e scale. Nessuna app da installare."
     },
     ja: {
       nav_arrival: "案内リンク作成",
@@ -718,7 +718,7 @@
       sq_3m: "3.33m 四方",
       unverified_note: "未確認メモ:",
       delivery_note: "配達メモ",
-      area_dir_empty: "🏛 建物・エリアQR一覧 — 閲覧または登録",
+      area_dir_empty: "🏛 建物・エリアQR一覧. 閲覧または登録",
       area_dir_open: "開く",
       area_dir_add: "+ 追加",
       act_copy: "コピー",
@@ -764,7 +764,7 @@
       scan_nfc: "📡 NFCタグ読取",
       qr_spot: "この場所のQR",
       qr_route: "ルートQR",
-      qr_sub: "標準カメラで読取可能 — 100%オフライン生成",
+      qr_sub: "標準カメラで読取可能. 100%オフライン生成",
       qr_copy_link: "リンクをコピー",
       qr_share_card: "印刷用PNGカードを共有/保存",
       qr_dl_png: "PNG保存",
@@ -774,7 +774,7 @@
       qr_done: "閉じる",
       cmp_title: "オフラインコンパス",
       cmp_waiting: "GPS測位中...",
-      cmp_hint: "屋外GPS専用 — 屋内や地下駐車場では「QR読取」をお使いください。",
+      cmp_hint: "屋外GPS専用. 屋内や地下駐車場では「QR読取」をお使いください。",
       cmp_open_maps: "マップで屋外ルートを開く ↗",
       cmp_close: "閉じる",
       hist_title: "履歴とルート作成",
@@ -782,9 +782,9 @@
       hist_active: "現在のルート",
       hist_save: "+ 保存",
       hist_clear: "クリア",
-      trust_verified: "✓ 公式署名済みプレート（{venue}）— オフライン検証済み。",
+      trust_verified: "✓ 公式署名済みプレート（{venue}） - オフライン検証済み。",
       trust_tampered: "⚠ 警告: 改ざんまたは偽造QRの可能性があります！信用しないでください。",
-      trust_jump: "⚠ 位置の大幅なズレを検出（{dist}）— 壁の表記を確認してください。",
+      trust_jump: "⚠ 位置の大幅なズレを検出（{dist}） - 壁の表記を確認してください。",
       gm_header: "📍 到着ガイド（{name}）",
       gm_step: "ステップ {n}",
       gm_floor: "{floor}階",
@@ -824,7 +824,7 @@
       sq_3m: "3.33m 구역",
       unverified_note: "미확인 메모:",
       delivery_note: "배달 메모",
-      area_dir_empty: "🏛 건물 · 구역 QR 안내 — 보기 또는 등록",
+      area_dir_empty: "🏛 건물 · 구역 QR 안내. 보기 또는 등록",
       area_dir_open: "열기",
       area_dir_add: "+ 추가",
       act_copy: "복사",
@@ -870,7 +870,7 @@
       scan_nfc: "📡 NFC 태그",
       qr_spot: "현재 위치 QR",
       qr_route: "경로 QR",
-      qr_sub: "모든 휴대폰 카메라로 스캔 — 100% 오프라인 생성",
+      qr_sub: "모든 휴대폰 카메라로 스캔. 100% 오프라인 생성",
       qr_copy_link: "링크 복사",
       qr_share_card: "인쇄용 PNG 카드 공유/저장",
       qr_dl_png: "PNG 저장",
@@ -880,7 +880,7 @@
       qr_done: "완료",
       cmp_title: "오프라인 나침반",
       cmp_waiting: "GPS 수신 중...",
-      cmp_hint: "실외 GPS 전용 — 실내나 지하주차장에서는 QR 스캔을 사용하세요.",
+      cmp_hint: "실외 GPS 전용. 실내나 지하주차장에서는 QR 스캔을 사용하세요.",
       cmp_open_maps: "지도에서 길찾기 열기 ↗",
       cmp_close: "닫기",
       hist_title: "기록 및 경로 스택",
@@ -888,9 +888,9 @@
       hist_active: "활성 경로",
       hist_save: "+ 저장",
       hist_clear: "지우기",
-      trust_verified: "✓ 공식 인증 시설 QR ({venue}) — 오프라인 서명 확인됨.",
+      trust_verified: "✓ 공식 인증 시설 QR ({venue}). 오프라인 서명 확인됨.",
       trust_tampered: "⚠ 경고: 위조 또는 변조된 QR 서명입니다! 신뢰하지 마세요.",
-      trust_jump: "⚠ 위치 급변 감지 ({dist}) — 벽면 표지판을 확인하세요.",
+      trust_jump: "⚠ 위치 급변 감지 ({dist}). 벽면 표지판을 확인하세요.",
       gm_header: "📍 정확한 도착 안내 ({name})",
       gm_step: "{n}단계",
       gm_floor: "{floor}층",
@@ -930,7 +930,7 @@
       sq_3m: "3.33米方格",
       unverified_note: "未验证备注：",
       delivery_note: "配送备注",
-      area_dir_empty: "🏛 建筑与区域二维码目录 — 浏览或提交",
+      area_dir_empty: "🏛 建筑与区域二维码目录. 浏览或提交",
       area_dir_open: "打开",
       area_dir_add: "+ 添加",
       act_copy: "复制",
@@ -976,7 +976,7 @@
       scan_nfc: "📡 轻触 NFC 铭牌",
       qr_spot: "当前地点二维码",
       qr_route: "路线二维码",
-      qr_sub: "任意手机相机扫码 — 100% 本地离线生成",
+      qr_sub: "任意手机相机扫码. 100% 本地离线生成",
       qr_copy_link: "复制链接",
       qr_share_card: "分享 / 保存可打印 PNG 卡片",
       qr_dl_png: "下载 PNG",
@@ -986,7 +986,7 @@
       qr_done: "完成",
       cmp_title: "离线指南针",
       cmp_waiting: "正在获取 GPS...",
-      cmp_hint: "仅限室外 GPS — 室内或地下车库请使用“扫码”。",
+      cmp_hint: "仅限室外 GPS. 室内或地下车库请使用“扫码”。",
       cmp_open_maps: "在地图中打开室外路线 ↗",
       cmp_close: "关闭",
       hist_title: "历史记录与路线",
@@ -994,9 +994,9 @@
       hist_active: "当前路线",
       hist_save: "+ 保存",
       hist_clear: "清除",
-      trust_verified: "✓ 官方签名认证铭牌（{venue}）— 已离线验签。",
+      trust_verified: "✓ 官方签名认证铭牌（{venue}） - 已离线验签。",
       trust_tampered: "⚠ 警告：二维码签名被篡改或伪造！请勿轻信此贴纸。",
-      trust_jump: "⚠ 检测到位置异常跳变（{dist}）— 请核对墙面文字。",
+      trust_jump: "⚠ 检测到位置异常跳变（{dist}） - 请核对墙面文字。",
       gm_header: "📍 精准到达路线（{name}）",
       gm_step: "第 {n} 步",
       gm_floor: "{floor} 层",
@@ -1036,7 +1036,7 @@
       sq_3m: "3.33公尺方格",
       unverified_note: "未驗證備註：",
       delivery_note: "配送備註",
-      area_dir_empty: "🏛 建築與區域 QR 目錄 — 瀏覽或提交",
+      area_dir_empty: "🏛 建築與區域 QR 目錄. 瀏覽或提交",
       area_dir_open: "開啟",
       area_dir_add: "+ 新增",
       act_copy: "複製",
@@ -1082,7 +1082,7 @@
       scan_nfc: "📡 感應 NFC 銘牌",
       qr_spot: "此處 QR",
       qr_route: "路線 QR",
-      qr_sub: "任意手機相機掃描 — 100% 離線產生",
+      qr_sub: "任意手機相機掃描. 100% 離線產生",
       qr_copy_link: "複製連結",
       qr_share_card: "分享 / 儲存可列印 PNG 卡片",
       qr_dl_png: "下載 PNG",
@@ -1092,7 +1092,7 @@
       qr_done: "完成",
       cmp_title: "離線指南針",
       cmp_waiting: "正在取得 GPS...",
-      cmp_hint: "僅限戶外 GPS — 室內或地下停車場請使用「掃描 QR」。",
+      cmp_hint: "僅限戶外 GPS. 室內或地下停車場請使用「掃描 QR」。",
       cmp_open_maps: "在地圖開啟戶外路線 ↗",
       cmp_close: "關閉",
       hist_title: "紀錄與路線",
@@ -1100,9 +1100,9 @@
       hist_active: "目前路線",
       hist_save: "+ 儲存",
       hist_clear: "清除",
-      trust_verified: "✓ 官方簽章認證銘牌（{venue}）— 已離線驗證。",
+      trust_verified: "✓ 官方簽章認證銘牌（{venue}） - 已離線驗證。",
       trust_tampered: "⚠ 警告：QR 簽章遭竄改或偽造！請勿輕信此貼紙。",
-      trust_jump: "⚠ 偵測到位置異常跳躍（{dist}）— 請核對牆面文字。",
+      trust_jump: "⚠ 偵測到位置異常跳躍（{dist}） - 請核對牆面文字。",
       gm_header: "📍 精準抵達路線（{name}）",
       gm_step: "第 {n} 步",
       gm_floor: "{floor} 樓",
@@ -1142,7 +1142,7 @@
       sq_3m: "مربع 3.33 م",
       unverified_note: "ملاحظة غير موثقة:",
       delivery_note: "ملاحظة التوصيل",
-      area_dir_empty: "🏛 دليل المبنى والمنطقة — تصفح أو أضف رمز QR",
+      area_dir_empty: "🏛 دليل المبنى والمنطقة. تصفح أو أضف رمز QR",
       area_dir_open: "فتح",
       area_dir_add: "+ إضافة",
       act_copy: "نسخ",
@@ -1188,7 +1188,7 @@
       scan_nfc: "📡 لمس بطاقة NFC",
       qr_spot: "رمز هذه النقطة",
       qr_route: "رمز المسار",
-      qr_sub: "امسح بأي كاميرا هاتف — مُنشأ 100% بدون إنترنت",
+      qr_sub: "امسح بأي كاميرا هاتف. مُنشأ 100% بدون إنترنت",
       qr_copy_link: "نسخ الرابط",
       qr_share_card: "مشاركة / حفظ بطاقة PNG",
       qr_dl_png: "تنزيل PNG",
@@ -1198,7 +1198,7 @@
       qr_done: "تم",
       cmp_title: "بوصلة بدون إنترنت",
       cmp_waiting: "بانتظار إشارة GPS...",
-      cmp_hint: "للمناطق المفتوحة فقط — في المباني والمواقف استخدم مسح QR.",
+      cmp_hint: "للمناطق المفتوحة فقط. في المباني والمواقف استخدم مسح QR.",
       cmp_open_maps: "فتح الاتجاهات في الخرائط ↗",
       cmp_close: "إغلاق",
       hist_title: "السجل ومسار الرحلة",
@@ -1206,15 +1206,15 @@
       hist_active: "المسار النشط",
       hist_save: "+ حفظ",
       hist_clear: "مسح",
-      trust_verified: "✓ لوحة رسمية موثّقة ({venue}) — موقّعة رقمياً دون إنترنت.",
+      trust_verified: "✓ لوحة رسمية موثّقة ({venue}). موقّعة رقمياً دون إنترنت.",
       trust_tampered: "⚠ تحذير: توقيع QR مزوّر أو معدّل! لا تثق بهذا الملصق.",
-      trust_jump: "⚠ تم رصد قفزة في الموقع ({dist}) — تحقق من اللوحة المثبتة.",
+      trust_jump: "⚠ تم رصد قفزة في الموقع ({dist}). تحقق من اللوحة المثبتة.",
       gm_header: "📍 تعليمات الوصول الدقيقة ({name})",
       gm_step: "الخطوة {n}",
       gm_floor: "الطابق {floor}",
       gm_note: "ملاحظة: {note}",
       gm_cta: "افتح الخريطة بضغطة واحدة والبوصلة الداخلية دون إنترنت:",
-      gm_footer: "يعمل دون شبكة في المواقف والسلالم — لا يحتاج تثبيت تطبيق."
+      gm_footer: "يعمل دون شبكة في المواقف والسلالم. لا يحتاج تثبيت تطبيق."
     },
     tr: {
       nav_arrival: "Varış Bağlantısı",
@@ -1248,7 +1248,7 @@
       sq_3m: "3,33 m kare",
       unverified_note: "Doğrulanmamış not:",
       delivery_note: "Teslimat Notu",
-      area_dir_empty: "🏛 Bina ve Bölge QR Rehberi — Göz At veya Ekle",
+      area_dir_empty: "🏛 Bina ve Bölge QR Rehberi. Göz At veya Ekle",
       area_dir_open: "Aç",
       area_dir_add: "+ Ekle",
       act_copy: "Kopyala",
@@ -1294,7 +1294,7 @@
       scan_nfc: "📡 NFC Okut",
       qr_spot: "Bu Noktanın QR'ı",
       qr_route: "Rota QR",
-      qr_sub: "Her telefon kamerasıyla taranır — %100 çevrimdışı",
+      qr_sub: "Her telefon kamerasıyla taranır - %100 çevrimdışı",
       qr_copy_link: "Bağlantıyı Kopyala",
       qr_share_card: "Yazdırılabilir PNG Kartı Paylaş",
       qr_dl_png: "PNG İndir",
@@ -1304,7 +1304,7 @@
       qr_done: "Tamam",
       cmp_title: "Çevrimdışı Pusula",
       cmp_waiting: "GPS bekleniyor...",
-      cmp_hint: "Yalnızca açık alan GPS — kapalı alanlarda QR Tara kullanın.",
+      cmp_hint: "Yalnızca açık alan GPS. Kapalı alanlarda QR Tara kullanın.",
       cmp_open_maps: "Haritalar'da Yol Tarifi Aç ↗",
       cmp_close: "Kapat",
       hist_title: "Geçmiş ve Rota",
@@ -1312,15 +1312,15 @@
       hist_active: "Aktif Rota",
       hist_save: "+ Kaydet",
       hist_clear: "Temizle",
-      trust_verified: "✓ Doğrulanmış Resmi Levha ({venue}) — çevrimdışı imzalı.",
+      trust_verified: "✓ Doğrulanmış Resmi Levha ({venue}). çevrimdışı imzalı.",
       trust_tampered: "⚠ UYARI: Sahte veya değiştirilmiş QR imzası! Bu etikete güvenmeyin.",
-      trust_jump: "⚠ Konum sıçraması algılandı ({dist}) — duvar tabelasını kontrol edin.",
+      trust_jump: "⚠ Konum sıçraması algılandı ({dist}). Duvar tabelasını kontrol edin.",
       gm_header: "📍 Kesin Varış Tarifi ({name})",
       gm_step: "Adım {n}",
       gm_floor: "Kat {floor}",
       gm_note: "Not: {note}",
       gm_cta: "Tek dokunuşla harita ve çevrimdışı iç mekan pusulasını açın:",
-      gm_footer: "Otopark ve merdivenlerde internetsiz çalışır — uygulama gerekmez."
+      gm_footer: "Otopark ve merdivenlerde internetsiz çalışır. Uygulama gerekmez."
     },
     id: {
       nav_arrival: "Panduan Kedatangan",
@@ -1354,7 +1354,7 @@
       sq_3m: "kotak 3,33 m",
       unverified_note: "Catatan belum terverifikasi:",
       delivery_note: "Catatan Pengiriman",
-      area_dir_empty: "🏛 Direktori Gedung & Mal — Telusuri atau Kirim QR",
+      area_dir_empty: "🏛 Direktori Gedung & Mal. Telusuri atau Kirim QR",
       area_dir_open: "Buka",
       area_dir_add: "+ Tambah",
       act_copy: "Salin",
@@ -1400,7 +1400,7 @@
       scan_nfc: "📡 Tempel NFC",
       qr_spot: "QR Titik Ini",
       qr_route: "QR Rute (Sini → Tujuan)",
-      qr_sub: "Pindai dengan kamera ponsel apa saja — dibuat 100% offline",
+      qr_sub: "Pindai dengan kamera ponsel apa saja. Dibuat 100% offline",
       qr_copy_link: "Salin Tautan",
       qr_share_card: "Bagikan / Simpan Kartu PNG",
       qr_dl_png: "Unduh PNG",
@@ -1410,7 +1410,7 @@
       qr_done: "Selesai",
       cmp_title: "Kompas Offline",
       cmp_waiting: "Menunggu GPS...",
-      cmp_hint: "Hanya GPS luar ruangan — di dalam mal atau parkiran basemen gunakan Pindai QR (tanpa GPS).",
+      cmp_hint: "Hanya GPS luar ruangan. Di dalam mal atau parkiran basemen gunakan Pindai QR (tanpa GPS).",
       cmp_open_maps: "Buka Rute Luar di Maps ↗",
       cmp_close: "Tutup Kompas",
       hist_title: "Riwayat & Rute",
@@ -1418,15 +1418,15 @@
       hist_active: "Rute Aktif",
       hist_save: "+ Simpan",
       hist_clear: "Hapus",
-      trust_verified: "✓ Plakat Resmi Terverifikasi ({venue}) — ditandatangani secara offline.",
+      trust_verified: "✓ Plakat Resmi Terverifikasi ({venue}). Ditandatangani secara offline.",
       trust_tampered: "⚠ PERINGATAN: Tanda tangan QR diubah atau palsu! Jangan percaya stiker ini.",
-      trust_jump: "⚠ Lonjakan lokasi terdeteksi ({dist}) — periksa papan penunjuk dinding.",
+      trust_jump: "⚠ Lonjakan lokasi terdeteksi ({dist}). Periksa papan penunjuk dinding.",
       gm_header: "📍 Petunjuk Kedatangan Tepat ({name})",
       gm_step: "Langkah {n}",
       gm_floor: "Lantai {floor}",
       gm_note: "Catatan: {note}",
       gm_cta: "Buka peta 1-ketuk & panduan 3D dalam ruangan (otomatis terjemahkan):",
-      gm_footer: "Bekerja offline di parkiran basemen & tangga — tanpa instal aplikasi."
+      gm_footer: "Bekerja offline di parkiran basemen & tangga. Tanpa instal aplikasi."
     }
   };
 
@@ -1453,7 +1453,7 @@
       welcome_lead: "Find your way indoors:", welcome_near_me: "Near Me", welcome_airport: "Airport 3D", welcome_hospital: "Hospital", welcome_mall: "Mall",
       fl_lbl: "Floor", fl_b1: "B1", fl_ground: "Ground", fl_1: "Floor 1", fl_2: "Floor 2", fl_3: "Floor 3", fl_other: "Other …",
       spot_quick_ph: "Add gate, shop, or landmark (e.g. Gate C14, Lamp Bear)...",
-      unmapped_cta: "✨ No indoor map here yet — Map this building in 10s (AI)",
+      unmapped_cta: "✨ No indoor map here yet. Map this building in 10s (AI)",
       act_im_here: "I'm Here", act_you_are_here: "You're Here", act_dir_to_here: "Directions to Here", act_dir_from_here: "Directions from Here",
       act_save: "Save", act_saved: "Saved",
       sh_tab_link: "Link", sh_tab_embed: "Code / Embed", sh_tab_qr: "QR Code",
@@ -1491,7 +1491,7 @@
       welcome_lead: "تجوّل داخل المباني بسهولة:", welcome_near_me: "قربي", welcome_airport: "المطار 3D", welcome_hospital: "مستشفى", welcome_mall: "مول",
       fl_lbl: "الطابق", fl_b1: "سرداب 1", fl_ground: "أرضي", fl_1: "طابق 1", fl_2: "طابق 2", fl_3: "طابق 3", fl_other: "أخرى …",
       spot_quick_ph: "أضف بوابة أو متجر أو معلم (مثل Gate C14)...",
-      unmapped_cta: "✨ لا توجد خريطة داخلية هنا — أنشئها بالذكاء الاصطناعي في 10 ثوانٍ",
+      unmapped_cta: "✨ لا توجد خريطة داخلية هنا. أنشئها بالذكاء الاصطناعي في 10 ثوانٍ",
       act_im_here: "أنا هنا", act_you_are_here: "أنت هنا", act_dir_to_here: "الاتجاهات إلى هنا", act_dir_from_here: "الاتجاهات من هنا",
       act_save: "حفظ", act_saved: "محفوظ",
       sh_tab_link: "رابط", sh_tab_embed: "رمز / تضمين", sh_tab_qr: "رمز QR",
@@ -1528,7 +1528,7 @@
       welcome_lead: "Oriéntate en interiores:", welcome_near_me: "Cerca", welcome_airport: "Aeropuerto 3D", welcome_hospital: "Hospital", welcome_mall: "Centro",
       fl_lbl: "Planta", fl_b1: "S1", fl_ground: "Baja", fl_1: "Planta 1", fl_2: "Planta 2", fl_3: "Planta 3", fl_other: "Otra …",
       spot_quick_ph: "Añade puerta, tienda o lugar (ej. Gate C14)...",
-      unmapped_cta: "✨ Sin mapa interior aún — Mapéalo en 10s (IA)",
+      unmapped_cta: "✨ Sin mapa interior aún. Mapéalo en 10s (IA)",
       act_im_here: "Estoy aquí", act_you_are_here: "Estás aquí", act_dir_to_here: "Cómo llegar", act_dir_from_here: "Salir de aquí",
       act_save: "Guardar", act_saved: "Guardado",
       sh_tab_link: "Enlace", sh_tab_embed: "Código", sh_tab_qr: "QR",
@@ -1565,7 +1565,7 @@
       welcome_lead: "Trouvez votre chemin à l'intérieur :", welcome_near_me: "Autour", welcome_airport: "Aéroport 3D", welcome_hospital: "Hôpital", welcome_mall: "Centre",
       fl_lbl: "Étage", fl_b1: "SS1", fl_ground: "RDC", fl_1: "Étage 1", fl_2: "Étage 2", fl_3: "Étage 3", fl_other: "Autre …",
       spot_quick_ph: "Ajouter porte, boutique ou repère (ex. Gate C14)...",
-      unmapped_cta: "✨ Pas encore de plan — Cartographier en 10s (IA)",
+      unmapped_cta: "✨ Pas encore de plan. Cartographier en 10s (IA)",
       act_im_here: "Je suis ici", act_you_are_here: "Vous êtes ici", act_dir_to_here: "Itinéraire ici", act_dir_from_here: "Partir d'ici",
       act_save: "Enregistrer", act_saved: "Enregistré",
       sh_tab_link: "Lien", sh_tab_embed: "Code", sh_tab_qr: "QR",
@@ -1602,7 +1602,7 @@
       welcome_lead: "Indoor-Navigation starten:", welcome_near_me: "In der Nähe", welcome_airport: "Flughafen 3D", welcome_hospital: "Klinik", welcome_mall: "Center",
       fl_lbl: "Etage", fl_b1: "UG1", fl_ground: "EG", fl_1: "1. OG", fl_2: "2. OG", fl_3: "3. OG", fl_other: "Andere …",
       spot_quick_ph: "Gate, Laden oder Ort (z. B. Gate C14)...",
-      unmapped_cta: "✨ Noch keine Indoor-Karte — In 10s per KI erstellen",
+      unmapped_cta: "✨ Noch keine Indoor-Karte. In 10s per KI erstellen",
       act_im_here: "Ich bin hier", act_you_are_here: "Sie sind hier", act_dir_to_here: "Route hierher", act_dir_from_here: "Route ab hier",
       act_save: "Speichern", act_saved: "Gespeichert",
       sh_tab_link: "Link", sh_tab_embed: "Code", sh_tab_qr: "QR-Code",
@@ -1639,7 +1639,7 @@
       welcome_lead: "Navegue em interiores:", welcome_near_me: "Perto", welcome_airport: "Aeroporto 3D", welcome_hospital: "Hospital", welcome_mall: "Shopping",
       fl_lbl: "Andar", fl_b1: "S1", fl_ground: "Térreo", fl_1: "1º Andar", fl_2: "2º Andar", fl_3: "3º Andar", fl_other: "Outro …",
       spot_quick_ph: "Portão, loja ou referência (ex. Gate C14)...",
-      unmapped_cta: "✨ Sem mapa interno ainda — Mapear em 10s (IA)",
+      unmapped_cta: "✨ Sem mapa interno ainda. Mapear em 10s (IA)",
       act_im_here: "Estou aqui", act_you_are_here: "Você está aqui", act_dir_to_here: "Rota até aqui", act_dir_from_here: "Sair daqui",
       act_save: "Salvar", act_saved: "Salvo",
       sh_tab_link: "Link", sh_tab_embed: "Código", sh_tab_qr: "QR",
@@ -1676,7 +1676,7 @@
       welcome_lead: "Orientati al chiuso:", welcome_near_me: "Vicino", welcome_airport: "Aeroporto 3D", welcome_hospital: "Ospedale", welcome_mall: "Centro",
       fl_lbl: "Piano", fl_b1: "S1", fl_ground: "Terra", fl_1: "Piano 1", fl_2: "Piano 2", fl_3: "Piano 3", fl_other: "Altro …",
       spot_quick_ph: "Aggiungi gate, negozio o punto (es. Gate C14)...",
-      unmapped_cta: "✨ Nessuna mappa interna — Crea in 10s (IA)",
+      unmapped_cta: "✨ Nessuna mappa interna. Crea in 10s (IA)",
       act_im_here: "Sono qui", act_you_are_here: "Sei qui", act_dir_to_here: "Indicazioni qui", act_dir_from_here: "Parti da qui",
       act_save: "Salva", act_saved: "Salvato",
       sh_tab_link: "Link", sh_tab_embed: "Codice", sh_tab_qr: "QR",
@@ -1713,7 +1713,7 @@
       welcome_lead: "屋内ナビを開始:", welcome_near_me: "現在地", welcome_airport: "空港3D", welcome_hospital: "病院", welcome_mall: "モール",
       fl_lbl: "階", fl_b1: "B1", fl_ground: "1F/地上", fl_1: "2F", fl_2: "3F", fl_3: "4F", fl_other: "その他 …",
       spot_quick_ph: "ゲート・店舗・目印を追加 (例: Gate C14)...",
-      unmapped_cta: "✨ 屋内マップ未登録 — AIで10秒作成",
+      unmapped_cta: "✨ 屋内マップ未登録. AIで10秒作成",
       act_im_here: "現在地に設定", act_you_are_here: "現在地", act_dir_to_here: "ここへ案内", act_dir_from_here: "ここから案内",
       act_save: "保存", act_saved: "保存済",
       sh_tab_link: "リンク", sh_tab_embed: "コード", sh_tab_qr: "QRコード",
@@ -1750,7 +1750,7 @@
       welcome_lead: "실내 길찾기:", welcome_near_me: "내 주변", welcome_airport: "공항 3D", welcome_hospital: "병원", welcome_mall: "쇼핑몰",
       fl_lbl: "층", fl_b1: "B1", fl_ground: "지상/1층", fl_1: "1층", fl_2: "2층", fl_3: "3층", fl_other: "기타 …",
       spot_quick_ph: "게이트·매장·장소명 추가 (예: Gate C14)...",
-      unmapped_cta: "✨ 실내 지도 없음 — AI로 10초 만에 만들기",
+      unmapped_cta: "✨ 실내 지도 없음. AI로 10초 만에 만들기",
       act_im_here: "여기 있어요", act_you_are_here: "현재 위치", act_dir_to_here: "여기로 길찾기", act_dir_from_here: "여기서 출발",
       act_save: "저장", act_saved: "저장됨",
       sh_tab_link: "링크", sh_tab_embed: "코드", sh_tab_qr: "QR 코드",
@@ -1787,7 +1787,7 @@
       welcome_lead: "室内精准导航：", welcome_near_me: "附近", welcome_airport: "机场 3D", welcome_hospital: "医院", welcome_mall: "商场",
       fl_lbl: "楼层", fl_b1: "B1", fl_ground: "地面层", fl_1: "1层", fl_2: "2层", fl_3: "3层", fl_other: "其他 …",
       spot_quick_ph: "添加登机口、商铺或地标 (如 Gate C14)...",
-      unmapped_cta: "✨ 暂无室内地图 — AI 10秒一键生成",
+      unmapped_cta: "✨ 暂无室内地图. AI 10秒一键生成",
       act_im_here: "我在这里", act_you_are_here: "当前位置", act_dir_to_here: "导航到这里", act_dir_from_here: "从这里出发",
       act_save: "收藏", act_saved: "已收藏",
       sh_tab_link: "链接", sh_tab_embed: "代码", sh_tab_qr: "二维码",
@@ -1824,7 +1824,7 @@
       welcome_lead: "室內精準導航：", welcome_near_me: "附近", welcome_airport: "機場 3D", welcome_hospital: "醫院", welcome_mall: "商場",
       fl_lbl: "樓層", fl_b1: "B1", fl_ground: "地面層", fl_1: "1樓", fl_2: "2樓", fl_3: "3樓", fl_other: "其他 …",
       spot_quick_ph: "新增登機門、店鋪或地標 (如 Gate C14)...",
-      unmapped_cta: "✨ 尚無室內地圖 — AI 10秒快速建立",
+      unmapped_cta: "✨ 尚無室內地圖. AI 10秒快速建立",
       act_im_here: "我在這裡", act_you_are_here: "目前位置", act_dir_to_here: "導航到這裡", act_dir_from_here: "從這裡出發",
       act_save: "儲存", act_saved: "已儲存",
       sh_tab_link: "連結", sh_tab_embed: "代碼", sh_tab_qr: "QR 碼",
@@ -1861,7 +1861,7 @@
       welcome_lead: "İç mekanda yolunu bul:", welcome_near_me: "Yakınımda", welcome_airport: "Havalimanı 3D", welcome_hospital: "Hastane", welcome_mall: "AVM",
       fl_lbl: "Kat", fl_b1: "B1", fl_ground: "Zemin", fl_1: "Kat 1", fl_2: "Kat 2", fl_3: "Kat 3", fl_other: "Diğer …",
       spot_quick_ph: "Kapı, mağaza veya yer ekle (örn. Gate C14)...",
-      unmapped_cta: "✨ Henüz iç mekan haritası yok — 10 sn'de AI ile oluştur",
+      unmapped_cta: "✨ Henüz iç mekan haritası yok. 10 sn'de AI ile oluştur",
       act_im_here: "Buradayım", act_you_are_here: "Buradasınız", act_dir_to_here: "Buraya Tarif", act_dir_from_here: "Buradan Başla",
       act_save: "Kaydet", act_saved: "Kaydedildi",
       sh_tab_link: "Bağlantı", sh_tab_embed: "Kod", sh_tab_qr: "QR Kod",
@@ -1898,7 +1898,7 @@
       welcome_lead: "Jelajahi dalam ruangan:", welcome_near_me: "Terdekat", welcome_airport: "Bandara 3D", welcome_hospital: "Rumah Sakit", welcome_mall: "Mal",
       fl_lbl: "Lantai", fl_b1: "B1", fl_ground: "Dasar", fl_1: "Lt 1", fl_2: "Lt 2", fl_3: "Lt 3", fl_other: "Lainnya …",
       spot_quick_ph: "Tambah toko, lobi, atau patokan (mis. Lobby Forum)...",
-      unmapped_cta: "✨ Belum ada peta indoor — Buat otomatis dalam 10 dtk (AI)",
+      unmapped_cta: "✨ Belum ada peta indoor. Buat otomatis dalam 10 dtk (AI)",
       act_im_here: "Saya di Sini", act_you_are_here: "Anda di Sini", act_dir_to_here: "Rute ke Sini", act_dir_from_here: "Mulai dari Sini",
       act_save: "Simpan", act_saved: "Tersimpan",
       sh_tab_link: "Tautan", sh_tab_embed: "Sematkan", sh_tab_qr: "Kode QR",
@@ -2182,7 +2182,7 @@
       loc_search_inside: "Search inside {name}…",
       loc_unselected_toast: "Unselected {name} · Outdoor Map", loc_viewing_outdoor: "Viewing Outdoor Map",
       loc_terms_aria: "Terms & layout sources", loc_key_landmarks: "Key Landmarks",
-      ff_toast_landmarks: "Floorplan · Key landmarks ({floor}) — zoom in for all"
+      ff_toast_landmarks: "Floorplan · Key landmarks ({floor}). Zoom in for all"
     },
     ar: {
       loc_browse_places: "تصفح الأماكن", loc_unselect: "إلغاء التحديد", loc_outdoor_map: "الخريطة الخارجية",
@@ -2198,7 +2198,7 @@
       loc_search_inside: "ابحث داخل {name}…",
       loc_unselected_toast: "تم إلغاء تحديد {name} · الخريطة الخارجية", loc_viewing_outdoor: "عرض الخريطة الخارجية",
       loc_terms_aria: "الشروط ومصادر المخطط", loc_key_landmarks: "أبرز المعالم",
-      ff_toast_landmarks: "مخطط الطابق · أبرز المعالم ({floor}) — كبّر لعرض الكل"
+      ff_toast_landmarks: "مخطط الطابق · أبرز المعالم ({floor}). كبّر لعرض الكل"
     },
     es: {
       loc_browse_places: "Explorar lugares", loc_unselect: "Quitar", loc_outdoor_map: "Mapa exterior",
@@ -2214,7 +2214,7 @@
       loc_search_inside: "Buscar en {name}…",
       loc_unselected_toast: "{name} quitado · Mapa exterior", loc_viewing_outdoor: "Viendo mapa exterior",
       loc_terms_aria: "Términos y fuentes del plano", loc_key_landmarks: "Puntos clave",
-      ff_toast_landmarks: "Plano · Puntos clave ({floor}) — acerca para ver todo"
+      ff_toast_landmarks: "Plano · Puntos clave ({floor}). Acerca para ver todo"
     },
     fr: {
       loc_browse_places: "Parcourir les lieux", loc_unselect: "Quitter", loc_outdoor_map: "Carte extérieure",
@@ -2230,7 +2230,7 @@
       loc_search_inside: "Rechercher dans {name}…",
       loc_unselected_toast: "{name} désélectionné · Carte extérieure", loc_viewing_outdoor: "Carte extérieure",
       loc_terms_aria: "Conditions et sources du plan", loc_key_landmarks: "Repères clés",
-      ff_toast_landmarks: "Plan · Repères clés ({floor}) — zoomez pour tout voir"
+      ff_toast_landmarks: "Plan · Repères clés ({floor}). Zoomez pour tout voir"
     },
     de: {
       loc_browse_places: "Orte durchsuchen", loc_unselect: "Abwählen", loc_outdoor_map: "Außenkarte",
@@ -2246,7 +2246,7 @@
       loc_search_inside: "In {name} suchen…",
       loc_unselected_toast: "{name} abgewählt · Außenkarte", loc_viewing_outdoor: "Außenkarte aktiv",
       loc_terms_aria: "Hinweise & Planquellen", loc_key_landmarks: "Wichtige Orte",
-      ff_toast_landmarks: "Grundriss · Wichtige Orte ({floor}) — für alle zoomen"
+      ff_toast_landmarks: "Grundriss · Wichtige Orte ({floor}). Für alle zoomen"
     },
     pt: {
       loc_browse_places: "Ver locais", loc_unselect: "Remover", loc_outdoor_map: "Mapa externo",
@@ -2262,7 +2262,7 @@
       loc_search_inside: "Buscar em {name}…",
       loc_unselected_toast: "{name} removido · Mapa externo", loc_viewing_outdoor: "Vendo mapa externo",
       loc_terms_aria: "Termos e fontes do mapa", loc_key_landmarks: "Principais pontos",
-      ff_toast_landmarks: "Planta · Principais pontos ({floor}) — aproxime para ver tudo"
+      ff_toast_landmarks: "Planta · Principais pontos ({floor}). Aproxime para ver tudo"
     },
     it: {
       loc_browse_places: "Esplora luoghi", loc_unselect: "Deseleziona", loc_outdoor_map: "Mappa esterna",
@@ -2278,7 +2278,7 @@
       loc_search_inside: "Cerca in {name}…",
       loc_unselected_toast: "{name} deselezionato · Mappa esterna", loc_viewing_outdoor: "Mappa esterna",
       loc_terms_aria: "Termini e fonti della mappa", loc_key_landmarks: "Punti principali",
-      ff_toast_landmarks: "Planimetria · Punti principali ({floor}) — ingrandisci per tutti"
+      ff_toast_landmarks: "Planimetria · Punti principali ({floor}). Ingrandisci per tutti"
     },
     ja: {
       loc_browse_places: "施設内を見る", loc_unselect: "解除", loc_outdoor_map: "屋外マップ",
@@ -2294,7 +2294,7 @@
       loc_search_inside: "{name}内を検索…",
       loc_unselected_toast: "{name}を解除 · 屋外マップ", loc_viewing_outdoor: "屋外マップを表示中",
       loc_terms_aria: "規約とマップ出典", loc_key_landmarks: "主な目印",
-      ff_toast_landmarks: "フロア図 · 主な目印 ({floor}) — 拡大で全表示"
+      ff_toast_landmarks: "フロア図 · 主な目印 ({floor}). 拡大で全表示"
     },
     ko: {
       loc_browse_places: "장소 둘러보기", loc_unselect: "선택 해제", loc_outdoor_map: "야외 지도",
@@ -2310,7 +2310,7 @@
       loc_search_inside: "{name} 내부 검색…",
       loc_unselected_toast: "{name} 해제됨 · 야외 지도", loc_viewing_outdoor: "야외 지도 보기",
       loc_terms_aria: "약관 및 도면 출처", loc_key_landmarks: "주요 랜드마크",
-      ff_toast_landmarks: "평면도 · 주요 랜드마크 ({floor}) — 확대 시 전체 표시"
+      ff_toast_landmarks: "평면도 · 주요 랜드마크 ({floor}). 확대 시 전체 표시"
     },
     zh: {
       loc_browse_places: "浏览场所", loc_unselect: "取消选择", loc_outdoor_map: "室外地图",
@@ -2326,7 +2326,7 @@
       loc_search_inside: "在 {name} 内搜索…",
       loc_unselected_toast: "已退出 {name} · 室外地图", loc_viewing_outdoor: "正在查看室外地图",
       loc_terms_aria: "条款与布局来源", loc_key_landmarks: "主要地标",
-      ff_toast_landmarks: "平面图 · 主要地标 ({floor}) — 放大查看全部"
+      ff_toast_landmarks: "平面图 · 主要地标 ({floor}). 放大查看全部"
     },
     "zh-TW": {
       loc_browse_places: "瀏覽場所", loc_unselect: "取消選取", loc_outdoor_map: "室外地圖",
@@ -2342,7 +2342,7 @@
       loc_search_inside: "在 {name} 內搜尋…",
       loc_unselected_toast: "已退出 {name} · 室外地圖", loc_viewing_outdoor: "正在檢視室外地圖",
       loc_terms_aria: "條款與圖資來源", loc_key_landmarks: "主要地標",
-      ff_toast_landmarks: "平面圖 · 主要地標 ({floor}) — 放大查看全部"
+      ff_toast_landmarks: "平面圖 · 主要地標 ({floor}). 放大查看全部"
     },
     tr: {
       loc_browse_places: "Yerlere Göz At", loc_unselect: "Seçimi Kaldır", loc_outdoor_map: "Dış Harita",
@@ -2358,7 +2358,7 @@
       loc_search_inside: "{name} içinde ara…",
       loc_unselected_toast: "{name} seçimi kaldırıldı · Dış Harita", loc_viewing_outdoor: "Dış Harita görüntüleniyor",
       loc_terms_aria: "Koşullar ve plan kaynakları", loc_key_landmarks: "Önemli Noktalar",
-      ff_toast_landmarks: "Kat Planı · Önemli noktalar ({floor}) — tümü için yakınlaştırın"
+      ff_toast_landmarks: "Kat Planı · Önemli noktalar ({floor}). Tümü için yakınlaştırın"
     },
     id: {
       loc_browse_places: "Jelajahi Tempat", loc_unselect: "Batal Pilih", loc_outdoor_map: "Peta Luar",
@@ -2374,7 +2374,7 @@
       loc_search_inside: "Cari di dalam {name}…",
       loc_unselected_toast: "{name} dibatalkan · Peta Luar", loc_viewing_outdoor: "Menampilkan Peta Luar",
       loc_terms_aria: "Ketentuan & sumber denah", loc_key_landmarks: "Landmark Utama",
-      ff_toast_landmarks: "Denah · Landmark utama ({floor}) — perbesar untuk semua"
+      ff_toast_landmarks: "Denah · Landmark utama ({floor}). Perbesar untuk semua"
     }
   };
   Object.keys(VENUES_I18N).forEach(function (lang) {
@@ -2660,7 +2660,7 @@
       const icon = st.icon || "📍";
       const lbl = st.label || st.spot || t("gm_step", { n: idx + 1 }, lang);
       const flStr = st.floor ? (" · " + t("gm_floor", { floor: st.floor }, lang)) : "";
-      lines.push((idx + 1) + ". " + icon + " " + lbl + flStr + " — " + st.code);
+      lines.push((idx + 1) + ". " + icon + " " + lbl + flStr + "-" + st.code);
     });
     if (o.note) lines.push(t("gm_note", { note: o.note }, lang));
     lines.push("");

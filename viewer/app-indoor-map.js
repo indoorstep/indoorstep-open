@@ -177,7 +177,7 @@
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       const flShort = (typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor");
       btn.title = active
-        ? ("Floorplan & Major Landmarks ON (" + flShort + ") — tap to show all shops")
+        ? ("Floorplan & Major Landmarks ON (" + flShort + "). Tap to show all shops")
         : ("Floorplan & Major Landmarks (" + flShort + "): clean architectural view");
     }
     const chip = document.querySelector("#loc-scope-bar [data-scope-floor-focus]");
@@ -238,7 +238,7 @@
           const flShort = ((typeof shortFloorPill === "function" && state.indoorFloor) ? shortFloorPill(state.indoorFloor) : (state.indoorFloor || "Floor")).replace(/\s+/g, "\u00A0");
           const msg = (typeof tr === "function" && tr("ff_toast_landmarks", { floor: flShort }) !== "ff_toast_landmarks")
             ? tr("ff_toast_landmarks", { floor: flShort })
-            : ("Floorplan · Key landmarks (" + flShort + ") — zoom in for all");
+            : ("Floorplan · Key landmarks (" + flShort + "). Zoom in for all");
           toast(msg);
         }
       } else {
@@ -921,7 +921,7 @@
         elZ.className = "istep-zone-pill";
         elZ.style.setProperty("--z-col", zCol);
         elZ.textContent = rm.name;
-        elZ.title = (rm.fullZone || rm.name) + " — tap to zoom in";
+        elZ.title = (rm.fullZone || rm.name) + ": tap to zoom in";
         const recZ = { kind: "zpill", map, el: elZ, sig: zSig, lng: rm.centroid[0], lat: rm.centroid[1], mk: null };
         elZ.addEventListener("click", ev => { ev.stopPropagation(); map.easeTo({ center: rm.centroid, zoom: Math.max(18.4, map.getZoom() + 1), duration: 420 }); });
         recZ.mk = new window.maplibregl.Marker({ element: elZ, anchor: "center" }).setLngLat(rm.centroid).addTo(map);
@@ -1631,11 +1631,11 @@
       '<span class="pc-curb-chip ' + escapeHtml(a.tone || "") + '">' + escapeHtml(a.icon) + ' ' + escapeHtml(a.label) + '</span>'
     ).join("");
     const warnHtml = info.isDropoffOnly
-      ? ('<div class="pc-curb-note" style="color:#92400E;font-weight:700">&#x26A0; Drop-Off Only — security may not allow cab pickups here.' +
+      ? ('<div class="pc-curb-note" style="color:#92400E;font-weight:700">&#x26A0; Drop-Off Only. Security may not allow cab pickups here.' +
           (altPickup ? (' <button type="button" class="pc-curb-btn" style="margin-left:4px;padding:2px 7px" data-curb-switch="' + escapeHtml(altPickup.code) + '">Go to ' + escapeHtml(altPickup.label) + ' &rarr;</button>') : ' Check on-site signs for the designated pickup bay.') +
         '</div>')
       : (info.isGateFallback
-          ? '<div class="pc-curb-note">Pedestrian gate/exit — follow on-site signs for the exact ' + ((isFinite(state.lat) && isFinite(state.lon) && state.lat >= 6 && state.lat <= 36 && state.lon >= 68 && state.lon <= 98) ? 'cab/auto' : 'taxi / ride-share') + ' pickup bay.' + (nearHint ? (' Landmark: near <strong>' + escapeHtml(nearHint) + '</strong>.') : '') + '</div>'
+          ? '<div class="pc-curb-note">Pedestrian gate/exit. Follow on-site signs for the exact ' + ((isFinite(state.lat) && isFinite(state.lon) && state.lat >= 6 && state.lat <= 36 && state.lon >= 68 && state.lon <= 98) ? 'cab/auto' : 'taxi / ride-share') + ' pickup bay.' + (nearHint ? (' Landmark: near <strong>' + escapeHtml(nearHint) + '</strong>.') : '') + '</div>'
           : (nearHint || info.peakWaitNote
               ? ('<div class="pc-curb-note">' + (nearHint ? ('Near <strong>' + escapeHtml(nearHint) + '</strong>') : '') + (nearHint && info.peakWaitNote ? ' &middot; ' : '') + escapeHtml(info.peakWaitNote || "") + '</div>')
               : ''));
@@ -2396,7 +2396,7 @@
     state.indoorHidden = true;
     closeIndoorRoomPop();
     updateMapOverlays(false);
-    toast("Indoor floor overlay hidden — open Building Directory → Packs to reopen");
+    toast("Indoor floor overlay hidden. Open Building Directory → Packs to reopen");
   });
 
   function ensureIndoorStepLayers(){
@@ -2406,7 +2406,7 @@
     if (!state.offlinePack && !map.getSource("esri-sat")){
       const cfg = getMergedClientConfig();
       const satTile = cfg.satelliteTileUrl || "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-      const satAttr = cfg.satelliteAttribution || "Powered by Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+      const satAttr = cfg.satelliteAttribution || "Powered by Esri. Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community";
       map.addSource("esri-sat", {
         type: "raster",
         tiles: [satTile],

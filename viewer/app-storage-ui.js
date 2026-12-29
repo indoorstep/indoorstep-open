@@ -267,7 +267,7 @@
           }
         } catch (e) {}
       })(), 2200);
-      toast("✓ App cache & storage cleared — reloading…");
+      toast("✓ App cache & storage cleared. Reloading…");
       setTimeout(() => {
         try { window.location.reload(); } catch (e) { window.location.href = window.location.href; }
       }, 180);

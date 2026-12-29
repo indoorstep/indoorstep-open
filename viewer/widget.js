@@ -696,7 +696,7 @@
       this._detail = { valid: false, code: "", raw: raw, reason: v.reason || "Invalid IndoorStep Code" };
       this._showStatus(
         "err",
-        fixes.length ? ("Typo caught offline — " + fixes.length + " valid " + (fixes.length === 1 ? "repair:" : "possibilities (pick one):")) : (v.reason || "Invalid IndoorStep Code format"),
+        fixes.length ? ("Typo caught offline - " + fixes.length + " valid " + (fixes.length === 1 ? "repair:" : "possibilities (pick one):")) : (v.reason || "Invalid IndoorStep Code format"),
         fixes.length ? escHtml(v.reason || "GF(32) checksum caught a typo before dispatch.") : "Expected format: GBLON-N398-E843-30 (optional -U2 floor or :GATE2 label)",
         fixes
       );

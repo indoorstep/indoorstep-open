@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
-/* IndoorStep Level 2 — True Offline Streets Engine (OPFS + IndexedDB + Cache Storage)
+/* IndoorStep Level 2. True Offline Streets Engine (OPFS + IndexedDB + Cache Storage)
  * Supports BOTH:
  *   1) One-tap Regional City Vector Packs (OpenFreeMap Liberty vector tiles + sprites + Noto Sans glyphs,
  *      zooms 6..14 overzoomable to zoom 21 / 3.33 m squares, served via isoffline:// with 0 network!)
@@ -776,7 +776,7 @@
     await Promise.all(workers);
 
     if (cachedTileKeys.length === 0) {
-      throw new Error("Could not download street tiles — check your internet connection.");
+      throw new Error("Could not download street tiles. Check your internet connection.");
     }
 
     const id = "city-" + anchorId.toLowerCase().replace(/[^a-z0-9]/g, "") + "-" + radiusKm + "km";
@@ -959,7 +959,7 @@
     await Promise.all(workers);
 
     if (cachedTileKeys.length === 0) {
-      throw new Error("Could not download country tiles — check your internet connection.");
+      throw new Error("Could not download country tiles. Check your internet connection.");
     }
 
     const id = "country-" + country.code.toLowerCase() + "-" + tier;

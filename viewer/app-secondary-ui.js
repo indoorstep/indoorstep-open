@@ -27,7 +27,13 @@
       retraceBackTo, setReturnAnchor, clearReturnAnchor, maybeShowPwaFullscreenBanner,
       setContinuousRotation, getTrust, getQrExportMeta, buildQrUrlAndPayload, getBrand,
       openScanModal, locateMyGps, getAllActiveAreaSpots, getAllActiveAreaGraphs, navOpts,
-      resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts
+      resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts,
+      getEditableRouteStops, buildActiveCombinedRoute, stepBadgeNum, timeAgo,
+      PACKS, setShareTab, estimateFloorElevationText, recordVisit, setFloorSelectValue, renderUI,
+      ensureJsQrLoaded, handleScannedText, gatherScopedRouteSpotPool, getSearchRefPoint,
+      scoreSearchMatch, calcSearchDistMeters, wantsNearest, parseScopedRouteCombinations,
+      NEAR_FACILITIES, searchIntentOf, detectEmergencyQueryClient, hasKnownUserAnchor,
+      renderConciergeMatchesDropdown, mergeRouteCombinations, isBroadCategoryOrIntentQuery, hideAC
     } = deps;
 
     const OFFLINE_REF = () => (typeof getOffline === "function" ? getOffline() : root.IndoorStepOffline) || null;
@@ -109,7 +115,7 @@
         const distM = CP.haversineMeters(tgt.lat, tgt.lon, state.lat, state.lon);
         const radKm = state.selectedRadiusKm || 5;
         if (state.offlineTarget && isFinite(distM) && distM > radKm * 850) {
-          warnTxt.textContent = "⚠ Your current pin is " + fmtDist(distM, { precision: 1 }) + " from " + tgt.name + " centre — a " + fmtDist(radKm * 1000, { precision: 0 }) + " city download may miss this site/airport!";
+          warnTxt.textContent = "⚠ Your current pin is " + fmtDist(distM, { precision: 1 }) + " from " + tgt.name + " centre. A " + fmtDist(radKm * 1000, { precision: 0 }) + " city download may miss this site/airport!";
           warnBox.classList.add("show");
         } else {
           warnBox.classList.remove("show");
@@ -532,7 +538,7 @@
       if (effFloor) ctxParts.push("Floor: " + shortFloorTag(effFloor));
       if ($("fb-ctx-lbl")) {
         $("fb-ctx-lbl").textContent = ctxParts.length
-          ? (ctxParts.join(" · ") + " — sent directly to the venue operator inbox (zero tracking).")
+          ? (ctxParts.join(" · ") + ": sent directly to the venue operator inbox (zero tracking).")
           : "Help improve IndoorStep maps, floor layouts, and routing (zero cookies or tracking).";
       }
       if ($("fb-status")) { $("fb-status").textContent = ""; $("fb-status").className = "fb-st"; }
@@ -607,17 +613,17 @@
           });
           const j = await resp.json().catch(() => null);
           if (!resp.ok || !j || !j.ok || !j.summary) {
-            if (stEl) { stEl.className = "fb-st err"; stEl.textContent = (j && j.error) || "Could not read photo — please type or speak a quick note instead."; }
+            if (stEl) { stEl.className = "fb-st err"; stEl.textContent = (j && j.error) || "Could not read photo. Please type or speak a quick note instead."; }
             return;
           }
           if ($("fb-msg")) {
             const cur = $("fb-msg").value.trim();
-            $("fb-msg").value = cur ? (cur + " — " + j.summary) : j.summary;
+            $("fb-msg").value = cur ? (cur + "-" + j.summary) : j.summary;
             $("fb-msg").focus();
           }
-          if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Sign read (photo discarded immediately) — review and tap Send Report."; }
+          if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Sign read (photo discarded immediately). Review and tap Send Report."; }
         } catch (_) {
-          if (stEl) { stEl.className = "fb-st err"; stEl.textContent = "Could not process photo — please type a quick note instead."; }
+          if (stEl) { stEl.className = "fb-st err"; stEl.textContent = "Could not process photo. Please type a quick note instead."; }
         } finally {
           if (btn) { btn.disabled = false; btn.innerHTML = origLbl; }
         }
@@ -690,11 +696,11 @@
             renderLiveSafetyBanner(pk);
           }
           if (out.queued) {
-            if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Saved offline — will auto-send when back online."; }
-            toast("✓ Report saved offline — will auto-send when online");
+            if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Saved offline. Will auto-send when back online."; }
+            toast("✓ Report saved offline. Will auto-send when online");
           } else {
             if (stEl) { stEl.className = "fb-st ok"; stEl.textContent = "✓ Thank you! Your report has been sent to the venue operator."; }
-            toast("✓ Feedback sent — thank you!");
+            toast("✓ Feedback sent. Thank you!");
           }
           setTimeout(closeFeedbackModal, 1100);
         } finally {
@@ -771,9 +777,9 @@
           toast("📍 Anchored near " + m.label + " (Floor " + shortFloorTag(m.floor || "U0") + ")");
         } else if (state.savedTarget && typeof applyOptimalAreaRoute === "function") {
           applyOptimalAreaRoute(anchorItem, state.savedTarget, true, false);
-          toast("📍 Anchored near " + m.label + " — guiding you now!");
+          toast("📍 Anchored near " + m.label + ": guiding you now!");
         } else {
-          toast("📍 Anchored near " + m.label + " (Floor " + shortFloorTag(m.floor || "U0") + ") — pick a destination to start 3D Guide!");
+          toast("📍 Anchored near " + m.label + " (Floor " + shortFloorTag(m.floor || "U0") + "). Pick a destination to start 3D Guide!");
         }
       });
     }
@@ -909,7 +915,7 @@
         if (navigator.clipboard && navigator.clipboard.writeText && liveMeetState.shareUrl) {
           navigator.clipboard.writeText(liveMeetState.shareUrl).catch(() => {});
         }
-        toast("🤝 60-min Live Meet link copied — share with your friend!");
+        toast("🤝 60-min Live Meet link copied. Share with your friend!");
         stopLiveMeetPoll();
         liveMeetState.pollTimer = setInterval(() => {
           if (liveMeetState.roomId && $("meet-live-card") && !$("meet-live-card").hidden) loadLiveMeetRoom(liveMeetState.roomId, true);
@@ -1296,7 +1302,7 @@
       const lbl = bayNote ? ("Car · " + bayNote) : (/park|car|bay|deck|garage/i.test(baseNote) ? baseNote : ("My Parked Car" + (baseNote ? (" · " + baseNote) : "")));
       setReturnAnchor(finalAnchor, lbl, "manual", { bayNote, deckLabel: baseNote });
       closeCarSaverModal();
-      toast("🚗 Car saved" + (bayNote ? (": " + bayNote) : "") + " — tap anytime to walk back!");
+      toast("🚗 Car saved" + (bayNote ? (": " + bayNote) : "") + ": tap anytime to walk back!");
       if (typeof maybeShowPwaFullscreenBanner === "function") maybeShowPwaFullscreenBanner("car");
     });
     if ($("car-walk-now")) $("car-walk-now").addEventListener("click", () => {
@@ -1352,7 +1358,7 @@
           const f = new File([blob], fileName, { type: "image/png" });
           if (!navigator.canShare || navigator.canShare({ files: [f] })) {
             try {
-              await navigator.share({ title: "My Parked Car — IndoorStep", text: "IndoorStep Code: " + ra.code, files: [f] });
+              await navigator.share({ title: "My Parked Car. IndoorStep", text: "IndoorStep Code: " + ra.code, files: [f] });
               toast("🖼 Saved Car Card shared ✓");
               return;
             } catch (shareErr) {
@@ -1538,7 +1544,7 @@
       if (!w){ toast("Allow popups to print door plaque"); return; }
       const tagLine = [m.floor ? ("FLOOR " + m.floor) : "", m.spot ? ("SIGN " + m.spot) : "", m.note || ""].filter(Boolean).join(" · ");
       const trustFooter = (TRUST && TRUST.PLAQUE_TRUST_LINE) || "LOCATION ONLY · ALWAYS indoorstep.org · NEVER ASKS FOR PAYMENT OR LOGIN";
-      w.document.write('<!doctype html><html><head><title>IndoorStep Plaque — ' + escapeHtml(m.code) + '</title><style>body{font-family:"Lato","Source Sans 3",-apple-system,sans-serif;padding:24px;background:#F4F1EA;text-align:center}.card{max-width:420px;margin:0 auto;background:#fff;border:4px solid #181A17;border-radius:14px;padding:20px;position:relative}.hdr{background:#181A17;color:#fff;font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:8px;letter-spacing:.04em;margin-bottom:14px}.qr-frame{display:inline-flex;justify-content:center;padding:10px;border:2px dashed #CBD5E1;border-radius:8px;position:relative;margin:4px 0 8px}.qr-frame::before,.qr-frame::after{content:"";position:absolute;width:22px;height:22px;border:4px solid #C93B2B}.qr-frame::before{top:-2px;left:-2px;border-right:none;border-bottom:none}.qr-frame::after{bottom:-2px;right:-2px;border-left:none;border-top:none}.code{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:19px;font-weight:800;color:#14533C;word-break:break-all;margin:8px 0 5px}.tag{display:inline-block;background:#C93B2B;color:#fff;font-weight:800;font-size:13.5px;padding:5px 14px;border-radius:6px;margin:5px 0}.sub{font-size:12.6px;color:#334155;margin:5px 0}.url{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:11.2px;color:#676D65;word-break:break-all;margin-bottom:10px}.safe{background:#F2F8F5;border:1px solid #B7D8C9;border-radius:7px;padding:7px 10px;font-size:10.5px;font-weight:800;color:#14533C;letter-spacing:.02em;line-height:1.4}.safe small{display:block;font-weight:600;color:#475569;margin-top:2px}@media print{button{display:none}body{background:#fff;padding:0}}</style></head><body><button onclick="window.print()" style="margin-bottom:14px;padding:8px 18px;font-weight:700;cursor:pointer">Print Anti-Tamper Plaque</button><div class="card"><div class="hdr">INDOORSTEP &middot; SCAN FOR EXACT SPOT</div><div class="qr-frame">' + printSvg + '</div><div class="code">' + escapeHtml(m.code) + '</div>' + (tagLine ? ('<div class="tag">' + escapeHtml(tagLine) + '</div>') : '') + '<div class="sub">' + escapeHtml(m.subtitle) + '</div><div class="url">' + escapeHtml(printUrl) + '</div><div class="safe">' + escapeHtml(trustFooter) + '<small>Verify scanned code &amp; floor match this permanent sign &middot; Mount behind acrylic or rivet</small></div></div></body></html>');
+      w.document.write('<!doctype html><html><head><title>IndoorStep Plaque - ' + escapeHtml(m.code) + '</title><style>body{font-family:"Lato","Source Sans 3",-apple-system,sans-serif;padding:24px;background:#F4F1EA;text-align:center}.card{max-width:420px;margin:0 auto;background:#fff;border:4px solid #181A17;border-radius:14px;padding:20px;position:relative}.hdr{background:#181A17;color:#fff;font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:8px;letter-spacing:.04em;margin-bottom:14px}.qr-frame{display:inline-flex;justify-content:center;padding:10px;border:2px dashed #CBD5E1;border-radius:8px;position:relative;margin:4px 0 8px}.qr-frame::before,.qr-frame::after{content:"";position:absolute;width:22px;height:22px;border:4px solid #C93B2B}.qr-frame::before{top:-2px;left:-2px;border-right:none;border-bottom:none}.qr-frame::after{bottom:-2px;right:-2px;border-left:none;border-top:none}.code{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:19px;font-weight:800;color:#14533C;word-break:break-all;margin:8px 0 5px}.tag{display:inline-block;background:#C93B2B;color:#fff;font-weight:800;font-size:13.5px;padding:5px 14px;border-radius:6px;margin:5px 0}.sub{font-size:12.6px;color:#334155;margin:5px 0}.url{font-family:"Source Code Pro",Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:11.2px;color:#676D65;word-break:break-all;margin-bottom:10px}.safe{background:#F2F8F5;border:1px solid #B7D8C9;border-radius:7px;padding:7px 10px;font-size:10.5px;font-weight:800;color:#14533C;letter-spacing:.02em;line-height:1.4}.safe small{display:block;font-weight:600;color:#475569;margin-top:2px}@media print{button{display:none}body{background:#fff;padding:0}}</style></head><body><button onclick="window.print()" style="margin-bottom:14px;padding:8px 18px;font-weight:700;cursor:pointer">Print Anti-Tamper Plaque</button><div class="card"><div class="hdr">INDOORSTEP &middot; SCAN FOR EXACT SPOT</div><div class="qr-frame">' + printSvg + '</div><div class="code">' + escapeHtml(m.code) + '</div>' + (tagLine ? ('<div class="tag">' + escapeHtml(tagLine) + '</div>') : '') + '<div class="sub">' + escapeHtml(m.subtitle) + '</div><div class="url">' + escapeHtml(printUrl) + '</div><div class="safe">' + escapeHtml(trustFooter) + '<small>Verify scanned code &amp; floor match this permanent sign &middot; Mount behind acrylic or rivet</small></div></div></body></html>');
       w.document.close();
     }
 
@@ -1554,7 +1560,7 @@
         toast("✓ " + res.message);
       } else if (res.mode === "fallback"){
         copyText(nfcUrl, "NDEF URI (write & permanently lock in NFC Tools)");
-        toast("Copied NDEF URI — write & lock NTAG213 chip in NFC Tools!");
+        toast("Copied NDEF URI. Write & lock NTAG213 chip in NFC Tools!");
       } else {
         toast(res.message);
       }
@@ -1690,7 +1696,7 @@
         off.forEach(e => parts.push(renderRow(e, false, "off")));
       }
       if (unrev.length){
-        parts.push('<div class="dir-sec-hdr unrev"><span>⚠ Unreviewed Community Submissions — Unofficial (' + unrev.length + ')</span></div>');
+        parts.push('<div class="dir-sec-hdr unrev"><span>⚠ Unreviewed Community Submissions. Unofficial (' + unrev.length + ')</span></div>');
         unrev.forEach(e => parts.push(renderRow(e, true, "unrev")));
       }
       if (!parts.length){
@@ -1701,6 +1707,688 @@
       listEl.innerHTML = parts.join("");
     }
 
+    // =========================================================================
+    // 7. EXTRACTED COLD MODAL CONTROLLERS (History, Packs, Concierge, Hub, QR)
+    // =========================================================================
+  function renderHistoryDrawer(){
+    const listEl = $("hist-list");
+    const tripCard = $("hist-trip-card");
+    if (!listEl) return;
+
+    if ($("hist-lbl-in") && state.enc){
+      $("hist-lbl-in").placeholder = "Label " + state.enc.code + " (e.g. My Car, Gate 2)...";
+    }
+    const routeStops = getEditableRouteStops();
+    const combined = buildActiveCombinedRoute();
+    if (tripCard){
+      if (routeStops.length > 0){
+        tripCard.classList.add("show");
+        $("htc-lbl").textContent = routeStops.length >= 2
+          ? (routeStops.length + "-Stop Route (" + routeStops.map((_, i) => stepBadgeNum(i)).join(" → ") + ")")
+          : "Active Destination (Tap + Step below to stack stops)";
+        if ($("htc-rev")) $("htc-rev").style.display = routeStops.length >= 2 ? "inline-block" : "none";
+        if ($("htc-stops")){
+          $("htc-stops").innerHTML = routeStops.map((s, idx) => {
+            const isFinal = idx === routeStops.length - 1;
+            const nm = s.note || s.spot || s.code;
+            const leftBtn = idx > 0 ? '<button type="button" class="htc-stop-act" data-sact="left" data-sidx="' + idx + '" title="Move earlier">&larr;</button>' : "";
+            const rightBtn = idx < routeStops.length - 1 ? '<button type="button" class="htc-stop-act" data-sact="right" data-sidx="' + idx + '" title="Move later">&rarr;</button>' : "";
+            return '<span class="htc-stop' + (isFinal ? " is-final" : "") + '">' +
+              '<span>' + stepBadgeNum(idx) + '</span>' +
+              '<span class="htc-stop-nm" title="' + escapeHtml(s.code) + '">' + escapeHtml(nm) + '</span>' +
+              leftBtn + rightBtn +
+              '<button type="button" class="htc-stop-act rm" data-sact="rm" data-sidx="' + idx + '" title="Remove stop">&times;</button>' +
+            '</span>';
+          }).join('<span class="htc-arr">&rarr;</span>');
+        }
+        if (combined && routeStops.length >= 2){
+          $("htc-code-box").classList.add("show");
+          $("htc-code-k").textContent = "Shareable v1.0 Route Link (Tap to Copy)";
+          $("htc-code-val").textContent = combined.shareUrl;
+          $("htc-hint").textContent = "";
+          if ($("htc-optimize")) $("htc-optimize").style.display = "inline-block";
+          $("htc-copy-url").style.display = "inline-block";
+          $("htc-open-qr").style.display = "inline-block";
+          $("htc-open-guide").style.display = "inline-block";
+        } else {
+          $("htc-code-box").classList.remove("show");
+          $("htc-hint").textContent = "Tap + Step on a 2nd place below (or + Scan Stop) to create a chronological route link & QR.";
+          if ($("htc-optimize")) $("htc-optimize").style.display = "none";
+          $("htc-copy-url").style.display = "none";
+          $("htc-open-qr").style.display = "none";
+          $("htc-open-guide").style.display = (state.lastScan && state.savedTarget && state.lastScan.code !== state.savedTarget.code) ? "inline-block" : "none";
+        }
+      } else {
+        tripCard.classList.remove("show");
+      }
+    }
+
+    // Render Dedicated Car / Van Return Anchor Banner (never clobbered by parcel drops or signposts)
+    const retBanner = $("hist-ret-banner");
+    const refHere = state.lastScan || (state.enc ? { code: state.enc.code, lat: state.enc.center.lat, lon: state.enc.center.lon, floor: state.enc.floor || "" } : null);
+    if (retBanner){
+      if (state.returnAnchor){
+        retBanner.classList.add("show");
+        if ($("hrb-title")) $("hrb-title").textContent = "🚗 Return Anchor: " + (state.returnAnchor.note || state.returnAnchor.spot || state.returnAnchor.code);
+        let retDelta = "";
+        if (refHere && refHere.code !== state.returnAnchor.code && CP.navigate3D){
+          try {
+            const rn = CP.navigate3D(refHere.code, state.returnAnchor.code, navOpts());
+            retDelta = " · " + rn.verticalHeadline + " · " + rn.horizontalHeadline;
+          } catch(e){}
+        } else if (refHere && refHere.code === state.returnAnchor.code){
+          retDelta = " · You are here now";
+        }
+        const viaBadge = state.returnAnchor.visitedVia === "nfc" ? "✓ NFC Tapped" : (state.returnAnchor.visitedVia === "qr" ? "✓ QR Scanned" : (state.returnAnchor.visitedVia === "gps" ? "✓ GPS Arrived" : "✓ Checked-in"));
+        if ($("hrb-sub")) $("hrb-sub").textContent = state.returnAnchor.code + " · " + viaBadge + retDelta;
+      } else {
+        retBanner.classList.remove("show");
+      }
+    }
+
+    if (!state.history.length){
+      listEl.innerHTML =
+        '<div class="empty-state-card">' +
+          '<div class="empty-state-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>' +
+          '<div class="empty-state-title">No saved places yet</div>' +
+          '<div class="empty-state-sub">Star any shop, ward, or parking bay to reach it in 1 tap. Works 100% offline.</div>' +
+        '</div>';
+      return;
+    }
+
+    // Sort: Pinned items first, then newest first
+    const sorted = state.history.slice().sort((a, b) => {
+      if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+
+    listEl.innerHTML = sorted.map(h => {
+      const stopIdx = routeStops.findIndex(s => s.code === h.code);
+      const inRoute = stopIdx >= 0;
+      const isFinal = inRoute && stopIdx === routeStops.length - 1;
+      const isDest = Boolean(state.savedTarget && state.savedTarget.code === h.code);
+      const isHere = Boolean(state.lastScan && state.lastScan.code === h.code);
+      const isRet = Boolean(state.returnAnchor && state.returnAnchor.code === h.code);
+      const cls = (isFinal || isDest ? "is-dest" : (inRoute ? "is-via" : (isHere ? "is-here" : ""))) + (h.delivered ? " is-deliv" : "");
+      const badges = [];
+      if (isRet) badges.push('<span class="hc-pill ret">↩ Return Point</span>');
+      if (h.delivered) badges.push('<span class="hc-pill deliv" title="Marked delivered offline">✓ Delivered</span>');
+      if (inRoute && routeStops.length >= 2){
+        badges.push('<span class="hc-pill ' + (isFinal ? "dest" : "via") + '">' + stepBadgeNum(stopIdx) + (isFinal ? " Final" : (" Step " + (stopIdx + 1))) + '</span>');
+      } else if (isDest){
+        badges.push('<span class="hc-pill dest">🎯 Destination</span>');
+      }
+      if (isHere) badges.push('<span class="hc-pill here">📍 Here</span>');
+      if (h.visited){
+        if (h.visitedVia === "nfc"){
+          badges.push('<span class="hc-pill vnfc" title="Physically tapped NFC plaque (0 m ground truth)">✓ NFC Tapped</span>');
+        } else if (h.visitedVia === "qr"){
+          badges.push('<span class="hc-pill vqr" title="Physically scanned QR plaque (0 m ground truth)">✓ QR Scanned</span>');
+        } else if (h.visitedVia === "gps"){
+          badges.push('<span class="hc-pill vgps" title="Arrived via outdoor GPS lock">✓ GPS Arrived</span>');
+        } else {
+          badges.push('<span class="hc-pill vman" title="Manually checked-in indoors without scanning a QR">✓ Checked-in</span>');
+        }
+      } else {
+        const srcLbl = h.source === "parcel" ? "Parcel" : (h.source === "fingerpost" ? "Route" : (h.source === "hub" ? "Hub" : "Saved"));
+        badges.push('<span class="hc-pill src">' + srcLbl + "</span>");
+      }
+
+      let deltaHtml = "";
+      if (refHere && refHere.code !== h.code && CP.navigate3D){
+        try {
+          const n = CP.navigate3D(refHere.code, h.code, navOpts());
+          const ic = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "✓"));
+          deltaHtml = '<div class="hc-delta">' + escapeHtml(ic + " " + n.verticalHeadline + " · " + n.horizontalHeadline) + "</div>";
+        } catch(e){}
+      }
+      const title = h.note || (h.spot ? (h.spot + (h.floor ? (" · -" + h.floor) : "")) : (h.anchorName || h.code));
+      const canRetrace = Boolean(h.visited && state.trail.length >= 2 && (!state.lastScan || state.lastScan.code !== h.code));
+      return '<div class="hist-card ' + cls + '" data-hid="' + escapeHtml(h.id) + '">' +
+        '<div class="hc-top">' +
+          '<div class="hc-badges">' + badges.join("") + '</div>' +
+          '<div class="hc-right">' +
+            '<span class="hc-time">' + escapeHtml(timeAgo(h.visitedAt || h.ts)) + '</span>' +
+            '<button class="hc-ic' + (h.pinned ? " on" : "") + '" type="button" data-hact="pin" title="Star favourite">' + (h.pinned ? "★" : "☆") + '</button>' +
+            '<button class="hc-ic" type="button" data-hact="rename" title="Rename">&#x270E;</button>' +
+            '<button class="hc-ic del" type="button" data-hact="del" title="Remove">&times;</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hc-name">' + escapeHtml(title) + '</div>' +
+        '<div class="hc-code" data-hact="copy" title="Tap to copy IndoorStep Code">' + escapeHtml(h.code) + ' <span style="opacity:.6;font-size:10.5px">Copy</span></div>' +
+        deltaHtml +
+        '<div class="hc-acts">' +
+          '<button class="hc-btn go" type="button" data-hact="dest">&#x1F9ED; Route To</button>' +
+          '<button class="hc-btn here' + (isHere ? " on" : "") + '" type="button" data-hact="from">' + (isHere ? "✓ From Here" : "📍 Set From") + "</button>" +
+          (canRetrace
+            ? '<button class="hc-btn btn-tint-purple" type="button" data-hact="retrace" title="Reverse your verified visited trail back to this spot">↩ Retrace</button>'
+            : "") +
+          (!isRet ? ('<button class="hc-btn deliv' + (h.delivered ? " on" : "") + '" type="button" data-hact="deliver" title="Toggle courier drop-off proof timestamp">' + (h.delivered ? "✓ Done" : "📦 Drop") + "</button>") : "") +
+        "</div></div>";
+    }).join("");
+  }
+
+  function renderPacksTab(){
+    const el = $("dir-packs-list");
+    if (!el || !PACKS) return;
+    const packs = PACKS.loadStoredPacks();
+    if (!packs.length){
+      el.innerHTML = '<div style="font-size:12.2px;color:var(--muted);padding:4px 0">No imported or client-hosted Area Packs installed yet. Load a hospital/campus URL below, import a <code>.isdir.json</code> file, or click a shared <code>indoorstep.org/?pack=...</code> link!</div>';
+      return;
+    }
+    el.innerHTML = packs.map(p => {
+      const tCls = p.accessTier === "staff" ? "staff" : (p.accessTier === "courier" ? "courier" : "hosted");
+      const tLbl = p.accessTier === "staff" ? "🔒 Staff Only" : (p.accessTier === "courier" ? "🚚 Courier" : "🌐 Public");
+      const srcTxt = p.sourceHost ? ("Hosted by " + p.sourceHost) : "Saved offline";
+      const gCnt = (p.venueGraphs || []).length;
+      const fCnt = (p.indoorFloors || []).length;
+      return '<div class="pack-card" data-pack-id="' + escapeHtml(p.id) + '">' +
+        '<div class="pack-card-top"><div>' +
+          '<div class="pack-card-title">' + escapeHtml(p.name) + '<span class="dir-tier-pill ' + tCls + '">' + tLbl + '</span></div>' +
+          '<div class="pack-card-meta">' + (p.spots ? p.spots.length : 0) + " spots" + (fCnt ? (" · " + fCnt + " floor map" + (fCnt > 1 ? "s" : "")) : "") + (gCnt ? (" · " + gCnt + " routing graph" + (gCnt > 1 ? "s" : "")) : "") + " · " + escapeHtml(srcTxt) + '</div>' +
+        '</div></div>' +
+        '<div class="pack-card-acts">' +
+          (fCnt ? '<button type="button" class="pack-act-btn prim" data-pk-indoor="1">&#x1F3E2; Floor Map</button>' : "") +
+          '<button type="button" class="pack-act-btn' + (fCnt ? "" : " prim") + '" data-pk-open="1">Browse Spots</button>' +
+          (p.sourceUrl ? '<button type="button" class="pack-act-btn" data-pk-refresh="1">↻ Refresh</button>' : "") +
+          '<button type="button" class="pack-act-btn" data-pk-share="1">📤 Share</button>' +
+          '<button type="button" class="pack-act-btn danger" data-pk-del="1">✕ Remove</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+  async function shareOrExportCurrentDirPack(mode){
+    if (!PACKS) return;
+    const tier = $("dir-exp-tier") ? $("dir-exp-tier").value : "public";
+    const pass = $("dir-exp-pass") ? $("dir-exp-pass").value.trim() : "";
+    const statusEl = $("dir-pack-status");
+    const showSt = (msg, ok) => { if (!statusEl) return; statusEl.style.display = "block"; statusEl.style.color = ok ? "var(--ok)" : "#B91C1C"; statusEl.textContent = msg; };
+    const allSpots = getAllActiveAreaSpots();
+    const allGraphs = getAllActiveAreaGraphs();
+    const allFloors = (state.indoorPack && Array.isArray(state.indoorPack.indoorFloors) && state.indoorPack.indoorFloors.length)
+      ? state.indoorPack.indoorFloors
+      : (PACKS.getMergedStoredPacksData ? (PACKS.getMergedStoredPacksData().indoorFloors || []) : []);
+    const pack = PACKS.buildAreaPack({
+      name: (state.areaDir.buildings && state.areaDir.buildings[0]) || (state.enc && state.enc.anchor ? (state.enc.anchor.name + " Area Pack") : "IndoorStep Area Pack"),
+      accessTier: tier,
+      includePublic: tier !== "public",
+      spots: allSpots,
+      venueGraphs: allGraphs,
+      indoorFloors: allFloors
+    }, CP);
+    if (!pack.spots.length){
+      showSt("No " + PACKS.tierLabel(tier) + " spots found in current area to export.", false);
+      return;
+    }
+    let payload = pack;
+    let keyB64 = null;
+    const isEnc = (tier === "staff" || Boolean(pass));
+    if (isEnc){
+      const encRes = await PACKS.encryptPack(pack, { passphrase: pass || undefined });
+      payload = encRes.envelope;
+      keyB64 = encRes.keyB64;
+    }
+    const baseOrigin = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "https://indoorstep.org";
+    if (mode === "file"){
+      const ext = isEnc ? ".isdir.enc" : ".isdir.json";
+      const fname = pack.id + ext;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      try {
+        const file = new File([blob], fname, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ title: pack.name, text: "IndoorStep offline Area Pack (" + pack.spots.length + " spots" + (isEnc ? ", encrypted" : "") + ")", files: [file] });
+          showSt("✓ Shared " + fname + " (" + pack.spots.length + " spots)", true);
+          return;
+        }
+      } catch (e) {}
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      showSt("✓ Exported " + fname + " (" + pack.spots.length + " spots" + (keyB64 ? " · key copied!" : "") + ")", true);
+      if (keyB64 && navigator.clipboard) navigator.clipboard.writeText(keyB64).catch(() => {});
+      return;
+    }
+    const param = await PACKS.encodeInlinePackParam(payload);
+    const shareUrl = PACKS.buildShareablePackLink({
+      baseOrigin: (location.hostname === "localhost" || location.hostname === "127.0.0.1") ? (location.origin + "/app.html") : baseOrigin,
+      inlinePackParam: param,
+      encrypted: isEnc,
+      keyB64: keyB64
+    });
+    if (mode === "qr"){
+      if (shareUrl.length > 2600){ showSt("Pack too large for a single screen QR (" + shareUrl.length + " chars). Use Share 1-Tap Link or Export .isdir File instead!", false); return; }
+      $("dir-modal").classList.remove("show");
+      openPackScreenQr(shareUrl, pack.name + " (" + PACKS.tierLabel(tier) + " · " + pack.spots.length + " spots)");
+      return;
+    }
+    try {
+      if (navigator.share){
+        await navigator.share({ title: pack.name, text: "Tap to load " + pack.name + " (" + pack.spots.length + " offline spots · " + PACKS.tierLabel(tier) + ")", url: shareUrl });
+        showSt("✓ Shared 1-tap link (" + shareUrl.length + " chars)", true);
+        return;
+      }
+    } catch (e) {}
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    showSt("✓ Copied 1-tap " + PACKS.tierLabel(tier) + " link (" + pack.spots.length + " spots · " + shareUrl.length + " chars)!", true);
+    toast("✓ Copied 1-tap venue map link!");
+  }
+  function openPackScreenQr(url, label){
+    if (!$("qr-modal")) return;
+    if (typeof setShareTab === "function") setShareTab("qr");
+    const box = $("qr-box") || $("qr-svg");
+    const qrFn = window.IndoorStepBrand && (window.IndoorStepBrand.makeQR || window.IndoorStepBrand.renderBrandedQrSVG);
+    if (box && typeof qrFn === "function"){
+      const q = qrFn(url, { size: 220, thermal: true });
+      box.innerHTML = (q && q.svg) || "";
+    }
+    if ($("qr-title")) $("qr-title").textContent = label || "Venue Map QR";
+    if ($("qr-sub")) $("qr-sub").textContent = "Scan face-to-face to install offline · " + url.slice(0, 72) + (url.length > 72 ? "…" : "");
+    if ($("share-link-in")) $("share-link-in").value = url;
+    $("qr-modal").classList.add("show");
+  }
+  let conciergeAbortCtrl = null;
+  let conciergeReqSeq = 0;
+  async function runScopedConciergeInDropdown(qTxt, pk, optBtn){
+    if (!pk || !qTxt) return;
+    if (conciergeAbortCtrl){ try { conciergeAbortCtrl.abort(); } catch(e){} }
+    conciergeAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const myConcSeq = ++conciergeReqSeq;
+    const origHtml = optBtn ? optBtn.innerHTML : "";
+    const shimmerRowsHtml =
+      '<div class="ac-shimmer-list" aria-hidden="true">' +
+        '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
+        '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:60%"></span><span class="ac-shimmer-bar is-sm" style="width:38%"></span></span></div>' +
+      '</div>';
+    if (optBtn){
+      optBtn.disabled = true;
+      optBtn.innerHTML = '<span>&#x2728; Asking Indoor Concierge&hellip;</span><span class="ac-code">AI</span>';
+      if (optBtn.parentNode && !optBtn.parentNode.querySelector(".ac-shimmer-list")){
+        const shBox = document.createElement("div");
+        shBox.innerHTML = shimmerRowsHtml;
+        if (shBox.firstChild) optBtn.parentNode.insertBefore(shBox.firstChild, optBtn.nextSibling);
+      }
+    } else if ($("ac-list")){
+      $("ac-list").innerHTML = '<div class="ac-conc-hdr"><span>&#x2728; Asking Indoor Concierge for &ldquo;' + escapeHtml(qTxt) + '&rdquo; inside ' + escapeHtml(shortVenueLabel(pk)) + '&hellip;</span><button type="button" class="ac-dir-x" data-ac-close="1" aria-label="Close">&times;</button></div>' + shimmerRowsHtml;
+      $("ac-list").classList.add("show");
+    }
+    const localFallbackMatches = () => {
+      const pool = gatherScopedRouteSpotPool(pk);
+      const refPt = getSearchRefPoint("search");
+      const scored = [];
+      for (const sp of pool){
+        const sc = scoreSearchMatch(qTxt, { name: sp.label, spot: sp.spot, code: sp.code, wing: sp.wing, category: sp.category, subCategory: sp.subCategory, note: sp.note, floorStr: sp.floorStr, aliases: sp.aliases, zone: sp.zone, roomCode: sp.roomCode });
+        if (sc >= 32){
+          scored.push({
+            sp, sc,
+            dist: calcSearchDistMeters(refPt, sp.lat, sp.lon, sp.floor || "U0")
+          });
+        }
+      }
+      if (wantsNearest(qTxt)) scored.sort((a, b) => (b.sc >= 85) - (a.sc >= 85) || (a.sc >= 85 ? a.dist - b.dist : b.sc - a.sc || a.dist - b.dist));
+      else scored.sort((a, b) => b.sc - a.sc || a.dist - b.dist);
+      return scored.slice(0, 35).map(x => ({
+        code: x.sp.code,
+        label: x.sp.label,
+        floor: x.sp.floor || "U0",
+        category: x.sp.category || "room",
+        lat: x.sp.lat,
+        lon: x.sp.lon,
+        stepFree: x.sp.stepFree !== false,
+        score: x.sc,
+        reason: "Inside " + shortVenueLabel(pk) + " · Floor " + shortFloorTag(x.sp.floor || "U0")
+      }));
+    };
+    const localRoutes = parseScopedRouteCombinations(qTxt, pk, 6);
+    // The map already knows its toilets, lifts and exits, so no request is needed
+    if (!optBtn && NEAR_FACILITIES.has(searchIntentOf(qTxt).facility) && !detectEmergencyQueryClient(qTxt)){
+      const facil = localFallbackMatches().filter(m => m.score >= 85);
+      if (facil.length){
+        renderConciergeMatchesDropdown(pk, "Matches for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + (hasKnownUserAnchor("search") ? ", nearest first:" : ":"), localRoutes, facil, false, null);
+        return;
+      }
+      // A car park called "Canal Bank" is no answer to "atm", so say that the map has none
+      if (/^(?:toilet|lift|atm|parking|prayer room|pharmacy)$/.test(searchIntentOf(qTxt).facility)){
+        renderConciergeMatchesDropdown(pk, "This map shows no match for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + ". Ask staff, or search outside.", localRoutes, [], false, null);
+        return;
+      }
+    }
+    try {
+      if (navigator.onLine === false) throw new Error("offline");
+      const resp = await fetch(appApiUrl("/v1/ai/concierge"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildConciergeRequestPayload(qTxt, pk)),
+        signal: conciergeAbortCtrl ? conciergeAbortCtrl.signal : undefined
+      });
+      if (myConcSeq !== conciergeReqSeq) return;
+      const j = await resp.json().catch(() => null);
+      const srvRoutes = (j && Array.isArray(j.routes) && j.routes.length)
+        ? j.routes
+        : (j && j.route && j.route.from && j.route.to ? [j.route] : []);
+      const mergedRoutes = mergeRouteCombinations(srvRoutes, localRoutes, 6);
+      const srvMatches = (j && Array.isArray(j.matches)) ? j.matches : [];
+      const emBannerFinal = (j && j.emergencyBanner) || detectEmergencyQueryClient(qTxt);
+      // Merge additional local category matches for broad shopping queries, but keep emergency results strictly focused when server returned dedicated matches!
+      const mergedMatches = srvMatches.slice();
+      if (isBroadCategoryOrIntentQuery(qTxt) && !(emBannerFinal && srvMatches.length > 0)){
+        const seenCode = new Set(mergedMatches.map(m => String(m.code || "")));
+        for (const lm of localFallbackMatches()){
+          if (!seenCode.has(String(lm.code || ""))){
+            seenCode.add(String(lm.code || ""));
+            mergedMatches.push(lm);
+          }
+        }
+      }
+      if (!resp.ok || !j || !j.ok || (!mergedMatches.length && !mergedRoutes.length)){
+        const fb = localFallbackMatches();
+        if (fb.length || mergedRoutes.length || emBannerFinal){
+          renderConciergeMatchesDropdown(pk, fb.length ? ("Found " + fb.length + " matching places inside " + shortVenueLabel(pk) + ":") : ("Safety guidance inside " + shortVenueLabel(pk)), mergedRoutes, fb, false, emBannerFinal);
+          return;
+        }
+        if (optBtn){
+          if (optBtn.parentNode){ const sh = optBtn.parentNode.querySelector(".ac-shimmer-list"); if (sh) sh.remove(); }
+          optBtn.disabled = false; optBtn.innerHTML = origHtml;
+        }
+        else hideAC();
+        toast((j && (j.answer || j.error)) || "Concierge found no matching spot inside this venue.");
+        return;
+      }
+      renderConciergeMatchesDropdown(pk, j.answer || ("Matches inside " + shortVenueLabel(pk)), mergedRoutes, mergedMatches, false, emBannerFinal);
+    } catch (err) {
+      if (myConcSeq !== conciergeReqSeq || (err && err.name === "AbortError")) return;
+      const fb = localFallbackMatches();
+      const emOff = detectEmergencyQueryClient(qTxt);
+      if (fb.length || localRoutes.length || emOff){
+        renderConciergeMatchesDropdown(pk, fb.length ? ("Matches for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + ":") : ("Safety guidance inside " + shortVenueLabel(pk)), localRoutes, fb, false, emOff);
+        return;
+      }
+      if (optBtn){
+        if (optBtn.parentNode){ const sh = optBtn.parentNode.querySelector(".ac-shimmer-list"); if (sh) sh.remove(); }
+        optBtn.disabled = false; optBtn.innerHTML = origHtml;
+      }
+      else hideAC();
+      toast("Concierge unavailable offline.");
+    }
+  }
+
+    function triggerBlobDownload(blob, filename){
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch(e){} }, 1200);
+    }
+    function downloadQrSvg(){
+      const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
+      if (!svgEl) return;
+      const m = getQrExportMeta();
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
+      triggerBlobDownload(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }), "indoorstep-" + m.slug + ".svg");
+      toast("Downloaded Vector SVG!");
+    }
+    async function downloadQrPng(){
+      try {
+        const { blob, meta } = await renderQrCardPngBlob();
+        triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
+        toast("Downloaded Printable PNG Card!");
+      } catch(e){ toast("Could not export PNG"); }
+    }
+    async function shareQrPng(){
+      try {
+        const { blob, meta } = await renderQrCardPngBlob();
+        const file = new File([blob], "indoorstep-" + meta.slug + ".png", { type: "image/png" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })){
+          await navigator.share({ title: "IndoorStep: " + meta.code, text: meta.code + (meta.note ? (" - " + meta.note) : "") + "\n" + meta.url, files: [file] });
+        } else {
+          triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
+          toast("Saved PNG Card (ready to send or print!)");
+        }
+      } catch(e){ if (!e || e.name !== "AbortError") toast("Share cancelled or unavailable"); }
+    }
+    async function copyQrPngToClipboard(){
+      try {
+        const { blob, meta } = await renderQrCardPngBlob();
+        if (navigator.clipboard && window.ClipboardItem){
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          toast("Copied QR PNG Card to clipboard!");
+        } else {
+          triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
+          toast("Clipboard image unsupported. Downloaded PNG instead!");
+        }
+      } catch(e){ toast("Could not copy image. Use Download PNG."); }
+    }
+    function copyDeliveryNote(){
+      if (!state.enc) return;
+      const e = state.enc;
+      const comb = buildActiveCombinedRoute();
+      const { url, safeNote } = buildQrUrlAndPayload();
+      const lines = (comb && comb.routeLines)
+        ? comb.routeLines.concat(["Driver 1-tap Sat-Nav: " + comb.shareUrl])
+        : [
+            "Pin: " + e.code,
+            (safeNote ? (safeNote + " · ") : "") + e.summary + (e.floor ? (" · Floor " + e.floor) : "") + (e.spot ? (" · Sign " + e.spot) : ""),
+            "Driver 1-tap Sat-Nav: " + url
+          ];
+      copyText(lines.join("\n"), "Delivery Note (ready for Amazon/Deliveroo/Uber Eats)");
+    }
+    function copyCmmsWorkOrder(){
+      if (!state.enc) return;
+      const e = state.enc;
+      const comb = buildActiveCombinedRoute();
+      const { url } = buildQrUrlAndPayload();
+      const flStr = e.floor ? (prettyFloorName(e.floor) + " (" + e.floor + ")") : "Ground / Surface";
+      const elevStr = estimateFloorElevationText(e.floor);
+      const assetLabel = String(state.note || e.anchor.name || "").trim();
+      const lines = [
+        "WORK ORDER LOCATION | INDOORSTEP",
+        "Asset / Place: " + assetLabel,
+        "Floor / Level: " + flStr + (elevStr ? (" · Elev " + elevStr) : ""),
+        "Tag / Sign: " + (e.spot ? (":" + e.spot) : "None"),
+        "IndoorStep Code: " + e.code,
+        "WGS84 GPS: " + e.center.lat.toFixed(6) + ", " + e.center.lon.toFixed(6),
+        "Radio NATO: " + (CP.toNato ? CP.toNato(e.code) : e.code),
+        "1-Tap Offline Map: " + (comb && comb.shareUrl ? comb.shareUrl : url)
+      ];
+      if (comb && comb.routeLines && comb.routeLines.length){
+        lines.push("", "Route Chain:", ...comb.routeLines);
+      }
+      copyText(lines.join("\n"), "CMMS Work Order dispatch block");
+    }
+
+  function isStairSpot(t){ return Boolean(t && /^(STAIR|STEPS|LADDER|FIRE-?ESC)/i.test(String(t.spot || ""))); }
+  function isLiftSpot(t){ return Boolean(t && /^(LIFT|ELEV|RAMP|ACCESS)/i.test(String(t.spot || ""))); }
+  function renderHubList(){
+    const hub = state.activeHub;
+    const listEl = $("hub-list");
+    if (!hub || !hub.here || !listEl) return;
+    const here = hub.here;
+    if ($("hub-stepfree")) $("hub-stepfree").checked = Boolean(state.stepFree);
+    if ($("hub-sf-hint")) $("hub-sf-hint").textContent = state.stepFree ? "Lifts & same-floor first · Stairs flagged" : "All corridors";
+    const rows = [];
+    // Always surface pinned Return Anchor at top so visitor/driver can return to Car/Van in 1 tap!
+    if (state.returnAnchor && state.returnAnchor.code !== here.code){
+      let deltaTxt = "";
+      try {
+        const rn = CP.navigate3D(here.code, state.returnAnchor.code, navOpts());
+        deltaTxt = rn.verticalHeadline + " · " + rn.horizontalHeadline;
+      } catch(e){}
+      rows.push(
+        '<button type="button" class="hub-item ret" data-hub-ret="1">' +
+          '<div class="hub-item-l"><strong>↩ Return to ' + escapeHtml(state.returnAnchor.note || state.returnAnchor.spot || "Car / Van") + '</strong><span>' + escapeHtml(deltaTxt || state.returnAnchor.code) + '</span></div>' +
+          '<span class="hub-item-r">Retrace</span>' +
+        '</button>'
+      );
+    }
+    // Keep existing active target accessible if different from Return Anchor & HERE
+    if (state.savedTarget && state.savedTarget.code !== here.code && (!state.returnAnchor || state.savedTarget.code !== state.returnAnchor.code)){
+      let deltaTxt = "";
+      try {
+        const cn = CP.navigate3D(here.code, state.savedTarget.code, navOpts());
+        deltaTxt = cn.verticalHeadline + " · " + cn.horizontalHeadline;
+      } catch(e){}
+      rows.push(
+        '<button type="button" class="hub-item keep" data-hub-keep="1">' +
+          '<div class="hub-item-l"><strong>🎯 Keep Going: ' + escapeHtml(state.savedTarget.note || state.savedTarget.spot || state.savedTarget.code) + '</strong><span>' + escapeHtml(deltaTxt || state.savedTarget.code) + '</span></div>' +
+          '<span class="hub-item-r">Continue</span>' +
+        '</button>'
+      );
+    }
+    const items = hub.targets.map((t, origIdx) => {
+      let nav = null;
+      try { nav = CP.navigate3D(here.code, t.code, navOpts()); } catch(e){}
+      const lift = isLiftSpot(t);
+      const stair = isStairSpot(t);
+      const sameFl = Boolean(nav && nav.verticalAction === "same");
+      const sfRank = stair ? 3 : (lift ? 0 : (sameFl ? 1 : 2));
+      return { t, origIdx, nav, lift, stair, sameFl, sfRank };
+    });
+    if (state.stepFree){
+      items.sort((a, b) => (a.sfRank - b.sfRank) || (a.origIdx - b.origIdx));
+    }
+    items.forEach(it => {
+      const { t, origIdx, nav, lift, stair, sameFl } = it;
+      let deltaTxt = t.code;
+      if (nav){
+        const vIcon = nav.arrived ? "✓" : (nav.verticalAction === "up" ? "▲" : (nav.verticalAction === "down" ? "▼" : "→"));
+        const sfNote = (state.stepFree && !sameFl && !stair && !lift) ? " · Use Lift / Ramp" : "";
+        deltaTxt = vIcon + " " + nav.verticalHeadline + " · " + nav.horizontalHeadline + sfNote;
+      }
+      const lbl = t.spot ? (t.spot + (t.floor ? (" · -" + t.floor) : "")) : (t.floor ? (t.code + " · -" + t.floor) : t.code);
+      let tagHtml = "";
+      let extraCls = "";
+      if (state.stepFree){
+        if (lift){ tagHtml = '<span class="hub-sf-tag lift">♿ Step-Free Lift</span>'; extraCls = " sf-lift"; }
+        else if (stair){ tagHtml = '<span class="hub-sf-tag stair">⚠ Stairs Only</span>'; extraCls = " sf-stair"; }
+        else if (sameFl){ tagHtml = '<span class="hub-sf-tag lift">♿ Same Floor</span>'; }
+      }
+      rows.push(
+        '<button type="button" class="hub-item' + extraCls + '" data-hub-idx="' + origIdx + '">' +
+          '<div class="hub-item-l"><strong>' + escapeHtml(lbl) + tagHtml + '</strong><span>' + escapeHtml(deltaTxt) + '</span></div>' +
+          '<span class="hub-item-r">Guide &rarr;</span>' +
+        '</button>'
+      );
+    });
+    listEl.innerHTML = rows.join("");
+  }
+
+  function applyHubDirectory(hub, fromQrScan, viaOverride){
+    if (!hub || !hub.here || !Array.isArray(hub.targets) || !hub.targets.length) return;
+    state.activeHub = hub;
+    const here = hub.here;
+    const via = viaOverride || ((fromQrScan || hub.facing || hub.plaque) ? "qr" : "manual");
+    const hereItem = {
+      code: here.code, urlCode: here.urlCode || here.code,
+      lat: here.lat, lon: here.lon,
+      floor: here.floor || "", spot: here.spot || "",
+      note: hub.note || here.spot || "Hub Signpost",
+      facing: hub.facing || null,
+      summary: here.summary || "",
+      anchorName: here.anchor ? here.anchor.name : "",
+      source: (via === "qr" || via === "nfc") ? via : "hub",
+      visitedVia: via,
+      anchoredAt: Date.now()
+    };
+    const isPhysHub = (v) => v === "qr" || v === "nfc" || v === "photo";
+    if (isPhysHub(via) && state.lastScan && isPhysHub(state.lastScan.visitedVia) && state.lastScan.code !== hereItem.code){
+      state.prevScan = state.lastScan;
+    } else {
+      state.prevScan = null;
+    }
+    state.lastScan = Object.assign({}, hereItem);
+    recordVisit(hereItem, via);
+    persistLastScan();
+    state.lat = here.lat; state.lon = here.lon;
+    setFloorSelectValue(here.floor || "");
+    state.spot = here.spot || "";
+    state.note = hub.note || "";
+    if ($("spot-in")) $("spot-in").value = state.spot;
+    renderUI(true);
+
+    if ($("hub-title")) $("hub-title").textContent = hub.note || ("Hub Directory · " + (here.spot || here.code));
+    const viaTxt = via === "nfc" ? "✓ NFC Tapped" : (via === "qr" ? "✓ QR Scanned" : "✓ Checked-in");
+    if ($("hub-here-box")){
+      $("hub-here-box").innerHTML = "<strong>📍 You Are Here (" + viaTxt + "):</strong> " +
+        escapeHtml((here.spot || here.code) + (here.floor ? (" · -" + here.floor) : "")) +
+        '<div style="font-family:var(--mono);font-size:11px;opacity:.85;margin-top:2px">' + escapeHtml(here.code) + "</div>";
+    }
+    renderHubList();
+    if ($("hub-modal")) $("hub-modal").classList.add("show");
+    toast("✓ Anchored at Hub (" + (here.spot || here.code) + "). Choose your destination");
+  }
+  async function decodeQrPhotoFile(file){
+    if (!file) return;
+    const statusEl = $("scan-status");
+    if (statusEl) statusEl.textContent = "Decoding QR from photo offline...";
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      URL.revokeObjectURL(url);
+      let raw = "";
+      if ("BarcodeDetector" in window){
+        try {
+          const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const hits = await det.detect(img);
+          if (hits && hits.length && hits[0].rawValue) raw = hits[0].rawValue;
+        } catch(e){}
+      }
+      if (!raw && typeof window.jsQR !== "function"){
+        await ensureJsQrLoaded();
+      }
+      if (!raw && typeof window.jsQR === "function"){
+        const cv = document.createElement("canvas");
+        const scale = Math.min(1, 1024 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        cv.width = Math.max(100, Math.round((img.naturalWidth || 600) * scale));
+        cv.height = Math.max(100, Math.round((img.naturalHeight || 600) * scale));
+        const cx = cv.getContext("2d", { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, cv.width, cv.height);
+        const id = cx.getImageData(0, 0, cv.width, cv.height);
+        const hit = window.jsQR(id.data, cv.width, cv.height, { inversionAttempts: "attemptBoth" });
+        if (hit && hit.data) raw = hit.data;
+      }
+      if (raw){
+        handleScannedText(raw);
+      } else {
+        if (statusEl) statusEl.textContent = "No QR code found in photo. Try closer lighting or paste code below.";
+        toast("No QR code detected in photo");
+      }
+    } catch(e){
+      if (statusEl) statusEl.textContent = "Could not read photo. Paste an IndoorStep Code below.";
+    }
+  }
+  async function pasteQrFromClipboard(){
+    if (navigator.clipboard && navigator.clipboard.read){
+      try {
+        const items = await navigator.clipboard.read();
+        for (const it of items){
+          const imgType = it.types.find(t => t.startsWith("image/"));
+          if (imgType){
+            const blob = await it.getType(imgType);
+            await decodeQrPhotoFile(blob);
+            return;
+          }
+          if (it.types.includes("text/plain")){
+            const tb = await it.getType("text/plain");
+            const txt = (await tb.text()).trim();
+            if (txt){ handleScannedText(txt); return; }
+          }
+        }
+        toast("Clipboard has no QR image or IndoorStep text");
+        return;
+      } catch (e) {}
+    }
+    if (navigator.clipboard && navigator.clipboard.readText){
+      try {
+        const txt = (await navigator.clipboard.readText()).trim();
+        if (txt){ handleScannedText(txt); return; }
+      } catch (e) {}
+    }
+    toast("Press Ctrl+V / Cmd+V to paste a QR screenshot or link!");
+  }
     return {
       refreshOfflineUI,
       openFeedbackModal,
@@ -1719,7 +2407,22 @@
       renderAreaDirModal,
       resetDialogDrag,
       updateCompassModal,
-      startCompassGpsWatch
+      startCompassGpsWatch,
+      renderHistoryDrawer,
+      renderPacksTab,
+      shareOrExportCurrentDirPack,
+      openPackScreenQr,
+      runScopedConciergeInDropdown,
+      downloadQrSvg,
+      downloadQrPng,
+      shareQrPng,
+      copyQrPngToClipboard,
+      copyDeliveryNote,
+      copyCmmsWorkOrder,
+      renderHubList,
+      applyHubDirectory,
+      decodeQrPhotoFile,
+      pasteQrFromClipboard
     };
   }
 

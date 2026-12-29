@@ -3530,7 +3530,7 @@
       _pdrListenerBound = true;
     }
     syncWfPdrAndDeadlineMeta();
-    setWfStepStatus("👣 Step Pace active — your blue dot advances as you walk", "ok");
+    setWfStepStatus("👣 Step Pace active. Your blue dot advances as you walk", "ok");
   }
   if ($("wf-pdr-btn")) $("wf-pdr-btn").addEventListener("click", () => { toggleWfPdrStepCounter(); });
   if ($("wf-pdr-hud")) $("wf-pdr-hud").addEventListener("pointerdown", (e) => { e.stopPropagation(); });

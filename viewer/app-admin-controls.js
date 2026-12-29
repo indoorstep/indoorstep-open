@@ -98,7 +98,7 @@
           const j = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
           if (!r.ok || !j.ok) { if (st) st.textContent = (j && j.error) || ("Delete request failed (HTTP " + r.status + ")"); return; }
           if (st) st.innerHTML = '&#x23F3; Delete request queued (<code>' + escapeHtml(j.requestId) + '</code>). <a href="./admin.html" target="_blank" rel="noopener">Review &amp; Approve in /admin &nearr;</a>';
-          toast("Delete request queued — approve in /admin");
+          toast("Delete request queued. Approve in /admin");
           loadAdminPendingQueue();
         } catch (e) {
           if (st) st.textContent = "Request failed: " + e.message;

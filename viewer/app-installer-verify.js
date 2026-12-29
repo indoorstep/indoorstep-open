@@ -99,7 +99,7 @@
       if (held && $("iv-chk-compass")) $("iv-chk-compass").checked = true;
       if (stEl) {
         stEl.className = "iv-status ok";
-        stEl.textContent = "✓ ALIGNED (" + Math.round(h) + "° " + hCard + " · off " + Math.round(absDiff) + "°) — Wall & Facing Verified!";
+        stEl.textContent = "✓ ALIGNED (" + Math.round(h) + "° " + hCard + " · off " + Math.round(absDiff) + "°). Wall & Facing Verified!";
       }
     } else if (absDiff >= 135) {
       ivSteadySinceMs = 0;
@@ -149,7 +149,7 @@
         if ($("iv-sim")) $("iv-sim").style.display = "block";
         if ($("iv-status") && ivActiveSession.targetDeg != null) {
           $("iv-status").className = "iv-status";
-          $("iv-status").textContent = "No live compass sensor detected — tap button above on mobile or use manual slider to check.";
+          $("iv-status").textContent = "No live compass sensor detected. Tap button above on mobile or use manual slider to check.";
         }
       }
     }, 1800);
@@ -223,7 +223,7 @@
     if ($("iv-dial-wrap")) $("iv-dial-wrap").style.display = rawDeg != null ? "block" : "none";
     if ($("iv-status")) {
       $("iv-status").className = rawDeg != null ? "iv-status" : "iv-status ok";
-      $("iv-status").textContent = rawDeg != null ? ("Target: " + Math.round(rawDeg) + "° " + targetCard + " — waiting for compass...") : "✓ No directional wall constraint — confirm floor & height below.";
+      $("iv-status").textContent = rawDeg != null ? ("Target: " + Math.round(rawDeg) + "° " + targetCard + ": waiting for compass...") : "✓ No directional wall constraint. Confirm floor & height below.";
     }
     ivRenderVerifiedLog(ivActiveSession.code);
     if ($("installer-verify-modal")) $("installer-verify-modal").classList.add("show");
@@ -244,13 +244,13 @@
           if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
             const res = await DeviceOrientationEvent.requestPermission();
             if (res !== "granted") {
-              showToast("Compass permission declined — you can verify visually using the Master Key Map.");
+              showToast("Compass permission declined. You can verify visually using the Master Key Map.");
               if ($("iv-sim")) $("iv-sim").style.display = "block";
               return;
             }
           }
           ivStartSensors();
-          showToast("Live compass listening — hold phone flat pointing straight away from the plaque.");
+          showToast("Live compass listening. Hold phone flat pointing straight away from the plaque.");
         } catch (e) {
           if ($("iv-sim")) $("iv-sim").style.display = "block";
         }

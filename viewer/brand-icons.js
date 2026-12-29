@@ -14,7 +14,7 @@
     opt1: {
       id: "opt1",
       name: "Option 1: The Footstep Pin",
-      tagline: "Instant 'Walking + Pin' recognition — Royal Violet teardrop with clean staggered white footsteps for indoor & pedestrian wayfinding.",
+      tagline: "Instant 'Walking + Pin' recognition. Royal Violet teardrop with clean staggered white footsteps for indoor & pedestrian wayfinding.",
       badgeShape: "rounded",
       // Raw inner SVG paths inside a 0..64 coordinate box
       inner:
@@ -24,7 +24,7 @@
     opt2: {
       id: "opt2",
       name: "Option 2: The 3D Grid Needle",
-      tagline: "Distinctive geometric identity — Navy 3.33 m diamond tile split by Blue (North/Up) & Orange (South/Down) needle.",
+      tagline: "Distinctive geometric identity. Navy 3.33 m diamond tile split by Blue (North/Up) & Orange (South/Down) needle.",
       badgeShape: "rounded",
       inner:
         '<rect x="14.5" y="14.5" width="35" height="35" rx="6.5" transform="rotate(45 32 32)" fill="#FFFFFF" stroke="#181A17" stroke-width="5.5"/>' +
@@ -35,7 +35,7 @@
     opt3: {
       id: "opt3",
       name: "Option 3: The Precision Sightline",
-      tagline: "Authoritative open-standard instrument — Navy compass reticle, Orange 3.33 m center cell & Blue North wedge.",
+      tagline: "Authoritative open-standard instrument. Navy compass reticle, Orange 3.33 m center cell & Blue North wedge.",
       badgeShape: "circle",
       inner:
         '<circle cx="32" cy="34" r="20" fill="none" stroke="#181A17" stroke-width="5"/>' +

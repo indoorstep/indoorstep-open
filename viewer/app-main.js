@@ -1596,7 +1596,7 @@
     const tgtBtn = $("act-target"), tgtLbl = $("act-target-lbl");
     if (hereBtn){
       hereBtn.classList.toggle("is-here", isHere);
-      hereBtn.title = isHere ? "You are anchored here — tap to pick a destination from here" : "Orient app to this spot (manual I'm Here)";
+      hereBtn.title = isHere ? "You are anchored here. Tap to pick a destination from here" : "Orient app to this spot (manual I'm Here)";
       hereBtn.setAttribute("aria-label", isHere ? "You're Here" : "I'm Here");
     }
     if (hereLbl) hereLbl.textContent = isHere ? tr("act_you_are_here") : tr("act_im_here");
@@ -1654,12 +1654,12 @@
     const dpClr = $("dp-clear-route");
     if (dirBtn){
       dirBtn.classList.toggle("has-route", hasRoute);
-      dirBtn.title = hasRoute ? ("Active route to " + tgtName + " — open Directions") : "Directions (From → To)";
+      dirBtn.title = hasRoute ? ("Active route to " + tgtName + ": open Directions") : "Directions (From → To)";
     }
     if (dirClr) dirClr.classList.toggle("show", hasRoute);
     if (mobDir){
       mobDir.classList.toggle("has-route", hasRoute);
-      mobDir.title = hasRoute ? ("Active route to " + tgtName + " — open Directions") : "Directions (From → To)";
+      mobDir.title = hasRoute ? ("Active route to " + tgtName + ": open Directions") : "Directions (From → To)";
     }
     if (mobDirClr) mobDirClr.classList.toggle("show", hasRoute);
     if (dpClr) dpClr.classList.add("show");
@@ -1933,7 +1933,7 @@
     }
     if ($("scan-sub")){
       $("scan-sub").textContent = state.scanMode === "stack"
-        ? "Camera stays open — scan plaques in order (Step 1 → Step 2 → Final) to build a shareable route."
+        ? "Camera stays open. Scan plaques in order (Step 1 → Step 2 → Final) to build a shareable route."
         : (state.savedTarget
           ? ("Going to " + (state.savedTarget.note || state.savedTarget.spot || state.savedTarget.code) + ". Scan any nearby plaque to update live 3D directions.")
           : "Scan any pillar, lift, or doorway plaque to save it to History or start 3D directions.");
@@ -1942,161 +1942,9 @@
   }
 
   function renderHistoryDrawer(){
-    const listEl = $("hist-list");
-    const tripCard = $("hist-trip-card");
-    if (!listEl) return;
-
-    if ($("hist-lbl-in") && state.enc){
-      $("hist-lbl-in").placeholder = "Label " + state.enc.code + " (e.g. My Car, Gate 2)...";
-    }
-    const routeStops = getEditableRouteStops();
-    const combined = buildActiveCombinedRoute();
-    if (tripCard){
-      if (routeStops.length > 0){
-        tripCard.classList.add("show");
-        $("htc-lbl").textContent = routeStops.length >= 2
-          ? (routeStops.length + "-Stop Route (" + routeStops.map((_, i) => stepBadgeNum(i)).join(" → ") + ")")
-          : "Active Destination (Tap + Step below to stack stops)";
-        if ($("htc-rev")) $("htc-rev").style.display = routeStops.length >= 2 ? "inline-block" : "none";
-        if ($("htc-stops")){
-          $("htc-stops").innerHTML = routeStops.map((s, idx) => {
-            const isFinal = idx === routeStops.length - 1;
-            const nm = s.note || s.spot || s.code;
-            const leftBtn = idx > 0 ? '<button type="button" class="htc-stop-act" data-sact="left" data-sidx="' + idx + '" title="Move earlier">&larr;</button>' : "";
-            const rightBtn = idx < routeStops.length - 1 ? '<button type="button" class="htc-stop-act" data-sact="right" data-sidx="' + idx + '" title="Move later">&rarr;</button>' : "";
-            return '<span class="htc-stop' + (isFinal ? " is-final" : "") + '">' +
-              '<span>' + stepBadgeNum(idx) + '</span>' +
-              '<span class="htc-stop-nm" title="' + escapeHtml(s.code) + '">' + escapeHtml(nm) + '</span>' +
-              leftBtn + rightBtn +
-              '<button type="button" class="htc-stop-act rm" data-sact="rm" data-sidx="' + idx + '" title="Remove stop">&times;</button>' +
-            '</span>';
-          }).join('<span class="htc-arr">&rarr;</span>');
-        }
-        if (combined && routeStops.length >= 2){
-          $("htc-code-box").classList.add("show");
-          $("htc-code-k").textContent = "Shareable v1.0 Route Link (Tap to Copy)";
-          $("htc-code-val").textContent = combined.shareUrl;
-          $("htc-hint").textContent = "";
-          if ($("htc-optimize")) $("htc-optimize").style.display = "inline-block";
-          $("htc-copy-url").style.display = "inline-block";
-          $("htc-open-qr").style.display = "inline-block";
-          $("htc-open-guide").style.display = "inline-block";
-        } else {
-          $("htc-code-box").classList.remove("show");
-          $("htc-hint").textContent = "Tap + Step on a 2nd place below (or + Scan Stop) to create a chronological route link & QR.";
-          if ($("htc-optimize")) $("htc-optimize").style.display = "none";
-          $("htc-copy-url").style.display = "none";
-          $("htc-open-qr").style.display = "none";
-          $("htc-open-guide").style.display = (state.lastScan && state.savedTarget && state.lastScan.code !== state.savedTarget.code) ? "inline-block" : "none";
-        }
-      } else {
-        tripCard.classList.remove("show");
-      }
-    }
-
-    // Render Dedicated Car / Van Return Anchor Banner (never clobbered by parcel drops or signposts)
-    const retBanner = $("hist-ret-banner");
-    const refHere = state.lastScan || (state.enc ? { code: state.enc.code, lat: state.enc.center.lat, lon: state.enc.center.lon, floor: state.enc.floor || "" } : null);
-    if (retBanner){
-      if (state.returnAnchor){
-        retBanner.classList.add("show");
-        if ($("hrb-title")) $("hrb-title").textContent = "🚗 Return Anchor: " + (state.returnAnchor.note || state.returnAnchor.spot || state.returnAnchor.code);
-        let retDelta = "";
-        if (refHere && refHere.code !== state.returnAnchor.code && CP.navigate3D){
-          try {
-            const rn = CP.navigate3D(refHere.code, state.returnAnchor.code, navOpts());
-            retDelta = " · " + rn.verticalHeadline + " · " + rn.horizontalHeadline;
-          } catch(e){}
-        } else if (refHere && refHere.code === state.returnAnchor.code){
-          retDelta = " · You are here now";
-        }
-        const viaBadge = state.returnAnchor.visitedVia === "nfc" ? "✓ NFC Tapped" : (state.returnAnchor.visitedVia === "qr" ? "✓ QR Scanned" : (state.returnAnchor.visitedVia === "gps" ? "✓ GPS Arrived" : "✓ Checked-in"));
-        if ($("hrb-sub")) $("hrb-sub").textContent = state.returnAnchor.code + " · " + viaBadge + retDelta;
-      } else {
-        retBanner.classList.remove("show");
-      }
-    }
-
-    if (!state.history.length){
-      listEl.innerHTML =
-        '<div class="empty-state-card">' +
-          '<div class="empty-state-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>' +
-          '<div class="empty-state-title">No saved places yet</div>' +
-          '<div class="empty-state-sub">Star any shop, ward, or parking bay to reach it in 1 tap &mdash; works 100% offline.</div>' +
-        '</div>';
-      return;
-    }
-
-    // Sort: Pinned items first, then newest first
-    const sorted = state.history.slice().sort((a, b) => {
-      if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
-      return (b.ts || 0) - (a.ts || 0);
-    });
-
-    listEl.innerHTML = sorted.map(h => {
-      const stopIdx = routeStops.findIndex(s => s.code === h.code);
-      const inRoute = stopIdx >= 0;
-      const isFinal = inRoute && stopIdx === routeStops.length - 1;
-      const isDest = Boolean(state.savedTarget && state.savedTarget.code === h.code);
-      const isHere = Boolean(state.lastScan && state.lastScan.code === h.code);
-      const isRet = Boolean(state.returnAnchor && state.returnAnchor.code === h.code);
-      const cls = (isFinal || isDest ? "is-dest" : (inRoute ? "is-via" : (isHere ? "is-here" : ""))) + (h.delivered ? " is-deliv" : "");
-      const badges = [];
-      if (isRet) badges.push('<span class="hc-pill ret">↩ Return Point</span>');
-      if (h.delivered) badges.push('<span class="hc-pill deliv" title="Marked delivered offline">✓ Delivered</span>');
-      if (inRoute && routeStops.length >= 2){
-        badges.push('<span class="hc-pill ' + (isFinal ? "dest" : "via") + '">' + stepBadgeNum(stopIdx) + (isFinal ? " Final" : (" Step " + (stopIdx + 1))) + '</span>');
-      } else if (isDest){
-        badges.push('<span class="hc-pill dest">🎯 Destination</span>');
-      }
-      if (isHere) badges.push('<span class="hc-pill here">📍 Here</span>');
-      if (h.visited){
-        if (h.visitedVia === "nfc"){
-          badges.push('<span class="hc-pill vnfc" title="Physically tapped NFC plaque (0 m ground truth)">✓ NFC Tapped</span>');
-        } else if (h.visitedVia === "qr"){
-          badges.push('<span class="hc-pill vqr" title="Physically scanned QR plaque (0 m ground truth)">✓ QR Scanned</span>');
-        } else if (h.visitedVia === "gps"){
-          badges.push('<span class="hc-pill vgps" title="Arrived via outdoor GPS lock">✓ GPS Arrived</span>');
-        } else {
-          badges.push('<span class="hc-pill vman" title="Manually checked-in indoors without scanning a QR">✓ Checked-in</span>');
-        }
-      } else {
-        const srcLbl = h.source === "parcel" ? "Parcel" : (h.source === "fingerpost" ? "Route" : (h.source === "hub" ? "Hub" : "Saved"));
-        badges.push('<span class="hc-pill src">' + srcLbl + "</span>");
-      }
-
-      let deltaHtml = "";
-      if (refHere && refHere.code !== h.code && CP.navigate3D){
-        try {
-          const n = CP.navigate3D(refHere.code, h.code, navOpts());
-          const ic = n.arrived ? "✓" : (n.verticalAction === "up" ? "▲" : (n.verticalAction === "down" ? "▼" : "✓"));
-          deltaHtml = '<div class="hc-delta">' + escapeHtml(ic + " " + n.verticalHeadline + " · " + n.horizontalHeadline) + "</div>";
-        } catch(e){}
-      }
-      const title = h.note || (h.spot ? (h.spot + (h.floor ? (" · -" + h.floor) : "")) : (h.anchorName || h.code));
-      const canRetrace = Boolean(h.visited && state.trail.length >= 2 && (!state.lastScan || state.lastScan.code !== h.code));
-      return '<div class="hist-card ' + cls + '" data-hid="' + escapeHtml(h.id) + '">' +
-        '<div class="hc-top">' +
-          '<div class="hc-badges">' + badges.join("") + '</div>' +
-          '<div class="hc-right">' +
-            '<span class="hc-time">' + escapeHtml(timeAgo(h.visitedAt || h.ts)) + '</span>' +
-            '<button class="hc-ic' + (h.pinned ? " on" : "") + '" type="button" data-hact="pin" title="Star favourite">' + (h.pinned ? "★" : "☆") + '</button>' +
-            '<button class="hc-ic" type="button" data-hact="rename" title="Rename">&#x270E;</button>' +
-            '<button class="hc-ic del" type="button" data-hact="del" title="Remove">&times;</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="hc-name">' + escapeHtml(title) + '</div>' +
-        '<div class="hc-code" data-hact="copy" title="Tap to copy IndoorStep Code">' + escapeHtml(h.code) + ' <span style="opacity:.6;font-size:10.5px">Copy</span></div>' +
-        deltaHtml +
-        '<div class="hc-acts">' +
-          '<button class="hc-btn go" type="button" data-hact="dest">&#x1F9ED; Route To</button>' +
-          '<button class="hc-btn here' + (isHere ? " on" : "") + '" type="button" data-hact="from">' + (isHere ? "✓ From Here" : "📍 Set From") + "</button>" +
-          (canRetrace
-            ? '<button class="hc-btn btn-tint-purple" type="button" data-hact="retrace" title="Reverse your verified visited trail back to this spot">↩ Retrace</button>'
-            : "") +
-          (!isRet ? ('<button class="hc-btn deliv' + (h.delivered ? " on" : "") + '" type="button" data-hact="deliver" title="Toggle courier drop-off proof timestamp">' + (h.delivered ? "✓ Done" : "📦 Drop") + "</button>") : "") +
-        "</div></div>";
-    }).join("");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.renderHistoryDrawer) return ui.renderHistoryDrawer();
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.renderHistoryDrawer) loaded.renderHistoryDrawer(); }).catch(() => {});
   }
 
   function syncHistoryModalTop(){
@@ -2444,7 +2292,7 @@
       cnt.textContent = tot + (tot === 1 ? " spot →" : " spots →");
     } else {
       bar.classList.remove("has-spots");
-      txt.textContent = "🏛 Building & Area Directory — Submit QR / Spot";
+      txt.textContent = "🏛 Building & Area Directory. Submit QR / Spot";
       cnt.textContent = "+ Add";
     }
   }
@@ -2911,9 +2759,9 @@
     const crowdWarn = (Array.isArray(pk._crowdWarnings) && pk._crowdWarnings.length) ? pk._crowdWarnings[0] : null;
     if (!isEm && !locNote && !eff.disableAllLifts && !crowdWarn){ hideBoth(); return; }
     const title = eff.emergencyMode === "fire_evacuation"
-      ? "🚨 FIRE EVACUATION — DO NOT USE LIFTS"
+      ? "🚨 FIRE EVACUATION. DO NOT USE LIFTS"
       : (eff.emergencyMode === "lockdown"
-        ? "🚨 VENUE SECURITY LOCKDOWN — FOLLOW STAFF INSTRUCTIONS"
+        ? "🚨 VENUE SECURITY LOCKDOWN. FOLLOW STAFF INSTRUCTIONS"
         : (eff.emergencyMode === "hazard"
           ? "⚠️ ACTIVE VENUE SAFETY ALERT"
           : (eff.disableAllLifts ? "⚠️ ALL LIFTS CURRENTLY DISABLED"
@@ -2937,7 +2785,7 @@
     document.body.classList.toggle("has-safety-banner", Boolean(mainEl && !mainEl.hidden));
     if (wfEl){
       wfEl.className = "wf-safety-banner " + (isEm ? "is-emergency" : "is-advisory");
-      wfEl.innerHTML = '<span>' + escapeHtml(title) + (msg ? (' — ' + escapeHtml(msg)) : '') + '</span>';
+      wfEl.innerHTML = '<span>' + escapeHtml(title) + (msg ? ('-' + escapeHtml(msg)) : '') + '</span>';
       wfEl.hidden = false;
     }
   }
@@ -3051,13 +2899,13 @@
           renderWayfindModal();
         }
         if (nextEff.emergencyMode === "fire_evacuation"){
-          toast("🚨 FIRE EVACUATION ACTIVE — All lifts disabled. Follow exit signs immediately.");
+          toast("🚨 FIRE EVACUATION ACTIVE. All lifts disabled. Follow exit signs immediately.");
         } else if (nextEff.emergencyMode === "lockdown"){
-          toast("🚨 VENUE SECURITY LOCKDOWN — Follow staff instructions immediately.");
+          toast("🚨 VENUE SECURITY LOCKDOWN. Follow staff instructions immediately.");
         } else if (nextEff.emergencyMode === "none" && nextEff.activeCount === 0 && !nextEff.disableAllLifts){
-          toast("✅ Venue access restored (All Clear) — route refreshed.");
+          toast("✅ Venue access restored (All Clear). Route refreshed.");
         } else {
-          toast("⚠️ Venue access status updated — route refreshed automatically.");
+          toast("⚠️ Venue access status updated. Route refreshed automatically.");
         }
       }
     } catch (_) {} finally {
@@ -3724,34 +3572,11 @@
     }
   }
   function renderPacksTab(){
-    const el = $("dir-packs-list");
-    if (!el || !PACKS) return;
-    const packs = PACKS.loadStoredPacks();
-    if (!packs.length){
-      el.innerHTML = '<div style="font-size:12.2px;color:var(--muted);padding:4px 0">No imported or client-hosted Area Packs installed yet. Load a hospital/campus URL below, import a <code>.isdir.json</code> file, or click a shared <code>indoorstep.org/?pack=...</code> link!</div>';
-      return;
-    }
-    el.innerHTML = packs.map(p => {
-      const tCls = p.accessTier === "staff" ? "staff" : (p.accessTier === "courier" ? "courier" : "hosted");
-      const tLbl = p.accessTier === "staff" ? "🔒 Staff Only" : (p.accessTier === "courier" ? "🚚 Courier" : "🌐 Public");
-      const srcTxt = p.sourceHost ? ("Hosted by " + p.sourceHost) : "Saved offline";
-      const gCnt = (p.venueGraphs || []).length;
-      const fCnt = (p.indoorFloors || []).length;
-      return '<div class="pack-card" data-pack-id="' + escapeHtml(p.id) + '">' +
-        '<div class="pack-card-top"><div>' +
-          '<div class="pack-card-title">' + escapeHtml(p.name) + '<span class="dir-tier-pill ' + tCls + '">' + tLbl + '</span></div>' +
-          '<div class="pack-card-meta">' + (p.spots ? p.spots.length : 0) + " spots" + (fCnt ? (" · " + fCnt + " floor map" + (fCnt > 1 ? "s" : "")) : "") + (gCnt ? (" · " + gCnt + " routing graph" + (gCnt > 1 ? "s" : "")) : "") + " · " + escapeHtml(srcTxt) + '</div>' +
-        '</div></div>' +
-        '<div class="pack-card-acts">' +
-          (fCnt ? '<button type="button" class="pack-act-btn prim" data-pk-indoor="1">&#x1F3E2; Floor Map</button>' : "") +
-          '<button type="button" class="pack-act-btn' + (fCnt ? "" : " prim") + '" data-pk-open="1">Browse Spots</button>' +
-          (p.sourceUrl ? '<button type="button" class="pack-act-btn" data-pk-refresh="1">↻ Refresh</button>' : "") +
-          '<button type="button" class="pack-act-btn" data-pk-share="1">📤 Share</button>' +
-          '<button type="button" class="pack-act-btn danger" data-pk-del="1">✕ Remove</button>' +
-        '</div>' +
-      '</div>';
-    }).join("");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.renderPacksTab) return ui.renderPacksTab();
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.renderPacksTab) loaded.renderPacksTab(); }).catch(() => {});
   }
+
   // Pending Pack Import Modal State & Flow (Hosted ?pack=https://..., Inline #pack=/#epack=, Local File)
   let pendingPackCtx = null;
   function closePackImportModal(){
@@ -4099,97 +3924,15 @@
     }
   });
   async function shareOrExportCurrentDirPack(mode){
-    if (!PACKS) return;
-    const tier = $("dir-exp-tier") ? $("dir-exp-tier").value : "public";
-    const pass = $("dir-exp-pass") ? $("dir-exp-pass").value.trim() : "";
-    const statusEl = $("dir-pack-status");
-    const showSt = (msg, ok) => { if (!statusEl) return; statusEl.style.display = "block"; statusEl.style.color = ok ? "var(--ok)" : "#B91C1C"; statusEl.textContent = msg; };
-    const allSpots = getAllActiveAreaSpots();
-    const allGraphs = getAllActiveAreaGraphs();
-    const allFloors = (state.indoorPack && Array.isArray(state.indoorPack.indoorFloors) && state.indoorPack.indoorFloors.length)
-      ? state.indoorPack.indoorFloors
-      : (PACKS.getMergedStoredPacksData ? (PACKS.getMergedStoredPacksData().indoorFloors || []) : []);
-    const pack = PACKS.buildAreaPack({
-      name: (state.areaDir.buildings && state.areaDir.buildings[0]) || (state.enc && state.enc.anchor ? (state.enc.anchor.name + " Area Pack") : "IndoorStep Area Pack"),
-      accessTier: tier,
-      includePublic: tier !== "public",
-      spots: allSpots,
-      venueGraphs: allGraphs,
-      indoorFloors: allFloors
-    }, CP);
-    if (!pack.spots.length){
-      showSt("No " + PACKS.tierLabel(tier) + " spots found in current area to export.", false);
-      return;
-    }
-    let payload = pack;
-    let keyB64 = null;
-    const isEnc = (tier === "staff" || Boolean(pass));
-    if (isEnc){
-      const encRes = await PACKS.encryptPack(pack, { passphrase: pass || undefined });
-      payload = encRes.envelope;
-      keyB64 = encRes.keyB64;
-    }
-    const baseOrigin = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "https://indoorstep.org";
-    if (mode === "file"){
-      const ext = isEnc ? ".isdir.enc" : ".isdir.json";
-      const fname = pack.id + ext;
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      try {
-        const file = new File([blob], fname, { type: "application/json" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })){
-          await navigator.share({ title: pack.name, text: "IndoorStep offline Area Pack (" + pack.spots.length + " spots" + (isEnc ? ", encrypted" : "") + ")", files: [file] });
-          showSt("✓ Shared " + fname + " (" + pack.spots.length + " spots)", true);
-          return;
-        }
-      } catch (e) {}
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = fname;
-      a.click();
-      showSt("✓ Exported " + fname + " (" + pack.spots.length + " spots" + (keyB64 ? " · key copied!" : "") + ")", true);
-      if (keyB64 && navigator.clipboard) navigator.clipboard.writeText(keyB64).catch(() => {});
-      return;
-    }
-    const param = await PACKS.encodeInlinePackParam(payload);
-    const shareUrl = PACKS.buildShareablePackLink({
-      baseOrigin: (location.hostname === "localhost" || location.hostname === "127.0.0.1") ? (location.origin + "/app.html") : baseOrigin,
-      inlinePackParam: param,
-      encrypted: isEnc,
-      keyB64: keyB64
-    });
-    if (mode === "qr"){
-      if (shareUrl.length > 2600){ showSt("Pack too large for a single screen QR (" + shareUrl.length + " chars) — use Share 1-Tap Link or Export .isdir File instead!", false); return; }
-      $("dir-modal").classList.remove("show");
-      openPackScreenQr(shareUrl, pack.name + " (" + PACKS.tierLabel(tier) + " · " + pack.spots.length + " spots)");
-      return;
-    }
-    try {
-      if (navigator.share){
-        await navigator.share({ title: pack.name, text: "Tap to load " + pack.name + " (" + pack.spots.length + " offline spots · " + PACKS.tierLabel(tier) + ")", url: shareUrl });
-        showSt("✓ Shared 1-tap link (" + shareUrl.length + " chars)", true);
-        return;
-      }
-    } catch (e) {}
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      await navigator.clipboard.writeText(shareUrl).catch(() => {});
-    }
-    showSt("✓ Copied 1-tap " + PACKS.tierLabel(tier) + " link (" + pack.spots.length + " spots · " + shareUrl.length + " chars)!", true);
-    toast("✓ Copied 1-tap venue map link!");
+    const ui = await ensureSecondaryUiReady();
+    if (ui && ui.shareOrExportCurrentDirPack) return ui.shareOrExportCurrentDirPack(mode);
   }
   function openPackScreenQr(url, label){
-    if (!$("qr-modal")) return;
-    if (typeof setShareTab === "function") setShareTab("qr");
-    const box = $("qr-box") || $("qr-svg");
-    const qrFn = window.IndoorStepBrand && (window.IndoorStepBrand.makeQR || window.IndoorStepBrand.renderBrandedQrSVG);
-    if (box && typeof qrFn === "function"){
-      const q = qrFn(url, { size: 220, thermal: true });
-      box.innerHTML = (q && q.svg) || "";
-    }
-    if ($("qr-title")) $("qr-title").textContent = label || "Venue Map QR";
-    if ($("qr-sub")) $("qr-sub").textContent = "Scan face-to-face to install offline · " + url.slice(0, 72) + (url.length > 72 ? "…" : "");
-    if ($("share-link-in")) $("share-link-in").value = url;
-    $("qr-modal").classList.add("show");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.openPackScreenQr) return ui.openPackScreenQr(url, label);
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.openPackScreenQr) loaded.openPackScreenQr(url, label); }).catch(() => {});
   }
+
   if ($("dir-exp-tier")) $("dir-exp-tier").addEventListener("change", () => {
     if ($("dir-exp-pass-row")) $("dir-exp-pass-row").style.display = $("dir-exp-tier").value === "staff" ? "flex" : "none";
   });
@@ -4213,7 +3956,7 @@
         if (txt.length > PACKS.MAX_PACK_BYTES){ toast("File exceeds 1.5 MB pack limit"); return; }
         const obj = JSON.parse(txt);
         await processRawPackPayload(obj, { sourceHost: f.name });
-      } catch (e){ toast("Could not read map file — invalid format."); }
+      } catch (e){ toast("Could not read map file. Invalid format."); }
     });
   }
   function closeAreaDirModal(){
@@ -4373,7 +4116,7 @@
           state.bootPackLoading = false;
           if (typeof applyBootViewParams === "function") applyBootViewParams({ afterPackLoad: true, packLoadFailed: true });
         } else if (!o.fromBoot){
-          toast("Offline copy unavailable for " + (rawPk.name || "this location") + " — reconnect to reload.");
+          toast("Offline copy unavailable for " + (rawPk.name || "this location") + ": reconnect to reload.");
         }
       });
       return true;
@@ -5925,7 +5668,7 @@
         state.savedTarget.smartRoute = { tier: 3, dynamicDirTarget: true };
         persistTarget();
       }
-      toast("🎯 Target locked: " + (e.label || e.code) + " — scan 1st QR, tap NFC, or tap GPS for optimal route!");
+      toast("🎯 Target locked: " + (e.label || e.code) + ": scan 1st QR, tap NFC, or tap GPS for optimal route!");
     }
   });
   if ($("btn-dir-submit")) $("btn-dir-submit").addEventListener("click", async () => {
@@ -5968,7 +5711,7 @@
       };
       saveLocalAreaCache([localEntry]);
       applyLocalAreaFilter(state.lat, state.lon, 800);
-      showMsg("✓ Saved locally (Offline Unofficial) — visible on this device now!", true);
+      showMsg("✓ Saved locally (Offline Unofficial). Visible on this device now!", true);
       setDirTab("browse");
       renderAreaDirModal();
     } catch(err){
@@ -6874,7 +6617,7 @@
 
   function makeRouteMarkerEl(pt){
     const el = document.createElement("div");
-    el.title = pt.label + (pt.code ? (" — " + pt.code) : "");
+    el.title = pt.label + (pt.code ? ("-" + pt.code) : "");
     // Google-Maps-style floating tappable callout pill on divergent grey alternate routes!
     if (pt.role === "alt-route-pill"){
       el.className = "istep-rmk istep-rmk-alt-callout" + (pt.onActiveFl === false ? " is-off-fl" : "");
@@ -8034,7 +7777,7 @@
         renderUI(false);
       },
       onError: (msg) => {
-        toast(msg || "Google Maps unavailable — using OpenFreeMap / Radar");
+        toast(msg || "Google Maps unavailable. Using OpenFreeMap / Radar");
         setLayer(state.mapReady ? "street" : "radar");
       }
     });
@@ -9939,7 +9682,7 @@
       OFFLINE.registerProtocols(window.maplibregl);
       attachPmTilesProtocolToMapLibre();
       const style = await OFFLINE.buildStyleForPack(pack);
-      if (!style){ toast("Offline street style missing — re-download pack"); return false; }
+      if (!style){ toast("Offline street style missing. Re-download pack"); return false; }
       state.offlinePack = pack;
       if (jumpToPack && Array.isArray(pack.center) && pack.center.length === 2){
         state.lon = pack.center[0];
@@ -11464,14 +11207,14 @@
     if (/\b(?:fire\s+exit|fire\s+escape|fire\s+alarm|emergency\s+exit|evacuat(?:e|ion)|smoke\s+in\s+building|building\s+on\s+fire|muster\s+point|assembly\s+point)\b/i.test(s)) {
       return {
         type: "fire",
-        title: "🚨 FIRE / EVACUATION — DO NOT USE LIFTS",
+        title: "🚨 FIRE / EVACUATION. DO NOT USE LIFTS",
         message: "Follow illuminated physical green EXIT signs and venue staff immediately. Do not rely on this app for life-safety evacuation."
       };
     }
     if (/\b(?:lost\s+child|missing\s+child|security\s+emergency|active\s+threat|assault|lockdown)\b/i.test(s)) {
       return {
         type: "security",
-        title: "🚨 URGENT SECURITY / LOST CHILD — ALERT STAFF OR CALL 999 / 911 / 112",
+        title: "🚨 URGENT SECURITY / LOST CHILD. ALERT STAFF OR CALL 999 / 911 / 112",
         message: "Notify the nearest store, security officer, or help desk immediately."
       };
     }
@@ -11715,7 +11458,7 @@
     }
     if (warnEl){
       if (cleanedAll.length > 12 || (trimmed.length > 12 && cleanedAll !== trimmed.toUpperCase())){
-        warnEl.textContent = "Wire tag shortened to :" + wireSpot + " (12-char protocol limit) — full label \"" + trimmed + "\" preserved in Pin Title & Work Order.";
+        warnEl.textContent = "Wire tag shortened to :" + wireSpot + " (12-char protocol limit). Full label \"" + trimmed + "\" preserved in Pin Title & Work Order.";
         warnEl.classList.add("show");
       } else {
         warnEl.classList.remove("show");
@@ -12143,7 +11886,7 @@
       openPinCard();
       renderUI(isCitySearch ? "city" : "exact");
       if (res.possibleDroppedCheckColon && res.checkedHint){
-        $("typo-txt").textContent = "Single colon ':" + (res.spot || "") + "' matches 3D check — did you mean Checked 3D?";
+        $("typo-txt").textContent = "Single colon ':" + (res.spot || "") + "' matches 3D check. Did you mean Checked 3D?";
         $("typo-opts").innerHTML = '<button class="typo-fix-btn" type="button" data-fix="' + escapeHtml(res.checkedHint) + '"><code>' + escapeHtml(res.checkedHint) + '</code> <small>Upgrade to Checked 3D (::)</small></button>';
         $("typo-banner").classList.add("show");
       }
@@ -12153,12 +11896,12 @@
       const isSinglePad = list.length === 1 && list[0].kind === "zero-pad";
       const isSpotErr = Boolean(res.validation && res.validation.invalidSpot);
       $("typo-txt").textContent = isSpotErr
-        ? (res.error || "Invalid ':' sign label — tap a 1-click fix:")
+        ? (res.error || "Invalid ':' sign label. Tap a 1-click fix:")
         : (isSinglePad
-          ? "Shorthand match — tap to use:"
+          ? "Shorthand match. Tap to use:"
           : (list.length === 1
-            ? "Typo caught — 1 valid repair:"
-            : ("Typo caught — " + list.length + " valid 1-char possibilities (pick one):")));
+            ? "Typo caught. 1 valid repair:"
+            : ("Typo caught - " + list.length + " valid 1-char possibilities (pick one):")));
       $("typo-opts").innerHTML = list.map(c => {
         const cityTag = (c.kind === "anchor-typo" && c.anchor && c.anchor.name) ? (" · " + c.anchor.name) : "";
         const note = (c.explanation || "") + cityTag;
@@ -13088,130 +12831,11 @@
       pack: { id: pk && pk.id, name: pk && pk.name, outages: (pk && pk.outages) || null, spots: slimSpots }
     };
   }
-  let conciergeAbortCtrl = null;
-  let conciergeReqSeq = 0;
   async function runScopedConciergeInDropdown(qTxt, pk, optBtn){
-    if (!pk || !qTxt) return;
-    if (conciergeAbortCtrl){ try { conciergeAbortCtrl.abort(); } catch(e){} }
-    conciergeAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-    const myConcSeq = ++conciergeReqSeq;
-    const origHtml = optBtn ? optBtn.innerHTML : "";
-    const shimmerRowsHtml =
-      '<div class="ac-shimmer-list" aria-hidden="true">' +
-        '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
-        '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:60%"></span><span class="ac-shimmer-bar is-sm" style="width:38%"></span></span></div>' +
-      '</div>';
-    if (optBtn){
-      optBtn.disabled = true;
-      optBtn.innerHTML = '<span>&#x2728; Asking Indoor Concierge&hellip;</span><span class="ac-code">AI</span>';
-      if (optBtn.parentNode && !optBtn.parentNode.querySelector(".ac-shimmer-list")){
-        const shBox = document.createElement("div");
-        shBox.innerHTML = shimmerRowsHtml;
-        if (shBox.firstChild) optBtn.parentNode.insertBefore(shBox.firstChild, optBtn.nextSibling);
-      }
-    } else if ($("ac-list")){
-      $("ac-list").innerHTML = '<div class="ac-conc-hdr"><span>&#x2728; Asking Indoor Concierge for &ldquo;' + escapeHtml(qTxt) + '&rdquo; inside ' + escapeHtml(shortVenueLabel(pk)) + '&hellip;</span><button type="button" class="ac-dir-x" data-ac-close="1" aria-label="Close">&times;</button></div>' + shimmerRowsHtml;
-      $("ac-list").classList.add("show");
-    }
-    const localFallbackMatches = () => {
-      const pool = gatherScopedRouteSpotPool(pk);
-      const refPt = getSearchRefPoint("search");
-      const scored = [];
-      for (const sp of pool){
-        const sc = scoreSearchMatch(qTxt, { name: sp.label, spot: sp.spot, code: sp.code, wing: sp.wing, category: sp.category, subCategory: sp.subCategory, note: sp.note, floorStr: sp.floorStr, aliases: sp.aliases, zone: sp.zone, roomCode: sp.roomCode });
-        if (sc >= 32){
-          scored.push({
-            sp, sc,
-            dist: calcSearchDistMeters(refPt, sp.lat, sp.lon, sp.floor || "U0")
-          });
-        }
-      }
-      if (wantsNearest(qTxt)) scored.sort((a, b) => (b.sc >= 85) - (a.sc >= 85) || (a.sc >= 85 ? a.dist - b.dist : b.sc - a.sc || a.dist - b.dist));
-      else scored.sort((a, b) => b.sc - a.sc || a.dist - b.dist);
-      return scored.slice(0, 35).map(x => ({
-        code: x.sp.code,
-        label: x.sp.label,
-        floor: x.sp.floor || "U0",
-        category: x.sp.category || "room",
-        lat: x.sp.lat,
-        lon: x.sp.lon,
-        stepFree: x.sp.stepFree !== false,
-        score: x.sc,
-        reason: "Inside " + shortVenueLabel(pk) + " · Floor " + shortFloorTag(x.sp.floor || "U0")
-      }));
-    };
-    const localRoutes = parseScopedRouteCombinations(qTxt, pk, 6);
-    // The map already knows its toilets, lifts and exits, so no request is needed
-    if (!optBtn && NEAR_FACILITIES.has(searchIntentOf(qTxt).facility) && !detectEmergencyQueryClient(qTxt)){
-      const facil = localFallbackMatches().filter(m => m.score >= 85);
-      if (facil.length){
-        renderConciergeMatchesDropdown(pk, "Matches for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + (hasKnownUserAnchor("search") ? ", nearest first:" : ":"), localRoutes, facil, false, null);
-        return;
-      }
-      // A car park called "Canal Bank" is no answer to "atm", so say that the map has none
-      if (/^(?:toilet|lift|atm|parking|prayer room|pharmacy)$/.test(searchIntentOf(qTxt).facility)){
-        renderConciergeMatchesDropdown(pk, "This map shows no match for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + ". Ask staff, or search outside.", localRoutes, [], false, null);
-        return;
-      }
-    }
-    try {
-      if (navigator.onLine === false) throw new Error("offline");
-      const resp = await fetch(appApiUrl("/v1/ai/concierge"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildConciergeRequestPayload(qTxt, pk)),
-        signal: conciergeAbortCtrl ? conciergeAbortCtrl.signal : undefined
-      });
-      if (myConcSeq !== conciergeReqSeq) return;
-      const j = await resp.json().catch(() => null);
-      const srvRoutes = (j && Array.isArray(j.routes) && j.routes.length)
-        ? j.routes
-        : (j && j.route && j.route.from && j.route.to ? [j.route] : []);
-      const mergedRoutes = mergeRouteCombinations(srvRoutes, localRoutes, 6);
-      const srvMatches = (j && Array.isArray(j.matches)) ? j.matches : [];
-      const emBannerFinal = (j && j.emergencyBanner) || detectEmergencyQueryClient(qTxt);
-      // Merge additional local category matches for broad shopping queries, but keep emergency results strictly focused when server returned dedicated matches!
-      const mergedMatches = srvMatches.slice();
-      if (isBroadCategoryOrIntentQuery(qTxt) && !(emBannerFinal && srvMatches.length > 0)){
-        const seenCode = new Set(mergedMatches.map(m => String(m.code || "")));
-        for (const lm of localFallbackMatches()){
-          if (!seenCode.has(String(lm.code || ""))){
-            seenCode.add(String(lm.code || ""));
-            mergedMatches.push(lm);
-          }
-        }
-      }
-      if (!resp.ok || !j || !j.ok || (!mergedMatches.length && !mergedRoutes.length)){
-        const fb = localFallbackMatches();
-        if (fb.length || mergedRoutes.length || emBannerFinal){
-          renderConciergeMatchesDropdown(pk, fb.length ? ("Found " + fb.length + " matching places inside " + shortVenueLabel(pk) + ":") : ("Safety guidance inside " + shortVenueLabel(pk)), mergedRoutes, fb, false, emBannerFinal);
-          return;
-        }
-        if (optBtn){
-          if (optBtn.parentNode){ const sh = optBtn.parentNode.querySelector(".ac-shimmer-list"); if (sh) sh.remove(); }
-          optBtn.disabled = false; optBtn.innerHTML = origHtml;
-        }
-        else hideAC();
-        toast((j && (j.answer || j.error)) || "Concierge found no matching spot inside this venue.");
-        return;
-      }
-      renderConciergeMatchesDropdown(pk, j.answer || ("Matches inside " + shortVenueLabel(pk)), mergedRoutes, mergedMatches, false, emBannerFinal);
-    } catch (err) {
-      if (myConcSeq !== conciergeReqSeq || (err && err.name === "AbortError")) return;
-      const fb = localFallbackMatches();
-      const emOff = detectEmergencyQueryClient(qTxt);
-      if (fb.length || localRoutes.length || emOff){
-        renderConciergeMatchesDropdown(pk, fb.length ? ("Matches for \"" + qTxt + "\" inside " + shortVenueLabel(pk) + ":") : ("Safety guidance inside " + shortVenueLabel(pk)), localRoutes, fb, false, emOff);
-        return;
-      }
-      if (optBtn){
-        if (optBtn.parentNode){ const sh = optBtn.parentNode.querySelector(".ac-shimmer-list"); if (sh) sh.remove(); }
-        optBtn.disabled = false; optBtn.innerHTML = origHtml;
-      }
-      else hideAC();
-      toast("Concierge unavailable offline.");
-    }
+    const ui = await ensureSecondaryUiReady();
+    if (ui && ui.runScopedConciergeInDropdown) return ui.runScopedConciergeInDropdown(qTxt, pk, optBtn);
   }
+
   $("ac-list").addEventListener("mousedown", ev => {
     if (ev.target.closest("[data-ac-fl]")) ev.preventDefault();
   });
@@ -13660,68 +13284,12 @@
     if (!ui || typeof ui.renderQrCardPngBlob !== "function") throw new Error("PNG export unavailable");
     return ui.renderQrCardPngBlob();
   }
-  function triggerBlobDownload(blob, filename){
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
-  if ($("qr-exp-url")){
-    $("qr-exp-url").addEventListener("click", () => {
-      const m = getQrExportMeta();
-      copyText(m.url, "QR Share Link");
-    });
-  }
-  if ($("qr-exp-svg")){
-    $("qr-exp-svg").addEventListener("click", () => {
-      const svgEl = $("qr-box") && $("qr-box").querySelector("svg");
-      if (!svgEl) return;
-      const m = getQrExportMeta();
-      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
-      triggerBlobDownload(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }), "indoorstep-" + m.slug + ".svg");
-      toast("Downloaded Vector SVG!");
-    });
-  }
-  if ($("qr-exp-png")){
-    $("qr-exp-png").addEventListener("click", async () => {
-      try {
-        const { blob, meta } = await renderQrCardPngBlob();
-        triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
-        toast("Downloaded Printable PNG Card!");
-      } catch(e){ toast("Could not export PNG"); }
-    });
-  }
-  if ($("qr-exp-share")){
-    $("qr-exp-share").addEventListener("click", async () => {
-      try {
-        const { blob, meta } = await renderQrCardPngBlob();
-        const file = new File([blob], "indoorstep-" + meta.slug + ".png", { type: "image/png" });
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })){
-          await navigator.share({ title: "IndoorStep: " + meta.code, text: meta.code + (meta.note ? (" — " + meta.note) : "") + "\n" + meta.url, files: [file] });
-        } else {
-          triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
-          toast("Saved PNG Card (ready to send or print!)");
-        }
-      } catch(e){ if (!e || e.name !== "AbortError") toast("Share cancelled or unavailable"); }
-    });
-  }
-  if ($("qr-exp-copy-img")){
-    $("qr-exp-copy-img").addEventListener("click", async () => {
-      try {
-        const { blob, meta } = await renderQrCardPngBlob();
-        if (navigator.clipboard && window.ClipboardItem){
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-          toast("Copied QR PNG Card to clipboard!");
-        } else {
-          triggerBlobDownload(blob, "indoorstep-" + meta.slug + ".png");
-          toast("Clipboard image unsupported — downloaded PNG instead!");
-        }
-      } catch(e){ toast("Could not copy image — use Download PNG"); }
-    });
-  }
+  if ($("qr-exp-url")) $("qr-exp-url").addEventListener("click", () => { const m = getQrExportMeta(); copyText(m.url, "QR Share Link"); });
+  if ($("qr-exp-svg")) $("qr-exp-svg").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.downloadQrSvg) ui.downloadQrSvg(); });
+  if ($("qr-exp-png")) $("qr-exp-png").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.downloadQrPng) await ui.downloadQrPng(); });
+  if ($("qr-exp-share")) $("qr-exp-share").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.shareQrPng) await ui.shareQrPng(); });
+  if ($("qr-exp-copy-img")) $("qr-exp-copy-img").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.copyQrPngToClipboard) await ui.copyQrPngToClipboard(); });
+
   if ($("qr-exp-print")){
     $("qr-exp-print").addEventListener("click", async () => {
       const ui = await ensureSecondaryUiReady();
@@ -13743,47 +13311,9 @@
       setTimeout(() => btn.classList.remove("copied"), 1300);
     });
   }
-  if ($("drv-note")){
-    $("drv-note").addEventListener("click", () => {
-      if (!state.enc) return;
-      const e = state.enc;
-      const comb = buildActiveCombinedRoute();
-      const { url, safeNote } = buildQrUrlAndPayload();
-      const lines = (comb && comb.routeLines)
-        ? comb.routeLines.concat(["Driver 1-tap Sat-Nav: " + comb.shareUrl])
-        : [
-            "Pin: " + e.code,
-            (safeNote ? (safeNote + " · ") : "") + e.summary + (e.floor ? (" · Floor " + e.floor) : "") + (e.spot ? (" · Sign " + e.spot) : ""),
-            "Driver 1-tap Sat-Nav: " + url
-          ];
-      copyText(lines.join("\n"), "Delivery Note (ready for Amazon/Deliveroo/Uber Eats)");
-    });
-  }
-  if ($("drv-wo")){
-    $("drv-wo").addEventListener("click", () => {
-      if (!state.enc) return;
-      const e = state.enc;
-      const comb = buildActiveCombinedRoute();
-      const { url } = buildQrUrlAndPayload();
-      const flStr = e.floor ? (prettyFloorName(e.floor) + " (" + e.floor + ")") : "Ground / Surface";
-      const elevStr = estimateFloorElevationText(e.floor);
-      const assetLabel = String(state.note || e.anchor.name || "").trim();
-      const lines = [
-        "WORK ORDER LOCATION — INDOORSTEP",
-        "Asset / Place: " + assetLabel,
-        "Floor / Level: " + flStr + (elevStr ? (" · Elev " + elevStr) : ""),
-        "Tag / Sign: " + (e.spot ? (":" + e.spot) : "None"),
-        "IndoorStep Code: " + e.code,
-        "WGS84 GPS: " + e.center.lat.toFixed(6) + ", " + e.center.lon.toFixed(6),
-        "Radio NATO: " + (CP.toNato ? CP.toNato(e.code) : e.code),
-        "1-Tap Offline Map: " + (comb && comb.shareUrl ? comb.shareUrl : url)
-      ];
-      if (comb && comb.routeLines && comb.routeLines.length){
-        lines.push("", "Route Chain:", ...comb.routeLines);
-      }
-      copyText(lines.join("\n"), "CMMS Work Order dispatch block");
-    });
-  }
+  if ($("drv-note")) $("drv-note").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.copyDeliveryNote) ui.copyDeliveryNote(); });
+  if ($("drv-wo")) $("drv-wo").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.copyCmmsWorkOrder) ui.copyCmmsWorkOrder(); });
+
   if ($("qr-thermal-chk")){
     $("qr-thermal-chk").addEventListener("change", () => {
       state.qrThermal = $("qr-thermal-chk").checked;
@@ -14087,7 +13617,7 @@
       if (state.savedTarget && state.savedTarget.code !== herePt.code && typeof computeDirectionsBetween === "function"){
         closePinCard();
         computeDirectionsBetween(herePt, state.savedTarget, { openPanel: true });
-        toast("📍 Oriented here — routed to " + cleanLandmarkName(state.savedTarget));
+        toast("📍 Oriented here. Routed to " + cleanLandmarkName(state.savedTarget));
       } else {
         if (state.savedTarget && state.savedTarget.code === herePt.code){
           state.savedTarget = null;
@@ -14095,7 +13625,7 @@
         }
         updateMapOverlays(false);
         renderTargetBar();
-        toast("📍 You're here: " + (herePt.note || herePt.code) + " — tap Directions from Here");
+        toast("📍 You're here: " + (herePt.note || herePt.code) + ": tap Directions from Here");
       }
     });
   }
@@ -14416,7 +13946,7 @@
         }
         state.gpsOutdoorExitStreak = 0;
         state.gpsMode = "outdoor-live";
-        toast("📡 Exited building — resumed live outdoor GPS tracking");
+        toast("📡 Exited building. Resumed live outdoor GPS tracking");
       } else {
         state.gpsOutdoorExitStreak = 0;
         state.gpsMode = "indoor-locked";
@@ -14465,7 +13995,7 @@
         markRouteStepArrived(majorHitIdx, "gps");
         playScanFeedback("ok");
         if (hitStop && (hitStop.role === "entrance" || (state.savedTarget.smartRoute && state.savedTarget.smartRoute.twoPhase && majorHitIdx === state.savedTarget.smartRoute.indoorEntryIdx))){
-          toast("✓ GPS Arrived at " + (hitStop.note || hitStop.spot || "Entrance") + " — scan lobby QR inside for exact floor 3D guide!");
+          toast("✓ GPS Arrived at " + (hitStop.note || hitStop.spot || "Entrance") + ": scan lobby QR inside for exact floor 3D guide!");
         }
         return;
       }
@@ -14580,7 +14110,7 @@
   }
   function startGpsNavigationToTarget(){
     if (!state.savedTarget) return;
-    if (!navigator.geolocation){ toast("GPS unavailable — scan a nearby wall QR plaque instead"); return; }
+    if (!navigator.geolocation){ toast("GPS unavailable. Scan a nearby wall QR plaque instead"); return; }
     toast("Finding outdoor GPS position...");
     navigator.geolocation.getCurrentPosition(p => {
       const la = p && p.coords && p.coords.latitude, lo = p && p.coords && p.coords.longitude;
@@ -15096,126 +14626,17 @@
     if (openModal && lockStep1) openWayfindModal();
   }
 
-  function isStairSpot(t){ return Boolean(t && /^(STAIR|STEPS|LADDER|FIRE-?ESC)/i.test(String(t.spot || ""))); }
-  function isLiftSpot(t){ return Boolean(t && /^(LIFT|ELEV|RAMP|ACCESS)/i.test(String(t.spot || ""))); }
   function renderHubList(){
-    const hub = state.activeHub;
-    const listEl = $("hub-list");
-    if (!hub || !hub.here || !listEl) return;
-    const here = hub.here;
-    if ($("hub-stepfree")) $("hub-stepfree").checked = Boolean(state.stepFree);
-    if ($("hub-sf-hint")) $("hub-sf-hint").textContent = state.stepFree ? "Lifts & same-floor first · Stairs flagged" : "All corridors";
-    const rows = [];
-    // Always surface pinned Return Anchor at top so visitor/driver can return to Car/Van in 1 tap!
-    if (state.returnAnchor && state.returnAnchor.code !== here.code){
-      let deltaTxt = "";
-      try {
-        const rn = CP.navigate3D(here.code, state.returnAnchor.code, navOpts());
-        deltaTxt = rn.verticalHeadline + " · " + rn.horizontalHeadline;
-      } catch(e){}
-      rows.push(
-        '<button type="button" class="hub-item ret" data-hub-ret="1">' +
-          '<div class="hub-item-l"><strong>↩ Return to ' + escapeHtml(state.returnAnchor.note || state.returnAnchor.spot || "Car / Van") + '</strong><span>' + escapeHtml(deltaTxt || state.returnAnchor.code) + '</span></div>' +
-          '<span class="hub-item-r">Retrace</span>' +
-        '</button>'
-      );
-    }
-    // Keep existing active target accessible if different from Return Anchor & HERE
-    if (state.savedTarget && state.savedTarget.code !== here.code && (!state.returnAnchor || state.savedTarget.code !== state.returnAnchor.code)){
-      let deltaTxt = "";
-      try {
-        const cn = CP.navigate3D(here.code, state.savedTarget.code, navOpts());
-        deltaTxt = cn.verticalHeadline + " · " + cn.horizontalHeadline;
-      } catch(e){}
-      rows.push(
-        '<button type="button" class="hub-item keep" data-hub-keep="1">' +
-          '<div class="hub-item-l"><strong>🎯 Keep Going: ' + escapeHtml(state.savedTarget.note || state.savedTarget.spot || state.savedTarget.code) + '</strong><span>' + escapeHtml(deltaTxt || state.savedTarget.code) + '</span></div>' +
-          '<span class="hub-item-r">Continue</span>' +
-        '</button>'
-      );
-    }
-    const items = hub.targets.map((t, origIdx) => {
-      let nav = null;
-      try { nav = CP.navigate3D(here.code, t.code, navOpts()); } catch(e){}
-      const lift = isLiftSpot(t);
-      const stair = isStairSpot(t);
-      const sameFl = Boolean(nav && nav.verticalAction === "same");
-      const sfRank = stair ? 3 : (lift ? 0 : (sameFl ? 1 : 2));
-      return { t, origIdx, nav, lift, stair, sameFl, sfRank };
-    });
-    if (state.stepFree){
-      items.sort((a, b) => (a.sfRank - b.sfRank) || (a.origIdx - b.origIdx));
-    }
-    items.forEach(it => {
-      const { t, origIdx, nav, lift, stair, sameFl } = it;
-      let deltaTxt = t.code;
-      if (nav){
-        const vIcon = nav.arrived ? "✓" : (nav.verticalAction === "up" ? "▲" : (nav.verticalAction === "down" ? "▼" : "→"));
-        const sfNote = (state.stepFree && !sameFl && !stair && !lift) ? " · Use Lift / Ramp" : "";
-        deltaTxt = vIcon + " " + nav.verticalHeadline + " · " + nav.horizontalHeadline + sfNote;
-      }
-      const lbl = t.spot ? (t.spot + (t.floor ? (" · -" + t.floor) : "")) : (t.floor ? (t.code + " · -" + t.floor) : t.code);
-      let tagHtml = "";
-      let extraCls = "";
-      if (state.stepFree){
-        if (lift){ tagHtml = '<span class="hub-sf-tag lift">♿ Step-Free Lift</span>'; extraCls = " sf-lift"; }
-        else if (stair){ tagHtml = '<span class="hub-sf-tag stair">⚠ Stairs Only</span>'; extraCls = " sf-stair"; }
-        else if (sameFl){ tagHtml = '<span class="hub-sf-tag lift">♿ Same Floor</span>'; }
-      }
-      rows.push(
-        '<button type="button" class="hub-item' + extraCls + '" data-hub-idx="' + origIdx + '">' +
-          '<div class="hub-item-l"><strong>' + escapeHtml(lbl) + tagHtml + '</strong><span>' + escapeHtml(deltaTxt) + '</span></div>' +
-          '<span class="hub-item-r">Guide &rarr;</span>' +
-        '</button>'
-      );
-    });
-    listEl.innerHTML = rows.join("");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.renderHubList) return ui.renderHubList();
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.renderHubList) loaded.renderHubList(); }).catch(() => {});
   }
-
   function applyHubDirectory(hub, fromQrScan, viaOverride){
-    if (!hub || !hub.here || !Array.isArray(hub.targets) || !hub.targets.length) return;
-    state.activeHub = hub;
-    const here = hub.here;
-    const via = viaOverride || ((fromQrScan || hub.facing || hub.plaque) ? "qr" : "manual");
-    const hereItem = {
-      code: here.code, urlCode: here.urlCode || here.code,
-      lat: here.lat, lon: here.lon,
-      floor: here.floor || "", spot: here.spot || "",
-      note: hub.note || here.spot || "Hub Signpost",
-      facing: hub.facing || null,
-      summary: here.summary || "",
-      anchorName: here.anchor ? here.anchor.name : "",
-      source: (via === "qr" || via === "nfc") ? via : "hub",
-      visitedVia: via,
-      anchoredAt: Date.now()
-    };
-    const isPhysHub = (v) => v === "qr" || v === "nfc" || v === "photo";
-    if (isPhysHub(via) && state.lastScan && isPhysHub(state.lastScan.visitedVia) && state.lastScan.code !== hereItem.code){
-      state.prevScan = state.lastScan;
-    } else {
-      state.prevScan = null;
-    }
-    state.lastScan = Object.assign({}, hereItem);
-    recordVisit(hereItem, via);
-    persistLastScan();
-    state.lat = here.lat; state.lon = here.lon;
-    setFloorSelectValue(here.floor || "");
-    state.spot = here.spot || "";
-    state.note = hub.note || "";
-    if ($("spot-in")) $("spot-in").value = state.spot;
-    renderUI(true);
-
-    if ($("hub-title")) $("hub-title").textContent = hub.note || ("Hub Directory · " + (here.spot || here.code));
-    const viaTxt = via === "nfc" ? "✓ NFC Tapped" : (via === "qr" ? "✓ QR Scanned" : "✓ Checked-in");
-    if ($("hub-here-box")){
-      $("hub-here-box").innerHTML = "<strong>📍 You Are Here (" + viaTxt + "):</strong> " +
-        escapeHtml((here.spot || here.code) + (here.floor ? (" · -" + here.floor) : "")) +
-        '<div style="font-family:var(--mono);font-size:11px;opacity:.85;margin-top:2px">' + escapeHtml(here.code) + "</div>";
-    }
-    renderHubList();
-    if ($("hub-modal")) $("hub-modal").classList.add("show");
-    toast("✓ Anchored at Hub (" + (here.spot || here.code) + ") — choose your destination");
+    const ui = initSecondaryUiIfReady();
+    if (ui && ui.applyHubDirectory) return ui.applyHubDirectory(hub, fromQrScan, viaOverride);
+    ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.applyHubDirectory) loaded.applyHubDirectory(hub, fromQrScan, viaOverride); }).catch(() => {});
   }
+
   function restorePrevTarget(){
     if (!state.prevTarget) return;
     const oldCur = state.savedTarget;
@@ -15363,7 +14784,7 @@
       msgs.push("ℹ " + trustRes.reason);
     } else if (viaMethod === "nfc"){
       cls = "verified";
-      msgs.push("✓ Hardware NFC Plaque Read — paper stickers cannot modify locked NTAG chips");
+      msgs.push("✓ Hardware NFC Plaque Read. Paper stickers cannot modify locked NTAG chips");
     }
     if (cls && msgs.length){
       txtEl.textContent = msgs.join(" · ");
@@ -15396,7 +14817,7 @@
     TRUST.verifyPlaqueUrl(rawUrl, coords).then(tRes => {
       renderTrustBanner(tRes, anomalyRes, viaMethod);
       if (tRes && tRes.status === "invalid") toast("🚨 Forged or tampered plaque signature detected!");
-      else if (anomalyRes && anomalyRes.alert) toast("⚠️ Location jump alert (" + fmtDist(anomalyRes.distanceM) + ") — verify printed sign!");
+      else if (anomalyRes && anomalyRes.alert) toast("⚠️ Location jump alert (" + fmtDist(anomalyRes.distanceM) + "). Verify printed sign!");
     }).catch(() => {
       if (anomalyRes && anomalyRes.alert) renderTrustBanner(null, anomalyRes, viaMethod);
     });
@@ -15517,7 +14938,7 @@
       recordVisit(scannedItem, scanVia);
       if (state.savedTarget && state.savedTarget.code !== enc.code && typeof computeDirectionsBetween === "function"){
         computeDirectionsBetween(scannedItem, state.savedTarget, { openPanel: true });
-        toast((scanVia === "nfc" ? "✓ NFC Anchored" : "✓ QR Anchored") + " — route updated!");
+        toast((scanVia === "nfc" ? "✓ NFC Anchored" : "✓ QR Anchored") + ": route updated!");
       } else {
         setHereFromItem(scannedItem, false, scanVia);
         if (typeof openDirectionsPanel === "function") openDirectionsPanel({ focus: "to" });
@@ -15590,7 +15011,7 @@
     const videoEl = $("scan-video");
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      statusEl.textContent = "Camera API unavailable — paste code below or tap Demo.";
+      statusEl.textContent = "Camera API unavailable. Paste code below or tap Demo.";
       return;
     }
     try {
@@ -15657,53 +15078,17 @@
         };
         state.scanRaf = requestAnimationFrame(loop);
       } else {
-        statusEl.textContent = "Scanner library unavailable — pick a photo, paste a code, or tap Demo below.";
+        statusEl.textContent = "Scanner library unavailable. Pick a photo, paste a code, or tap Demo below.";
       }
     } catch (err){
-      statusEl.textContent = "Camera blocked or unavailable — tap Scan QR From Photo, paste below, or tap Demo.";
+      statusEl.textContent = "Camera blocked or unavailable. Tap Scan QR From Photo, paste below, or tap Demo.";
     }
   }
   async function decodeQrPhotoFile(file){
-    if (!file) return;
-    const statusEl = $("scan-status");
-    if (statusEl) statusEl.textContent = "Decoding QR from photo offline...";
-    try {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      URL.revokeObjectURL(url);
-      let raw = "";
-      if ("BarcodeDetector" in window){
-        try {
-          const det = new window.BarcodeDetector({ formats: ["qr_code"] });
-          const hits = await det.detect(img);
-          if (hits && hits.length && hits[0].rawValue) raw = hits[0].rawValue;
-        } catch(e){}
-      }
-      if (!raw && typeof window.jsQR !== "function"){
-        await ensureJsQrLoaded();
-      }
-      if (!raw && typeof window.jsQR === "function"){
-        const cv = document.createElement("canvas");
-        const scale = Math.min(1, 1024 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-        cv.width = Math.max(100, Math.round((img.naturalWidth || 600) * scale));
-        cv.height = Math.max(100, Math.round((img.naturalHeight || 600) * scale));
-        const cx = cv.getContext("2d", { willReadFrequently: true });
-        cx.drawImage(img, 0, 0, cv.width, cv.height);
-        const id = cx.getImageData(0, 0, cv.width, cv.height);
-        const hit = window.jsQR(id.data, cv.width, cv.height, { inversionAttempts: "attemptBoth" });
-        if (hit && hit.data) raw = hit.data;
-      }
-      if (raw){
-        handleScannedText(raw);
-      } else {
-        if (statusEl) statusEl.textContent = "No QR code found in photo — try closer lighting or paste code below.";
-        toast("No QR code detected in photo");
-      }
-    } catch(e){
-      if (statusEl) statusEl.textContent = "Could not read photo — paste an IndoorStep Code below.";
-    }
+    const ui = await ensureSecondaryUiReady();
+    if (ui && ui.decodeQrPhotoFile) return ui.decodeQrPhotoFile(file);
   }
+
   if ($("btn-scan-photo") && $("scan-photo-in")){
     $("btn-scan-photo").addEventListener("click", () => $("scan-photo-in").click());
     $("scan-photo-in").addEventListener("change", ev => {
@@ -15712,34 +15097,10 @@
     });
   }
   async function pasteQrFromClipboard(){
-    if (navigator.clipboard && navigator.clipboard.read){
-      try {
-        const items = await navigator.clipboard.read();
-        for (const it of items){
-          const imgType = it.types.find(t => t.startsWith("image/"));
-          if (imgType){
-            const blob = await it.getType(imgType);
-            await decodeQrPhotoFile(blob);
-            return;
-          }
-          if (it.types.includes("text/plain")){
-            const tb = await it.getType("text/plain");
-            const txt = (await tb.text()).trim();
-            if (txt){ handleScannedText(txt); return; }
-          }
-        }
-        toast("Clipboard has no QR image or IndoorStep text");
-        return;
-      } catch (e) {}
-    }
-    if (navigator.clipboard && navigator.clipboard.readText){
-      try {
-        const txt = (await navigator.clipboard.readText()).trim();
-        if (txt){ handleScannedText(txt); return; }
-      } catch (e) {}
-    }
-    toast("Press Ctrl+V / Cmd+V to paste a QR screenshot or link!");
+    const ui = await ensureSecondaryUiReady();
+    if (ui && ui.pasteQrFromClipboard) return ui.pasteQrFromClipboard();
   }
+
   if ($("btn-scan-paste")) $("btn-scan-paste").addEventListener("click", pasteQrFromClipboard);
   window.addEventListener("paste", ev => {
     const dt = ev.clipboardData;
@@ -15802,7 +15163,7 @@
       try {
         const ndef = new window.NDEFReader();
         await ndef.scan();
-        if (statusEl) statusEl.textContent = "📡 NFC Ready — hold top of phone against IndoorStep NFC plaque...";
+        if (statusEl) statusEl.textContent = "📡 NFC Ready. Hold top of phone against IndoorStep NFC plaque...";
         toast("📡 Hold phone near IndoorStep NFC tag...");
         ndef.onreading = ev => {
           try {
@@ -15815,7 +15176,7 @@
         };
         return;
       } catch(err){
-        if (statusEl) statusEl.textContent = "NFC permission denied — running demo NFC plaque tap.";
+        if (statusEl) statusEl.textContent = "NFC permission denied. Running demo NFC plaque tap.";
       }
     }
     // Graceful offline demo on iOS/Desktop browsers where Web NFC API is unavailable
@@ -16876,7 +16237,7 @@
     }
     if (nextBtn){
       nextBtn.disabled = isArrived ? (!isPreview) : (showIdx >= steps.length - 1);
-      nextBtn.title = nextBtn.disabled ? (isArrived ? "At arrival" : "Last step — tap Next Step below to mark arrived") : "Preview next step";
+      nextBtn.title = nextBtn.disabled ? (isArrived ? "At arrival" : "Last step. Tap Next Step below to mark arrived") : "Preview next step";
     }
 
     const maneuverEl = $("wf-maneuver-ic");
@@ -17246,8 +16607,8 @@
       const showDoneBtn = showDoneOnClose;
       wfCloseBtn.classList.toggle("is-arrived", showDoneBtn);
       if (showDoneBtn){
-        wfCloseBtn.title = "Done — finish navigation and return to map (Esc)";
-        wfCloseBtn.setAttribute("aria-label", "Done — finish navigation");
+        wfCloseBtn.title = "Done. Finish navigation and return to map (Esc)";
+        wfCloseBtn.setAttribute("aria-label", "Done. Finish navigation");
         wfCloseBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span class="wf-btn-lbl">' + escapeHtml(tWfN("wf_done", "Done")) + '</span>';
       } else {
         wfCloseBtn.title = "Exit Navigation (Esc)";
@@ -17422,7 +16783,7 @@
         const createSlHtml = isKioskArr ? "" : (isSlArr
           ? ('<div class="wf-arr-create-card" id="wf-arr-create-card">' +
                '<div class="wf-arr-create-title">&#x1F389; Made it here? Create your own indoor or doorstep route</div>' +
-               '<div class="wf-arr-create-sub">Pin your exact flat, office, parking &amp; walking landmarks in 60 seconds &mdash; free offline link + optional <code>istep.to</code> QR.</div>' +
+               '<div class="wf-arr-create-sub">Pin your exact flat, office, parking &amp; walking landmarks in 60 seconds. Free offline link + optional <code>istep.to</code> QR.</div>' +
                '<a class="wf-arr-create-btn" data-site-href="shortlink.html" href="./shortlink.html" target="_blank" rel="noopener">&#x1F517; Create Your Arrival Link (Free) &rarr;</a>' +
              '</div>')
           : ('<a class="wf-arr-create-mini" id="wf-arr-create-mini" data-site-href="shortlink.html" href="./shortlink.html" target="_blank" rel="noopener">' +
@@ -17614,7 +16975,7 @@
       const ageMin = getAnchorAgeMinutes(fromPt);
       if (ageMin >= 20){
         const unoffStale = typeof isUnofficialVenueMode === "function" && isUnofficialVenueMode(getActiveScopedPack());
-        staleEl.textContent = "⏱ Anchored " + ageMin + "m ago — " + (unoffStale ? "snap a nearby sign to refresh your exact spot." : "scan a nearby QR or NFC plaque to refresh your exact indoor position.");
+        staleEl.textContent = "⏱ Anchored " + ageMin + "m ago - " + (unoffStale ? "snap a nearby sign to refresh your exact spot." : "scan a nearby QR or NFC plaque to refresh your exact indoor position.");
         staleEl.classList.add("show");
       } else {
         staleEl.classList.remove("show");
@@ -17716,7 +17077,7 @@
           if (!isOutdoorSegment(stops[wi], stops[wi + 1], actPkWf)) continue;
           const ftWf = state.outdoorFootSegs && state.outdoorFootSegs[footSegKey(stops[wi], stops[wi + 1])];
           if (state.stepFree && ftWf && ftWf.stepFreeFallback && !wfOutdoorSfWarn){
-            wfOutdoorSfWarn = ftWf.stepFreeWarning || "Outdoor wheelchair routing unavailable; showing standard walking path — check for steps or curbs.";
+            wfOutdoorSfWarn = ftWf.stepFreeWarning || "Outdoor wheelchair routing unavailable; showing standard walking path. Check for steps or curbs.";
           }
           if (ftWf && ftWf.offlineFallback && CP.haversineMeters(stops[wi].lat, stops[wi].lon, stops[wi + 1].lat, stops[wi + 1].lon) >= 25){
             wfOutdoorApprox = true;
@@ -17729,7 +17090,7 @@
       const wfSfUnconf = Boolean(state.stepFree && !wfSfUnavail && wfStatus !== "verified_step_free" && wfStatus !== "step_free");
       const wfWarns = [];
       if (srObj && srObj.warning) wfWarns.push(String(srObj.warning).replace(/^⚠\s*/, ""));
-      else if (wfSfUnavail) wfWarns.push("No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.");
+      else if (wfSfUnavail) wfWarns.push("No step-free passenger lift mapped for this floor change. Verify accessible lift on arrival.");
       else if (wfSfUnconf && !wfOutdoorSfWarn) wfWarns.push((typeof tr === "function" && tr("dir_sf_unconf_msg") !== "dir_sf_unconf_msg") ? tr("dir_sf_unconf_msg") : "Step-free access is not confirmed for all of this route. Check signs or ask staff.");
       if (wfOutdoorSfWarn && !wfWarns.some(w => w.includes(wfOutdoorSfWarn))) wfWarns.push(wfOutdoorSfWarn);
       if (wfOutdoorApprox) wfWarns.push("Part of the outdoor path is approximate. Follow signs and pavements.");
@@ -17967,7 +17328,7 @@
       const newSr = state.savedTarget && state.savedTarget.smartRoute;
       const noBackup = Boolean(!newSr || newSr.tier >= 3 || newSr.accessibilityStatus === "unavailable");
       openWayfindModal();
-      setWfStepStatus(noBackup ? ("⚠ Bypassed " + lbl + " — no backup lift found; check on-site signs.") : ("⚠ Bypassed " + lbl + " — backup route active"));
+      setWfStepStatus(noBackup ? ("⚠ Bypassed " + lbl + ": no backup lift found; check on-site signs.") : ("⚠ Bypassed " + lbl + ": backup route active"));
       return true;
     }
     const escOutBtn = ev.target.closest("#wf-esc-outage-btn");
@@ -17981,7 +17342,7 @@
       const newSr = state.savedTarget && state.savedTarget.smartRoute;
       const noBackup = Boolean(!newSr || newSr.tier >= 3);
       openWayfindModal();
-      setWfStepStatus(noBackup ? ("⚠ Bypassed " + lbl + " — no alternate access found; check on-site signs.") : ("⚠ Bypassed " + lbl + " — alternate route active"));
+      setWfStepStatus(noBackup ? ("⚠ Bypassed " + lbl + ": no alternate access found; check on-site signs.") : ("⚠ Bypassed " + lbl + ": alternate route active"));
       return true;
     }
     return false;
@@ -18341,7 +17702,7 @@
       if (typeof setActiveMazePanel === "function") setActiveMazePanel("", { pushHistory: false });
       renderTargetBar();
       updateMapOverlays(false);
-      toast("✓ Welcome back to your car — saved car cleared!");
+      toast("✓ Welcome back to your car. Saved car cleared!");
       return;
     }
     const shareBtn = ev.target.closest("[data-arr-share]");
@@ -18513,7 +17874,7 @@
     const destKeep = Object.assign({}, state.savedTarget);
     computeDirectionsBetween(item.pt, destKeep, { openPanel: false, preserveView: false, preserveAvoid: true });
     openWayfindModal();
-    setWfStepStatus("✓ Re-anchored at " + item.name + " — route updated");
+    setWfStepStatus("✓ Re-anchored at " + item.name + ": route updated");
   });
   // Horizontal swipe left/right on 3D Guide step banner for one-handed step preview
   if ($("wf-banner")){
@@ -18724,7 +18085,13 @@
         buildQrUrlAndPayload,
         getBrand: () => (typeof BRAND !== "undefined" ? BRAND : null),
         openScanModal, locateMyGps, getAllActiveAreaSpots, getAllActiveAreaGraphs, navOpts,
-        resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts
+        resolveContainingPackForSegment, getEffectiveRoutingSafetyOpts,
+        getEditableRouteStops, buildActiveCombinedRoute, stepBadgeNum, timeAgo,
+        PACKS, setShareTab, estimateFloorElevationText, recordVisit, setFloorSelectValue, renderUI,
+        ensureJsQrLoaded, handleScannedText, gatherScopedRouteSpotPool, getSearchRefPoint,
+        scoreSearchMatch, calcSearchDistMeters, wantsNearest, parseScopedRouteCombinations,
+        NEAR_FACILITIES, searchIntentOf, detectEmergencyQueryClient, hasKnownUserAnchor,
+        renderConciergeMatchesDropdown, mergeRouteCombinations, isBroadCategoryOrIntentQuery, hideAC
       });
     }
     return secondaryUI;
@@ -18825,8 +18192,8 @@
             } else {
               closePinCard();
               toast(isCoarseGps
-                ? ("Weak GPS indoors (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + ") — tap a nearby shop or Scan QR for exact spot")
-                : ("🏛 Inside " + shortVenueLabel(actPk) + " — 3D Indoor Map ready"));
+                ? ("Weak GPS indoors (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + "). Tap a nearby shop or Scan QR for exact spot")
+                : ("🏛 Inside " + shortVenueLabel(actPk) + ": 3D Indoor Map ready"));
             }
           }
         }
@@ -18839,7 +18206,7 @@
           applyOptimalAreaRoute(gpsItem, state.savedTarget, false, false);
         } else {
           toast(isCoarseGps
-            ? ("Weak GPS (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + ") — tap a nearby shop or Scan QR for exact spot")
+            ? ("Weak GPS (±" + fmtDist(accNum, { minOne: true }).replace(/\s+/, "") + "). Tap a nearby shop or Scan QR for exact spot")
             : ("Locked (±" + fmtDist(Math.round(p.coords.accuracy || 5), { minOne: true }) + ")"));
         }
       }
@@ -19376,7 +18743,7 @@
     const retDays = prov.sourceRetentionDays || 14;
     const sources = collectAiLayoutSources(pack);
     const rows = [];
-    rows.push("<li><strong>Status:</strong> Unofficial &mdash; AI generated on <strong>" + escapeHtml(dt) + "</strong>" + (prov.model ? (" (" + escapeHtml(prov.model) + ")") : "") + ".</li>");
+    rows.push("<li><strong>Status:</strong> Unofficial. AI generated on <strong>" + escapeHtml(dt) + "</strong>" + (prov.model ? (" (" + escapeHtml(prov.model) + ")") : "") + ".</li>");
     if (prov.matchSummary){
       rows.push("<li><strong>Verification:</strong> " + escapeHtml(prov.matchSummary) + ".</li>");
     }
@@ -19405,7 +18772,7 @@
       btn.classList.toggle("show", unoff);
       if (unoff){
         const dt = formatShortAiDate(pack.aiGeneratedAt || (pack.aiProvenance && pack.aiProvenance.generatedAt) || pack.createdAt);
-        btn.title = "Unofficial — AI generated on " + (dt || "recent date") + ". Click to inspect verification & source retention.";
+        btn.title = "Unofficial. AI generated on " + (dt || "recent date") + ". Click to inspect verification & source retention.";
         btn.innerHTML = "&#x26A0; AI Map &#x24D8;";
       }
     }
@@ -19592,7 +18959,7 @@
       if (effOgBar.closedRooms.length) lblParts.push(effOgBar.closedRooms.length + " Closed");
       const pillTxt = lblParts.length ? (effOgBar.emergencyMode !== "none" ? lblParts.join(" · ") : ("Out: " + lblParts.join(", "))) : "Venue Notice";
       pinnedAlertParts.push(
-        '<button type="button" class="scope-cat-chip outage-alert-pill" data-scope-outage-info="1" title="Live facility outage status — routes automatically avoid out-of-service lifts, stairs, and corridors">' +
+        '<button type="button" class="scope-cat-chip outage-alert-pill" data-scope-outage-info="1" title="Live facility outage status. Routes automatically avoid out-of-service lifts, stairs, and corridors">' +
           uiIcon("alert", 13) + '<span>' + escapeHtml(pillTxt) + '</span>' +
         '</button>'
       );
@@ -19736,7 +19103,7 @@
       btn.classList.toggle("has-venue", isActive);
       btn.title = isActive
         ? ("Active Location: " + pack.name + " (click to browse places inside or switch location)")
-        : "No location active — viewing Outdoor Map (click to choose a venue)";
+        : "No location active. Viewing Outdoor Map (click to choose a venue)";
     }
     if ($("venues-mob-lbl")){
       $("venues-mob-lbl").textContent = tr("btn_locations");
@@ -21477,12 +20844,12 @@
           const isSinglePad = list.length === 1 && list[0].kind === "zero-pad";
           const isSpotErr = Boolean(r.validation && r.validation.invalidSpot);
           $("typo-txt").textContent = isSpotErr
-            ? (r.error || "Invalid ':' sign label — tap a 1-click fix:")
+            ? (r.error || "Invalid ':' sign label. Tap a 1-click fix:")
             : (isSinglePad
-              ? "Shorthand match — tap to use:"
+              ? "Shorthand match. Tap to use:"
               : (list.length === 1
-                ? "Typo caught in link — 1 valid repair:"
-                : ("Typo caught in link — " + list.length + " valid 1-char possibilities (pick one):")));
+                ? "Typo caught in link. 1 valid repair:"
+                : ("Typo caught in link - " + list.length + " valid 1-char possibilities (pick one):")));
           $("typo-opts").innerHTML = list.map(c => {
             const cityTag = (c.kind === "anchor-typo" && c.anchor && c.anchor.name) ? (" · " + c.anchor.name) : "";
             const note = (c.explanation || "") + cityTag;
@@ -21490,7 +20857,7 @@
           }).join("");
           $("typo-banner").classList.add("show");
           state.hasBootPin = true;
-          toast("Typo caught in deep-link — tap a suggested repair above.");
+          toast("Typo caught in deep-link. Tap a suggested repair above.");
         }
         return false;
       }
@@ -22113,15 +21480,15 @@
       if (!snap) return base;
       if (snap.view === "nav3d" || snap.view === "directions"){
         const toNm = snap.route && snap.route.to && (snap.route.to.note || snap.route.to.spot);
-        return (snap.view === "nav3d" ? "3D Navigation" : "Directions") + (toNm ? (" to " + toNm) : "") + " — " + base;
+        return (snap.view === "nav3d" ? "3D Navigation" : "Directions") + (toNm ? (" to " + toNm) : "") + "-" + base;
       }
       if (snap.view === "place" && snap.pin && snap.pin.note){
-        return snap.pin.note + (snap.packName ? (" · " + snap.packName) : "") + " — " + base;
+        return snap.pin.note + (snap.packName ? (" · " + snap.packName) : "") + "-" + base;
       }
       if (snap.packName){
-        return snap.packName + (snap.floor && snap.floor !== "U0" ? (" (" + shortFloorPill(snap.floor) + ")") : "") + " — " + base;
+        return snap.packName + (snap.floor && snap.floor !== "U0" ? (" (" + shortFloorPill(snap.floor) + ")") : "") + "-" + base;
       }
-      return "IndoorStep — Live Offline Map App";
+      return "IndoorStep. Live Offline Map App";
     }
 
     function commitNavHistory(mode){
@@ -22808,9 +22175,9 @@
   // Indoor compass ring tap helper: explains magnetometer drift near steel/concrete & QR snapping
   if ($("wf-ring")){
     $("wf-ring").style.cursor = "pointer";
-    $("wf-ring").title = "Compass bearing — tap for indoor calibration tip";
+    $("wf-ring").title = "Compass bearing. Tap for indoor calibration tip";
     $("wf-ring").addEventListener("click", () => {
-      toast("Indoors near steel? Face your painted sign & scan any nearby QR plaque — zero compass required.");
+      toast("Indoors near steel? Face your painted sign & scan any nearby QR plaque. Zero compass required.");
     });
   }
   window.addEventListener("hashchange", () => {
@@ -23268,7 +22635,7 @@
     });
     if (!out.ok){
       if (sendBtn){ sendBtn.disabled = false; sendBtn.textContent = "Send"; }
-      toast(out.error || "Could not send report — please try again.");
+      toast(out.error || "Could not send report. Please try again.");
       return;
     }
     if (out.data && curPkR && Array.isArray(out.data.crowdWarnings) && out.data.crowdWarnings.length){
@@ -23276,10 +22643,10 @@
       renderLiveSafetyBanner(curPkR);
     }
     state.wfRatedKey = rateKeyR;
-    state.wfRatedMsg = out.queued ? "Saved offline — will auto-send when back online." : "Report sent — thank you!";
+    state.wfRatedMsg = out.queued ? "Saved offline. Will auto-send when back online." : "Report sent. Thank you!";
     state.wfArrIssueOpen = "";
     renderWayfindStep(false);
-    toast(out.queued ? "✓ Saved offline — will send automatically when online" : "✓ Report sent — thank you!");
+    toast(out.queued ? "✓ Saved offline. Will send automatically when online" : "✓ Report sent. Thank you!");
   });
 
   // Visitor Feedback & Issue Reporting Modal (auto-classifies category behind the scenes!)
@@ -23398,7 +22765,7 @@
   if ($("btn-toggle-creator")){
     $("btn-toggle-creator").addEventListener("click", () => {
       if ($("main-sheet")) $("main-sheet").classList.remove("receiver-mode");
-      toast("Full Editor unlocked — tap map or edit floor/sign");
+      toast("Full Editor unlocked. Tap map or edit floor/sign");
     });
   }
   // 5-Second Offline PWA Install Helper + Smart Mobile Fullscreen UX (Android Fullscreen API + iPhone Embed Breakout + Immersive Mode)
@@ -24040,7 +23407,7 @@
     if ("serviceWorker" in navigator){
       navigator.serviceWorker.addEventListener("message", ev => {
         if (ev && ev.data && ev.data.type === "APP_UPDATE_READY"){
-          toast("✓ App updated in background — refresh anytime for latest features");
+          toast("✓ App updated in background. Refresh anytime for latest features");
         }
       });
     }

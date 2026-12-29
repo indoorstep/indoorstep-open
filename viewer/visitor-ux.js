@@ -398,7 +398,7 @@
           minsLeft,
           closedBeforeArrival,
           warnText: closedBeforeArrival
-            ? ("Closes at " + closesAt + " — may be closed by the time you arrive.")
+            ? ("Closes at " + closesAt + ": may be closed by the time you arrive.")
             : ("Closing soon at " + closesAt + " (" + minsLeft + " min left)."),
           raw
         };

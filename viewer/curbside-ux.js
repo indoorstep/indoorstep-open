@@ -229,13 +229,13 @@
     if (isMultiFloor || minMin >= 3) {
       const queueHint = liftTransitions > 0 ? "incl. lift queue" : (escTransitions > 0 ? "incl. escalators" : "indoor walk");
       advice = r.isGateFallback
-        ? ("Realistic exit time: " + rangeLabel + " (" + queueHint + ") — wait until " + gndLbl + " and check on-site signs for the " + rideNoun + " pickup bay.")
-        : ("Realistic exit time: " + rangeLabel + " (" + queueHint + ") — wait until " + gndLbl + " before booking your ride to avoid waiting fees.");
+        ? ("Realistic exit time: " + rangeLabel + " (" + queueHint + "). Wait until " + gndLbl + " and check on-site signs for the " + rideNoun + " pickup bay.")
+        : ("Realistic exit time: " + rangeLabel + " (" + queueHint + "). Wait until " + gndLbl + " before booking your ride to avoid waiting fees.");
       bookNow = false;
     } else {
       advice = r.isGateFallback
-        ? ("Realistic exit time: " + rangeLabel + " to exit gate — follow on-site signs outside for the designated " + rideNoun + " pickup bay.")
-        : ("Realistic exit time: " + rangeLabel + " — you're close enough to book your ride now.");
+        ? ("Realistic exit time: " + rangeLabel + " to exit gate. Follow on-site signs outside for the designated " + rideNoun + " pickup bay.")
+        : ("Realistic exit time: " + rangeLabel + ": you're close enough to book your ride now.");
       bookNow = !r.isGateFallback;
     }
 
@@ -344,12 +344,12 @@
 
     const landmarkBit = nearLandmark ? (" (near " + nearLandmark + ")") : "";
     const msg = info.isDropoffOnly
-      ? ("At " + vName + " — " + spotLbl + landmarkBit + " [Drop-Off Zone]. Pin: " + mapsUrl)
+      ? ("At " + vName + "-" + spotLbl + landmarkBit + " [Drop-Off Zone]. Pin: " + mapsUrl)
       : (info.isVerifiedCurbside
-          ? ("I'm waiting at " + vName + " — " + spotLbl + landmarkBit + ". Drive pin: " + mapsUrl)
+          ? ("I'm waiting at " + vName + "-" + spotLbl + landmarkBit + ". Drive pin: " + mapsUrl)
           : (o.taxiIntent === false
-              ? ("I'm at " + vName + " — " + spotLbl + landmarkBit + ". Pin: " + mapsUrl)
-              : ("I'm heading to " + vName + " — " + spotLbl + landmarkBit + " (please follow mall signs for exact cab pickup bay). Gate pin: " + mapsUrl)));
+              ? ("I'm at " + vName + "-" + spotLbl + landmarkBit + ". Pin: " + mapsUrl)
+              : ("I'm heading to " + vName + "-" + spotLbl + landmarkBit + " (please follow mall signs for exact cab pickup bay). Gate pin: " + mapsUrl)));
 
     return {
       spotLabel: spotLbl,

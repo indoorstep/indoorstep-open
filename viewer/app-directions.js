@@ -1675,7 +1675,7 @@
         if (!isOutdoorSegment(pts[i], pts[i + 1], activePack)) continue;
         const ft = state.outdoorFootSegs[footSegKey(pts[i], pts[i + 1])];
         if (ft && ft.stepFreeFallback){
-          outdoorSfFallbackWarn = ft.stepFreeWarning || "Outdoor wheelchair routing unavailable; showing standard walking path — check for steps or curbs.";
+          outdoorSfFallbackWarn = ft.stepFreeWarning || "Outdoor wheelchair routing unavailable; showing standard walking path. Check for steps or curbs.";
           break;
         }
       }
@@ -1935,7 +1935,7 @@
       if (srDir && srDir.warning && !(isAdvisoryApproxWarn && srDir.tier === 1 && !sfUnavailable && !closedEndpointWarn)){
         activeWarnMsgs.push(String(srDir.warning).replace(/^⚠\s*/, ""));
       } else if (sfUnavailable){
-        activeWarnMsgs.push("No step-free passenger lift mapped for this floor change — verify accessible lift on arrival.");
+        activeWarnMsgs.push("No step-free passenger lift mapped for this floor change. Verify accessible lift on arrival.");
       } else if (sfUnconfirmed && !outdoorSfFallbackWarn){
         activeWarnMsgs.push((typeof tr === "function" && tr("dir_sf_unconf_msg") !== "dir_sf_unconf_msg") ? tr("dir_sf_unconf_msg") : "Step-free access is not confirmed for all of this route. Check signs or ask staff.");
       }
@@ -1999,7 +1999,7 @@
             '<div class="' + cls + '">' +
               '<div style="font-weight:800;margin-bottom:4px">' +
                 (cInfo.isDropoffOnly
-                  ? ('&#x26A0; Drop-Off Only — security may restrict cab pickups here.' + (altPick ? (' <button type="button" class="pc-curb-btn" style="margin-left:4px;padding:2px 7px" data-curb-switch="' + escapeHtml(altPick.code) + '">Switch to ' + escapeHtml(altPick.label) + '</button>') : ''))
+                  ? ('&#x26A0; Drop-Off Only. Security may restrict cab pickups here.' + (altPick ? (' <button type="button" class="pc-curb-btn" style="margin-left:4px;padding:2px 7px" data-curb-switch="' + escapeHtml(altPick.code) + '">Switch to ' + escapeHtml(altPick.label) + '</button>') : ''))
                   : ('&#x1F695; ' + escapeHtml(exitEta.advice))) +
               '</div>' +
               '<div class="pc-curb-acts">' +
@@ -2049,7 +2049,7 @@
             kioskPhoneHtml =
               '<div class="kiosk-phone-qr-card" id="kiosk-phone-qr">' +
                 '<div class="kiosk-phone-qr-svg">' + qrObj.svg + '</div>' +
-                '<div class="kiosk-phone-qr-txt"><strong>&#x1F4F1; Take this route on your phone</strong>Scan with any phone camera to carry 3D turn-by-turn directions with you &mdash; zero app install.</div>' +
+                '<div class="kiosk-phone-qr-txt"><strong>&#x1F4F1; Take this route on your phone</strong>Scan with any phone camera to carry 3D turn-by-turn directions with you. Zero app install.</div>' +
               '</div>';
             if (activePack && activePack.id && typeof sendVenueTelemetry === "function"){
               sendVenueTelemetry(activePack.id, "kiosk_handoff", { destination: destLabelClean });
@@ -2167,7 +2167,7 @@
       const blockStart = Boolean(sfUnavailable && srDir && srDir.tier >= 3);
       $("dp-start").disabled = blockStart;
       $("dp-start").style.opacity = blockStart ? "0.48" : "";
-      $("dp-start").title = blockStart ? "No step-free lift route available — switch to Fastest to navigate" : "Start Turn-by-Turn Navigation (2D & 3D)";
+      $("dp-start").title = blockStart ? "No step-free lift route available. Switch to Fastest to navigate" : "Start Turn-by-Turn Navigation (2D & 3D)";
     }
     if (footEl) footEl.style.display = "flex";
     const dpSlCta = $("dp-shortlink-cta");
@@ -2621,7 +2621,7 @@
         state.outdoorFootSegs = {};
         persistTarget();
         if ($("dp-to-in")) $("dp-to-in").value = "";
-        if (wipedDistantCar) toast("Your saved car is in another area — tap Park to update it here");
+        if (wipedDistantCar) toast("Your saved car is in another area. Tap Park to update it here");
       }
       const oppTo = autoResolveTypedOpposite("to", "dp-to-in", state.savedTarget);
       if (oppTo.autoResolved && oppTo.pt){
@@ -2714,7 +2714,7 @@
         syncDirScopeBar({ qTrim: q });
       } else {
         renderDirAutocomplete(field, q);
-        toast("Not found inside " + shortVenueLabel(scopedPk) + " — tap 'Search outside' below");
+        toast("Not found inside " + shortVenueLabel(scopedPk) + ": tap 'Search outside' below");
         return;
       }
     }
@@ -2735,7 +2735,7 @@
         return;
       }
     }
-    toast("Could not find \"" + q + "\" — pick a room, postcode, or IndoorStep");
+    toast("Could not find \"" + q + "\". Pick a room, postcode, or IndoorStep");
   }
 
 
@@ -2991,7 +2991,7 @@
                 '<button type="button" class="dp-ac-row" data-dp-idx="' + idx + '"><span><strong>' + escapeHtml(it.name) + '</strong><span class="dp-ac-sub">' + escapeHtml(it.sub) + '</span></span><span class="dp-ac-tag">' + escapeHtml(it.tag) + '</span></button>'
               ).join("");
           } catch (e) {
-            toast("Concierge unavailable — check connection.");
+            toast("Concierge unavailable. Check connection.");
             btn.disabled = false;
           } finally {
             if (shEl && shEl.parentNode) shEl.remove();

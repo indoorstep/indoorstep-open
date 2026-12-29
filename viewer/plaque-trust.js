@@ -300,7 +300,7 @@
           status: "invalid",
           keyId: comps.keyId || "?",
           venueName: "",
-          reason: "Malformed plaque signature — possible tampered sticker!"
+          reason: "Malformed plaque signature. Possible tampered sticker!"
         };
       }
       const venue = venues.find(v => sanitizeKeyId(v.keyId) === comps.keyId);
@@ -349,14 +349,14 @@
           status: "invalid",
           keyId: comps.keyId,
           venueName: venue.venueName,
-          reason: "Signature mismatch for " + venue.venueName + " (" + comps.keyId + ") — coordinates, floor, bay, or note was altered!"
+          reason: "Signature mismatch for " + venue.venueName + " (" + comps.keyId + "). Coordinates, floor, bay, or note was altered!"
         };
       } catch (err) {
         return {
           status: "invalid",
           keyId: comps.keyId,
           venueName: venue.venueName,
-          reason: "Signature verification failed — do not trust this sticker."
+          reason: "Signature verification failed. Do not trust this sticker."
         };
       }
     }
@@ -402,7 +402,7 @@
         return {
           isPhishingRisk: true,
           host: h,
-          message: "Blocked non-IndoorStep URL (" + h + ") — possible fake QR sticker! IndoorStep plaques always use indoorstep.org and never ask for payment or login."
+          message: "Blocked non-IndoorStep URL (" + h + "). Possible fake QR sticker! IndoorStep plaques always use indoorstep.org and never ask for payment or login."
         };
       }
     } catch (e) {}
@@ -516,7 +516,7 @@
       ok: false,
       mode: "fallback",
       url: cleanUrl,
-      message: "Web NFC writing requires Android Chrome over HTTPS. Copied exact NDEF URI payload — write & permanently lock your NTAG213 chip with NFC Tools (iOS/Android)."
+      message: "Web NFC writing requires Android Chrome over HTTPS. Copied exact NDEF URI payload. Write & permanently lock your NTAG213 chip with NFC Tools (iOS/Android)."
     };
   }
 
