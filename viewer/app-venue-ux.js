@@ -125,25 +125,20 @@
   let _fvHydrated = false;
   function hydrateFeaturedVenuesStrip() {
     if (_fvHydrated || typeof fetch !== "function") return;
-    const box = $("fv-chips") || document.querySelector("#featured-venues-strip .fv-chips");
+    const box = $("fv-chips");
     if (!box) return;
     _fvHydrated = true;
-    fetch("/v1/packs", { credentials: "same-origin" })
-      .then((r) => (r && r.ok ? r.json() : null))
-      .then((data) => {
-        const list = (data && (data.packs || data.items)) || [];
-        if (!Array.isArray(list) || !list.length) return;
-        const sectorLbl = { mall: "Mall", hospital: "Hospital", university: "Campus", airport: "Airport", museum: "Museum", station: "Station" };
-        const chips = list.slice(0, 5).map((p) => {
-          const id = String(p.id || "").trim();
-          const name = String(p.name || id).trim();
-          const sub = [p.city || p.country || "", sectorLbl[String(p.sector || "").toLowerCase()] || "3D Map"].filter(Boolean).join(" · ");
-          return '<a class="fv-chip" href="?packId=' + encodeURIComponent(id) + '"><strong>' + esc(name) + "</strong><span>" + esc(sub) + "</span></a>";
-        });
-        chips.push('<a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive · 3D</span></a>');
-        box.innerHTML = chips.join("");
-      })
-      .catch(() => { _fvHydrated = false; });
+    fetch("/v1/packs").then(r => r.ok ? r.json() : null).then(d => {
+      const list = d && d.packs;
+      if (!Array.isArray(list) || !list.length) return;
+      const lbl = { mall: "Mall", hospital: "Hospital", university: "Campus", campus: "Campus", airport: "Airport", museum: "Museum" };
+      box.innerHTML = list.slice(0, 5).map(p => {
+        const m = p.metrics || {}, n = String(p.name || p.id || "");
+        const sec = lbl[String(p.sector || "").toLowerCase()] || (/mall|centre|center|festival|outlet/i.test(n) ? "Mall" : (/hospital|clinic/i.test(n) ? "Hospital" : (/univ|campus/i.test(n) ? "Campus" : "3D Map")));
+        const sub = [sec, m.floors > 1 ? m.floors + " fl" : "", m.spots > 0 ? m.spots + " spots" : ""].filter(Boolean).join(" · ");
+        return '<a class="fv-chip" href="?packId=' + encodeURIComponent(p.id) + '"><strong>' + esc(n) + "</strong><span>" + esc(sub) + "</span></a>";
+      }).join("") + '<a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive · 3D</span></a>';
+    }).catch(() => { _fvHydrated = false; });
   }
 
   function initVenueUx() {
