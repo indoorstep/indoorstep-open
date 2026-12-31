@@ -7,7 +7,7 @@
  *   - Preserves user-downloaded offline street packs ("indoorstep-offline-streets-v1") across SW upgrades
  *   - Intercepts POST /share-target so shared QR screenshots / .isdir packs open straight in app.html
  */
-const CACHE = "indoorstep-v4.6.149-63921f44";
+const CACHE = "indoorstep-v4.6.149-23314c16";
 const IMMUTABLE_CACHE = "indoorstep-immutable-v1";
 const TILE_CACHE = "indoorstep-tiles-v1";
 const TILE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Respect >=7 day tile caching without re-fetching every pan
@@ -71,8 +71,8 @@ const CORE_ASSETS = [
 
 // Production minified content-hashed bundles (auto-synced by scripts/build-all.js).
 // Immutable vendor/bundle/font files live in IMMUTABLE_CACHE (never purged on shell/marketing deploys!).
-const BUNDLE_ASSETS = ["./bundles/app.7581f356.min.css", "./bundles/app.ff50518b.min.js"];
-const ACTIVE_LAZY_BUNDLES = ["./bundles/demos.c56de658.min.js", "./bundles/pack-healer.ef48e353.min.js", "./bundles/extras.2bdd0c46.min.js", "./bundles/nav-3d.19cf2aeb.min.js", "./bundles/installer-verify.18c9fd17.min.js", "./bundles/i18n/es.d85e6fd4.min.js", "./bundles/i18n/fr.29159e5d.min.js", "./bundles/i18n/de.45004ad9.min.js", "./bundles/i18n/pt.a2370a12.min.js", "./bundles/i18n/it.d0e2bf48.min.js", "./bundles/i18n/ja.684b6526.min.js", "./bundles/i18n/ko.637242a7.min.js", "./bundles/i18n/zh.53edea4b.min.js", "./bundles/i18n/zh-TW.970bfd3a.min.js", "./bundles/i18n/ar.42785887.min.js", "./bundles/i18n/tr.f9b2d490.min.js", "./bundles/i18n/id.e62ebba4.min.js"];
+const BUNDLE_ASSETS = ["./bundles/app.d8514460.min.css", "./bundles/app.cf36aca5.min.js"];
+const ACTIVE_LAZY_BUNDLES = ["./bundles/demos.c56de658.min.js", "./bundles/pack-healer.faab9ed4.min.js", "./bundles/extras.8a086aa2.min.js", "./bundles/nav-3d.a9674b3c.min.js", "./bundles/installer-verify.18c9fd17.min.js", "./bundles/i18n/es.3a27f712.min.js", "./bundles/i18n/fr.9dc388dd.min.js", "./bundles/i18n/de.0e7af416.min.js", "./bundles/i18n/pt.d7b5ef27.min.js", "./bundles/i18n/it.efe44438.min.js", "./bundles/i18n/ja.42ae62e1.min.js", "./bundles/i18n/ko.1fdaeb75.min.js", "./bundles/i18n/zh.3946cae3.min.js", "./bundles/i18n/zh-TW.2664c76a.min.js", "./bundles/i18n/ar.a754233a.min.js", "./bundles/i18n/tr.626ea7b9.min.js", "./bundles/i18n/id.c35d39ce.min.js"];
 const SHELL_INSTALL_ASSETS = BUNDLE_ASSETS.length > 0
   ? ["./app.html", "./manifest.webmanifest"]
   : CORE_ASSETS;

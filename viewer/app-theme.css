@@ -99,7 +99,7 @@ html,body{background:#E8EEF5}
 :root[data-theme="dark"] .dp-top-card,:root[data-theme="dark"] .dp-route-sheet,:root[data-theme="dark"] #venues-panel,:root[data-theme="dark"] .sheet{
   background:rgba(17,26,43,.96)!important;border-color:#243247!important;
 }
-.dp-start-btn{background:#1D63ED!important;border:none;color:#fff;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(29,99,237,.28)}
+.dp-start-btn{background:#1D63ED!important;border:none;color:#fff;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 8px rgba(29,99,237,.24)}
 .dp-start-btn:hover{background:#1E40AF!important}
 .dp-sum-fl{background:#EFF6FF!important;color:#1D4ED8!important;border:1px solid rgba(29,99,237,.16)!important;font-weight:600}
 .dp-sum-fl.is-lift{background:#ECFDF5!important;color:#047857!important;border:1px solid rgba(16,185,129,.22)!important}
@@ -1009,12 +1009,15 @@ html[dir="rtl"] .wf-step-counter{padding-right:0;padding-left:64px}
   :root[data-textsize="large"] .wf-foot-row .wf-btn.prev-step{font-size:14.8px!important}
   :root[data-textsize="large"] .wf-foot-row .wf-btn.next-step{font-size:15.8px!important}
 }
+:root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{height:46px;font-size:14.2px}
 @media(max-width:440px){
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:13.8px;min-height:44px;padding:7px 9px;gap:4px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:13.8px;height:44px;min-height:44px;padding:0 12px;gap:4px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{width:40px;height:40px}
 }
 @media(max-width:360px){
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:12px;min-height:42px;padding:6px 8px;gap:3px}
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-steps-btn{font-size:10.6px;padding:0 5px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:12px;height:40px;min-height:40px;padding:0 9px;gap:3px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-steps-btn{font-size:11px;height:40px;padding:0 6px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{width:34px;height:34px}
 }
 
 /* Mobile Landscape Active Navigation (max-height:500px): horizontal right-rail clears bottom dock with generous canvas height */
@@ -1131,6 +1134,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
 .dp-sum-warn{margin:0;padding:6px 10px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans)}
 .dp-sum-warn[hidden],.wf-route-warn[hidden]{display:none!important}
 body.has-dir-steps .dp-sum-warn{display:none}
+@media (min-width:920px){.dp-sum-warn{display:none}}
 .wf-route-warn{pointer-events:auto;width:100%;max-width:780px;box-sizing:border-box;padding:6px 11px;border-radius:12px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans);box-shadow:0 4px 14px rgba(15,23,42,.18)}
 :root[data-theme="dark"] .dp-sum-warn,:root[data-theme="dark"] .wf-route-warn{background:#3A2A10;border-color:#D97706;color:#FDE68A}
 #wf-card:focus{outline:none}
@@ -1167,3 +1171,52 @@ body.has-dir-steps .dp-sum-warn{display:none}
 :root[data-textsize="large"] .dp-sum-warn,
 :root[data-textsize="large"] .wf-route-warn,
 :root[data-textsize="large"] .wf-nogps-coach{font-size:15px!important}
+
+
+/* === 3D Navigation UX Upgrade (Entry points, Mobile HUD Declutter, Cross-Fade, Swipe & Preview Walk) === */
+.dp-preview-walk-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy,#0F172A);font-family:var(--sans);font-size:12.8px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .14s,border-color .14s,color .14s,transform .12s}
+.dp-preview-walk-btn svg{flex-shrink:0}
+.dp-preview-walk-btn:hover{background:#EFF6FF;border-color:#0068E8;color:#0068E8}
+.dp-preview-walk-btn:active{transform:scale(.97)}
+:root[data-theme="dark"] .dp-preview-walk-btn{background:#232924;border-color:#353E36;color:#E2E8F0}
+:root[data-theme="dark"] .dp-preview-walk-btn:hover{background:#2E3730;border-color:#60A5FA;color:#DBEAFE}
+@media (max-width:480px){
+  .dp-preview-walk-btn{width:36px;height:36px;padding:0;gap:0}
+  .dp-preview-walk-btn span{display:none}
+}
+@media (max-width:380px){
+  .dp-preview-walk-btn{width:32px;height:32px}
+}
+@media (max-width:360px){
+  .dp-preview-walk-btn{width:28px;height:28px}
+}
+.pc-walk3d-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;min-height:42px;border-radius:12px;border:1.5px solid #1D4ED8;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#FFFFFF;font-size:12.8px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(37,99,235,.28);transition:transform .12s,filter .14s}
+.pc-walk3d-btn:hover{filter:brightness(1.06)}
+.pc-walk3d-btn:active{transform:scale(.97)}
+button.pc-walk3d-btn[hidden]{display:none}
+.wf-3d-hud-tr.is-single-floor button#wf-3d-orbit{display:none}
+#wf-3d-canvas{transition:opacity .22s ease,transform .22s ease}
+#wayfind-modal.wf-mode-fade #wf-3d-canvas{opacity:.18;transform:scale(.985)}
+#wf-banner.wf-swipe-l{animation:wfSwipeL .2s ease}
+#wf-banner.wf-swipe-r{animation:wfSwipeR .2s ease}
+@keyframes wfSwipeL{0%{transform:translateX(0)}40%{transform:translateX(-14px);opacity:.72}100%{transform:translateX(0);opacity:1}}
+@keyframes wfSwipeR{0%{transform:translateX(0)}40%{transform:translateX(14px);opacity:.72}100%{transform:translateX(0);opacity:1}}
+.wf-walk-preview-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1.5px solid rgba(15,23,42,.14);background:rgba(255,255,255,.94);color:#0F172A;font-size:12.2px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.16);backdrop-filter:blur(8px);pointer-events:auto;transition:all .14s}
+.wf-walk-preview-btn.is-playing{background:#2563EB;color:#FFFFFF;border-color:#1D4ED8;box-shadow:0 4px 16px rgba(37,99,235,.4)}
+button.wf-walk-preview-btn[hidden]{display:none}
+:root[data-theme="dark"] .wf-walk-preview-btn{background:rgba(30,41,59,.94);color:#F1F5F9;border-color:rgba(148,163,184,.25)}
+:root[data-theme="dark"] .wf-walk-preview-btn.is-playing{background:#2563EB;color:#FFFFFF;border-color:#60A5FA}
+/* Hide custom floor/tag editing on mapped venue spots for default visitors (Pro/Owner mode keeps access) */
+body:not(.is-owner-tools) .sheet.is-indoor-place button#btn-toggle-creator,
+body:not(.is-owner-tools) .sheet.is-indoor-place div#pc-custom-row{display:none}
+/* Mobile HUD Declutter: phones use native pinch-to-zoom, so hide redundant +/- zoom & Full Screen FABs during active mobile navigation */
+@media (max-width:760px){
+  #wayfind-modal .wf-right-rail .wf-3d-zoom,
+  #wayfind-modal .wf-right-rail button.wf-fs-fab{display:none}
+  .pc-walk3d-btn{padding:0 10px;font-size:12.2px}
+}
+@keyframes istepSoftPulse{0%,100%{opacity:1}50%{opacity:.52}}
+.fl-btn.is-loading,.dp-start-btn.is-loading,.dp-preview-walk-btn.is-loading,.pc-walk3d-btn.is-loading{animation:istepSoftPulse .85s ease-in-out infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  .fl-btn.is-loading,.dp-start-btn.is-loading,.dp-preview-walk-btn.is-loading,.pc-walk3d-btn.is-loading{animation:none;opacity:.72}
+}

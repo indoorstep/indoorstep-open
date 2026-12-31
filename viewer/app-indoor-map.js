@@ -15,7 +15,7 @@
       appApiUrl, getMergedClientConfig, getPackSpotMetaIndex,
       getActiveFeaturedSpot, matchesFeaturedSpot, renderOpenBadgeHtml,
       getActiveIndoorPack, getActiveScopedPack, isLandmarkOnlyPack, isUnofficialAiPack,
-      ensureFloorGeometryLoaded, prefetchAdjacentLazyFloors,
+      ensureFloorGeometryLoaded, isFloorGeometryFetching, prefetchAdjacentLazyFloors,
       build3dBuildingHeightExpr, setBasemap3dBuildingsHidden,
       ensureRouteArrowImage, updateMapOverlays,
       buildRoutePointList, buildTransitionMarkers, findWingForPoint,
@@ -340,8 +340,8 @@
       }
       if (map.getLayer("istep-indoor-corr-fill")){
         // Bright pure-white architectural concourses on street map; dark slate only over satellite imagery
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isSat ? "#1E293B" : "#FFFFFF");
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.62 : 0.98);
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isSat ? "#263344" : "#FFFFFF");
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.82 : 0.98);
       }
       if (map.getLayer("istep-indoor-corr-line")){
         // Keep vectorized corridor polygon outlines hidden so simplified concourse chords never slice through shops
@@ -2152,8 +2152,9 @@
         if (isDestFl) dots.push('<span class="fl-dot dest" title="Destination"></span>');
         const roleNote = (isHereFl && isDestFl) ? " · Start & Destination" : (isHereFl ? " · Start / You" : (isDestFl ? " · Destination" : (onRoute ? " · On Active Route" : "")));
         const flTitle = (f.label || f.floor) + roleNote;
-        const cls = "fl-btn" + (isAct ? " active" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "") + (onRoute ? " on-route" : "") + (offRoute ? " off-route" : "");
-        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '"' + (offRoute ? ' style="opacity:0.52"' : '') + '>' +
+        const isFlLoading = Boolean(f.lazy && typeof isFloorGeometryFetching === "function" && isFloorGeometryFetching(pack.id, f.floor));
+        const cls = "fl-btn" + (isAct ? " active" : "") + (isFlLoading ? " is-loading" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "") + (onRoute ? " on-route" : "") + (offRoute ? " off-route" : "");
+        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '"' + (isFlLoading ? ' aria-busy="true"' : '') + (offRoute ? ' style="opacity:0.52"' : '') + '>' +
           escapeHtml(f.shortLabel || f.floor) +
           (dots.length ? ('<span class="fl-dots" aria-hidden="true">' + dots.join("") + '</span>') : "") +
         '</button>';

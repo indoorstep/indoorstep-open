@@ -197,21 +197,13 @@
               <span class="dp-sum-r" id="dp-eta">&#x1F6B6; 0 m &middot; &#x23F1; 1 min</span>
             </div>
             <div class="dp-sum-warn" id="dp-sum-warn" role="status" hidden></div>
-            <div class="dp-deadline-row" id="dp-deadline-row" hidden>
-              <button type="button" class="dp-dl-trig" id="dp-dl-trig" title="Add flight boarding or appointment time for live leave-by countdown">&#x23F0; <span data-i18n="dp_boarding_time">Boarding / appt time</span></button>
-              <div class="dp-dl-edit" id="dp-dl-edit" hidden>
-                <label class="dp-dl-lbl" for="dp-dl-in">Target</label>
-                <input class="dp-dl-in" id="dp-dl-in" type="time" aria-label="Boarding or appointment target time">
-                <button type="button" class="dp-dl-clr" id="dp-dl-clr" title="Clear target time" aria-label="Clear target time">&times;</button>
-              </div>
-              <div class="dp-dl-badge" id="dp-dl-badge" hidden></div>
-            </div>
             <div class="dp-floor-legs" id="dp-floor-legs" role="tablist" aria-label="Route floor segments"></div>
             <div class="dp-timeline" id="dp-timeline"></div>
           </div>
           <div class="dp-foot" id="dp-foot" style="display:none">
             <div class="dp-foot-prim-row">
-              <button class="dp-start-btn" id="dp-start" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span data-i18n="dir_start_3d">Start Navigation</span></button>
+              <button class="dp-start-btn" id="dp-start" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span class="dp-start-lbl" data-i18n="dir_start_3d">Start</span></button>
+              <button class="dp-preview-walk-btn" id="dp-preview-walk" type="button" title="Preview 3D route walk" aria-label="Preview 3D walk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="dir_preview_3d">Preview</span></button>
               <button class="dp-steps-btn" id="dp-toggle-steps" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span><span data-i18n="dir_steps_btn">Steps</span></button>
               <button class="dp-share-ic-btn" id="dp-share" type="button" title="Share route" aria-label="Share route"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
               <button class="dp-share-ic-btn" id="dp-feedback-btn" type="button" title="Report an issue or give feedback" aria-label="Report an issue or give feedback"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
@@ -276,6 +268,7 @@
         </div>
         <div class="venues-foot" id="venues-foot">
           <div class="venues-foot-row">
+            <button class="dp-sec-btn venues-foot-btn" id="venues-nearby-dir-btn" type="button" title="Browse nearby community spots within 5 km"><span>Nearby Spots (5 km)</span></button>
             <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none">+ Import .isdir / URL</button>
             <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
             <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim"><span aria-hidden="true">&#x2728;</span><span>Request a Venue Map (Free Trial)</span></a>
@@ -292,8 +285,8 @@
         <div class="sp-sub" id="sp-sub">Return here later (e.g. Parked Car), or stack another stop into a multi-stop route?</div>
         <div class="sp-btns">
           <button class="sp-save" id="sp-save-dest" type="button">Return Here Later</button>
-          <button class="sp-view btn-tint-purple" id="sp-pin-return" type="button">&#x1F697; Pin Car / Van</button>
-          <button class="sp-view btn-tint-blue" id="sp-stack-next" type="button">+ Stack Next</button>
+          <button class="sp-view btn-tint-purple owner-only-row" id="sp-pin-return" type="button">&#x1F697; Pin Car / Van</button>
+          <button class="sp-view btn-tint-blue owner-only-row" id="sp-stack-next" type="button">+ Stack Next</button>
           <button class="sp-view" id="sp-open-hist" type="button">History</button>
           <button class="sp-view" id="sp-dismiss" type="button" aria-label="Dismiss">&times;</button>
         </div>
@@ -503,7 +496,6 @@
       </a>
       <div class="pc-micro-row" id="pc-micro-row" hidden>
         <button type="button" class="pc-micro-chip" id="pc-report-issue-btn" data-pc-report="1">&#x2691; <span data-i18n="pc_report_issue">Report issue</span></button>
-        <button type="button" class="pc-micro-chip is-meet" id="pc-meet-live-btn" title="Create 60-min zero-login Meet in the Middle link">&#x1F91D; <span data-i18n="pc_live_meet">Live Meet</span></button>
       </div>
 
       <div class="pc-acts">
@@ -516,6 +508,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             <span id="act-target-lbl" data-i18n="act_dir_to_here">Directions to Here</span>
             <span class="act-badge" id="hist-badge" style="display:none">0</span>
+          </button>
+          <button class="pc-walk3d-btn" id="act-walk-3d" type="button" title="Jump straight into guided 3D Walk Navigation to this place" aria-label="3D Walk to this place">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 20 21 12 16.5 4 21 12 2"/></svg>
+            <span data-i18n="act_walk_3d">3D Walk</span>
           </button>
         </div>
         <div class="pc-util-row">
@@ -557,7 +553,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           <span data-i18n="sh_tab_link">Link</span>
         </button>
-        <button class="sh-tab" type="button" data-shtab="embed" role="tab" aria-selected="false">
+        <button class="sh-tab owner-only-row" type="button" data-shtab="embed" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span data-i18n="sh_tab_embed">Code / Embed</span>
         </button>
@@ -591,8 +587,8 @@
         <a class="drv-pill wa" id="drv-wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
         <a class="drv-pill gmap" id="drv-gmap" href="#" target="_blank" rel="noopener">Google Maps</a>
         <a class="drv-pill" id="drv-apple" href="#" target="_blank" rel="noopener">Apple Maps</a>
-        <button class="drv-pill note" id="drv-note" type="button" data-i18n="delivery_note">Delivery Note</button>
-        <button class="drv-pill wo" id="drv-wo" type="button" title="Copy structured CMMS / engineering work order dispatch block">&#x1F527; Work Order</button>
+        <button class="drv-pill note owner-only-row" id="drv-note" type="button" data-i18n="delivery_note">Delivery Note</button>
+        <button class="drv-pill wo owner-only-row" id="drv-wo" type="button" title="Copy structured CMMS / engineering work order dispatch block">&#x1F527; Work Order</button>
       </div>
       <div class="sh-vanity-card" id="share-vanity-card">
         <div class="sh-vanity-body">
@@ -629,13 +625,13 @@
         <button class="qr-exp-prim" id="qr-exp-share" type="button" data-i18n="qr_share_card">Share / Save Printable PNG Card</button>
         <div class="qr-exp-grid">
           <button class="qr-exp-btn" id="qr-exp-png" type="button" data-i18n="qr_dl_png">Download PNG</button>
-          <button class="qr-exp-btn" id="qr-exp-svg" type="button" data-i18n="qr_dl_svg">Vector SVG</button>
+          <button class="qr-exp-btn owner-only-row" id="qr-exp-svg" type="button" data-i18n="qr_dl_svg">Vector SVG</button>
           <button class="qr-exp-btn" id="qr-exp-copy-img" type="button" data-i18n="qr_copy_img">Copy Image</button>
-          <button class="qr-exp-btn" id="qr-exp-print" type="button" data-i18n="qr_print">Print Plaque</button>
+          <button class="qr-exp-btn owner-only-row" id="qr-exp-print" type="button" data-i18n="qr_print">Print Plaque</button>
         </div>
-        <button class="qr-exp-btn btn-tint-nfc" id="qr-exp-nfc" type="button" style="width:100%">&#x1F4E1; Write Locked NFC Tag (NTAG213)</button>
+        <button class="qr-exp-btn btn-tint-nfc owner-only-row" id="qr-exp-nfc" type="button" style="width:100%">&#x1F4E1; Write Locked NFC Tag (NTAG213)</button>
       </div>
-      <div class="qr-note-box">
+      <div class="qr-note-box owner-only-row">
         <div class="qr-sign-chips" id="qr-sign-chips" aria-label="Quick courier and parking signs">
           <span style="font-size:10.8px;font-weight:700;color:var(--muted)">Sign:</span>
           <button class="qr-sign-chip" type="button" data-qsign="PARK">PARK</button>
@@ -718,7 +714,7 @@
     </div>
 
     <div class="set-tools">
-      <button class="set-tool-btn" id="btn-offline" type="button">
+      <button class="set-tool-btn owner-only-row" id="btn-offline" type="button">
         <span data-i18n="set_offline_maps">Offline Maps</span>
         <span class="fab-badge" id="offline-badge" style="position:static;border:none;min-width:16px;height:16px;font-size:10px">0</span>
       </button>
@@ -760,13 +756,9 @@
           <span data-i18n="set_clr_recents">Clear Recents &amp; Trail</span>
           <span class="set-st-sz" id="sz-recents">-</span>
         </button>
-        <button type="button" class="set-st-btn" id="btn-manage-offline-streets" title="View or delete downloaded offline city/country street packs">
+        <button type="button" class="set-st-btn owner-only-row" id="btn-manage-offline-streets" title="View or delete downloaded offline city/country street packs">
           <span data-i18n="set_offline_streets">Offline Streets</span>
           <span class="set-st-sz" id="sz-streets">-</span>
-        </button>
-        <button type="button" class="set-st-btn" id="btn-trim-ram" title="Flush in-memory floor geometry, spot caches &amp; hidden DOM without reloading">
-          <span data-i18n="set_free_ram">Free Memory Now</span>
-          <span class="set-st-sz" id="sz-ram">RAM</span>
         </button>
       </div>
 
@@ -1052,15 +1044,15 @@
         <div class="wf-3d-hud-tr" role="group" aria-label="Navigation view mode">
           <button type="button" class="wf-3d-btn" id="wf-3d-map2d" data-cam="map2d" title="2D Live Map Turn-by-Turn View">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <span data-i18n="wf_mode_2d">2D</span>
+            <span data-i18n="wf_mode_2d">Map</span>
           </button>
           <button type="button" class="wf-3d-btn active" id="wf-3d-fps" data-cam="fps" title="Tilted 2.5D Chase POV with 3D shops">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 20 21 12 16.5 4 21 12 2"/></svg>
-            <span data-i18n="wf_mode_pov">POV</span>
+            <span data-i18n="wf_mode_pov">Walk</span>
           </button>
           <button type="button" class="wf-3d-btn" id="wf-3d-orbit" data-cam="orbit" title="Full 3D Multi-Floor Stack Overview">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
-            <span data-i18n="wf_mode_3d">3D</span>
+            <span data-i18n="wf_mode_3d">Floors</span>
           </button>
         </div>
         <button type="button" class="wf-fab wf-sat-fab" id="wf-sat-fab" title="Toggle Satellite imagery" aria-label="Toggle Satellite imagery" aria-pressed="false">
@@ -1088,6 +1080,10 @@
         <button type="button" class="wf-3d-drop-pill" id="wf-3d-drop-pill" hidden title="Preview this floor change in 3D multi-floor stack">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
           <span id="wf-3d-drop-txt">3D Floor View</span>
+        </button>
+        <button type="button" class="wf-walk-preview-btn" id="wf-walk-preview-btn" title="Watch an animated 3D fly-through of the route" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="wf-walk-preview-lbl" data-i18n="wf_preview_walk">Preview</span>
         </button>
         <div class="wf-pdr-hud" id="wf-pdr-hud" hidden>
           <span id="wf-pdr-txt">&#x1F463; 0 steps</span>
@@ -1124,7 +1120,7 @@
           <div class="wf-pitstop-bar" id="wf-pitstop-bar" hidden></div>
           <div class="wf-opt-pills" id="wf-prev-bar">
             <label class="wf-opt-pill is-sf"><input type="checkbox" id="wf-stepfree"> <span data-i18n="wf_lifts_only">&#x267F; Avoid stairs</span></label>
-            <button class="wf-opt-pill is-pdr" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot as you walk indoors (no GPS)">&#x1F463; Step Pace</button>
+            <button class="wf-opt-pill is-pdr owner-only-row" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot as you walk indoors (no GPS)">&#x1F463; Step Pace</button>
             <button class="wf-opt-pill is-rep" id="wf-opt-report" type="button" title="Report an issue on this step">&#x2691; <span data-i18n="wf_report_step">Report step</span></button>
             <button class="wf-opt-pill is-ret" id="wf-retrace-btn" type="button" style="display:none">&#x21A9; Return</button>
             <button class="wf-opt-pill is-end" id="wf-set-as-target" type="button" data-i18n="wf_end_trip">End</button>
@@ -1201,10 +1197,10 @@
       <div class="htc-hint" id="htc-hint"></div>
       <div class="htc-btns">
         <button class="htc-btn org" id="htc-open-guide" type="button" style="display:none">3D Guide</button>
-        <button class="htc-btn" id="htc-optimize" type="button" style="display:none;background:#7E22CE" title="Sort drops by nearest distance and floor grouping">&#x26A1; Optimize</button>
+        <button class="htc-btn owner-only-row" id="htc-optimize" type="button" style="display:none;background:#7E22CE" title="Sort drops by nearest distance and floor grouping">&#x26A1; Optimize</button>
         <button class="htc-btn" id="htc-copy-url" type="button" style="display:none">Copy Link</button>
         <button class="htc-btn" id="htc-open-qr" type="button" style="display:none">Route QR</button>
-        <button class="htc-btn sec" id="htc-stack-scan" type="button">+ Scan Stop</button>
+        <button class="htc-btn sec owner-only-row" id="htc-stack-scan" type="button">+ Scan Stop</button>
         <button class="htc-btn sec" id="htc-end" type="button">Clear</button>
       </div>
     </div>
@@ -1217,7 +1213,7 @@
       <div class="hrb-sub" id="hrb-sub">-</div>
       <div class="hrb-btns">
         <button class="htc-btn org" id="hrb-retrace" type="button">&#x21A9; Retrace Back Here</button>
-        <button class="htc-btn" id="hrb-go-direct" type="button">Direct 3D Guide</button>
+        <button class="htc-btn owner-only-row" id="hrb-go-direct" type="button">Direct 3D Guide</button>
       </div>
     </div>
 
@@ -1228,7 +1224,7 @@
       </div>
       <div class="hist-qtags" id="hist-qtags">
         <button class="hist-qtag" type="button" data-qtag="My Car" data-ret="1">&#x1F697; Pin Car</button>
-        <button class="hist-qtag" type="button" data-qtag="Delivery Van" data-ret="1">&#x1F690; Pin Van</button>
+        <button class="hist-qtag owner-only-row" type="button" data-qtag="Delivery Van" data-ret="1">&#x1F690; Pin Van</button>
         <button class="hist-qtag" type="button" data-qtag="Parking">&#x1F17F; Parking</button>
         <button class="hist-qtag" type="button" data-qtag="Gate">&#x1F6AA; Gate</button>
         <button class="hist-qtag" type="button" data-qtag="Clinic">&#x1F3E5; Clinic</button>
@@ -1516,7 +1512,7 @@
       </div>
     </div>
 
-    <details class="pm-details">
+    <details class="pm-details owner-only-row">
       <summary>Advanced &middot; Full Street-Level Country Archive (.pmtiles Import)</summary>
       <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> street map file (stored locally on your device):</div>
       <div id="pm-dropzone" class="pm-dropzone" role="button" tabindex="0">
@@ -1596,10 +1592,10 @@
         <button type="button" class="dp-start-btn" id="car-walk-primary" style="flex:1">&#x1F6B6; <span>Walk Back to My Car</span></button>
       </div>
       <div class="car-quick-row" id="car-saved-sec-row" style="margin-top:8px">
-        <button type="button" class="set-tool-btn is-pay" id="car-walk-pay-prim" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
-        <button type="button" class="set-tool-btn is-card" id="car-save-card-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR to Photos">&#x1F5BC; Save Card</button>
+        <button type="button" class="set-tool-btn is-pay owner-only-row" id="car-walk-pay-prim" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
+        <button type="button" class="set-tool-btn is-card owner-only-row" id="car-save-card-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR to Photos">&#x1F5BC; Save Card</button>
         <button type="button" class="set-tool-btn" id="car-mode-edit-btn">&#x270E; Edit</button>
-        <button type="button" class="set-tool-btn" id="car-mode-move-btn">&#x1F4CD; Park Here</button>
+        <button type="button" class="set-tool-btn owner-only-row" id="car-mode-move-btn">&#x1F4CD; Park Here</button>
         <button type="button" class="set-tool-btn is-del" id="car-clear-prim" data-i18n="car_clear_btn" title="Clear saved car">Clear</button>
       </div>
     </div>
@@ -1626,8 +1622,8 @@
       </div>
       <div class="car-quick-row" id="car-quick-row" hidden>
         <button type="button" class="set-tool-btn" id="car-walk-now" style="flex:1">&#x1F6B6; <span data-i18n="car_walk_now">Walk Back</span></button>
-        <button type="button" class="set-tool-btn is-pay" id="car-walk-pay" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
-        <button type="button" class="set-tool-btn is-card" id="car-save-card-edit-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR">&#x1F5BC; Card</button>
+        <button type="button" class="set-tool-btn is-pay owner-only-row" id="car-walk-pay" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
+        <button type="button" class="set-tool-btn is-card owner-only-row" id="car-save-card-edit-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR">&#x1F5BC; Card</button>
         <button type="button" class="set-tool-btn is-del" id="car-clear-btn" data-i18n="car_clear_btn" title="Clear saved car">Clear</button>
       </div>
     </div>

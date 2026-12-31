@@ -2887,24 +2887,52 @@
       return false;
     };
 
-    const nodeMap = Object.create(null);
-    const decodedNodes = [];
-    for (let i = 0; i < graph.nodes.length; i++) {
-      const n = graph.nodes[i];
-      if (!n || !n.id) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
-      let nodeCode = n.code;
-      if (!nodeCode && isFinite(Number(n.lat)) && isFinite(Number(n.lon))) {
-        try { nodeCode = encode(Number(n.lat), Number(n.lon), { floor: n.floor || "U0" }).code; } catch (_) {}
+    const rcRoot = (opts._routeCache && typeof opts._routeCache === "object") ? opts._routeCache : null;
+    let gCache = null;
+    if (rcRoot) {
+      if (!rcRoot.graphs) rcRoot.graphs = new Map();
+      let perG = rcRoot.graphs.get(graph);
+      const cacheKey = (ignoreStaticBlocks ? "1" : "0") + "|" + (graphOfficial ? "1" : "0");
+      if (!perG) { perG = Object.create(null); rcRoot.graphs.set(graph, perG); }
+      if (perG[cacheKey] && perG[cacheKey].nodeCount === graph.nodes.length && perG[cacheKey].edgeCount === graph.edges.length) {
+        gCache = perG[cacheKey];
+      } else {
+        gCache = { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, nodeMap: null, decodedNodes: null, shaftAdj: null, floorsRef: null, geomByFl: null, entRetailWalls: null, edgeWallHits: null };
+        perG[cacheKey] = gCache;
       }
-      if (!nodeCode) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
-      let dec;
-      try { dec = decode(nodeCode); } catch (err) {
-        return { ok: false, error: "Invalid IndoorStep on venue node '" + n.id + "': " + err.message };
+    }
+
+    let nodeMap;
+    let decodedNodes;
+    if (gCache && gCache.nodeMap && gCache.decodedNodes) {
+      nodeMap = gCache.nodeMap;
+      decodedNodes = gCache.decodedNodes;
+    } else {
+      nodeMap = Object.create(null);
+      decodedNodes = [];
+      for (let i = 0; i < graph.nodes.length; i++) {
+        const n = graph.nodes[i];
+        if (!n || !n.id) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
+        let nodeCode = n.code;
+        if (!nodeCode && isFinite(Number(n.lat)) && isFinite(Number(n.lon))) {
+          try { nodeCode = encode(Number(n.lat), Number(n.lon), { floor: n.floor || "U0" }).code; } catch (_) {}
+        }
+        if (!nodeCode) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
+        let dec;
+        try { dec = decode(nodeCode); } catch (err) {
+          return { ok: false, error: "Invalid IndoorStep on venue node '" + n.id + "': " + err.message };
+        }
+        const nAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(n) : n, { isOfficial: graphOfficial });
+        const nFl = dec.floor || n.floor || "U0";
+        const nVi = parseVerticalInfo(nFl);
+        let nFlN = 0;
+        if (nVi && nVi.kind === "floor") nFlN = nVi.signedValue;
+        else { const fm = String(nFl).toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/); if (fm) nFlN = (fm[1] === "D" ? -1 : 1) * parseFloat(fm[2]); }
+        const entry = Object.assign({}, n, { code: nodeCode, dec: dec, lat: dec.lat, lon: dec.lon, floor: nFl, _acc: nAcc, _flN: nFlN });
+        nodeMap[n.id] = entry;
+        decodedNodes.push(entry);
       }
-      const nAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(n) : n, { isOfficial: graphOfficial });
-      const entry = Object.assign({}, n, { code: nodeCode, dec: dec, lat: dec.lat, lon: dec.lon, floor: dec.floor || n.floor || "U0", _acc: nAcc });
-      nodeMap[n.id] = entry;
-      decodedNodes.push(entry);
+      if (gCache) { gCache.nodeMap = nodeMap; gCache.decodedNodes = decodedNodes; }
     }
 
     // Full vertical shaft outage propagation: blocking ANY lift/escalator/stairs landing node
@@ -2916,17 +2944,23 @@
       if (k === "escalator" || k === "stairs") return k;
       return "";
     };
-    const shaftAdj = Object.create(null);
-    for (let i = 0; i < graph.edges.length; i++) {
-      const e = graph.edges[i];
-      const a = nodeMap[e.from], b = nodeMap[e.to];
-      if (!a || !b || a.floor === b.floor) continue;
-      const et = String(e.type || e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
-      if (et !== "lift" && et !== "elevator" && et !== "passenger_lift" && et !== "platform_lift" && et !== "escalator" && et !== "stairs") continue;
-      if (!shaftAdj[a.id]) shaftAdj[a.id] = [];
-      if (!shaftAdj[b.id]) shaftAdj[b.id] = [];
-      shaftAdj[a.id].push(b.id);
-      shaftAdj[b.id].push(a.id);
+    let shaftAdj;
+    if (gCache && gCache.shaftAdj) {
+      shaftAdj = gCache.shaftAdj;
+    } else {
+      shaftAdj = Object.create(null);
+      for (let i = 0; i < graph.edges.length; i++) {
+        const e = graph.edges[i];
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        if (!a || !b || a.floor === b.floor) continue;
+        const et = String(e.type || e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
+        if (et !== "lift" && et !== "elevator" && et !== "passenger_lift" && et !== "platform_lift" && et !== "escalator" && et !== "stairs") continue;
+        if (!shaftAdj[a.id]) shaftAdj[a.id] = [];
+        if (!shaftAdj[b.id]) shaftAdj[b.id] = [];
+        shaftAdj[a.id].push(b.id);
+        shaftAdj[b.id].push(a.id);
+      }
+      if (gCache) gCache.shaftAdj = shaftAdj;
     }
     const shaftBlockedIds = Object.create(null);
     const seedQueue = [];
@@ -3215,10 +3249,12 @@
       return best;
     };
     const RETAIL_ENT_WALL_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
-    const geomByFl = Object.create(null);
+    const canUseFloorCache = Boolean(gCache && Array.isArray(opts.indoorFloors) && gCache.floorsRef === opts.indoorFloors && gCache.geomByFl && gCache.entRetailWalls);
+    const geomByFl = canUseFloorCache ? gCache.geomByFl : Object.create(null);
     const shopInteriorEntIds = Object.create(null);
     const startEndOwnWalls = Object.create(null);
     if (Array.isArray(opts.indoorFloors)) {
+      if (!canUseFloorCache) {
       const NON_WALL_CATS = { shell: 1, corridor: 1, skybridge: 1, entrance: 1, exit: 1, gate: 1, lobby: 1, atrium: 1, foyer: 1, concourse: 1, walkway: 1, plaza: 1, courtyard: 1, forecourt: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, transit: 1 };
       const ringAreaM2 = function (ring) {
         if (!Array.isArray(ring) || ring.length < 4) return 0;
@@ -3302,6 +3338,7 @@
         });
         geomByFl[fk] = { shells: shells, corrPolys: corrPolys, walls: walls };
       }
+      }
       const PUBLIC_ENT_LBL_RE = /\b(?:main|north|south|east|west|central|car\s*park|station|terminal|atrium|lobby|plaza|gate|concourse)\b/i;
       const epOwnNodes = [startSnap.node, endSnap.node];
       for (let ei = 0; ei < epOwnNodes.length; ei++) {
@@ -3317,33 +3354,80 @@
           }
         }
       }
-      for (let ni = 0; ni < decodedNodes.length; ni++) {
-        const nd = decodedNodes[ni];
-        if (!nd) continue;
-        const nk = String(nd.kind || "").toLowerCase();
-        if (nk !== "entrance" && nk !== "exit" && nk !== "gate") continue;
-        const fkNd = String(nd.floor || "U0").trim().toUpperCase();
-        const gFl = geomByFl[fkNd];
-        if (!gFl || !gFl.walls.length) continue;
-        const isBareEnt = !PUBLIC_ENT_LBL_RE.test(String(nd.label || ""));
-        let touchesRetail = false, touchesOwnShop = false;
-        for (let wi = 0; wi < gFl.walls.length; wi++) {
-          const w = gFl.walls[wi];
-          if (!RETAIL_ENT_WALL_CATS[w.cat]) continue;
-          if ((nd.lon >= w.minX && nd.lon <= w.maxX && nd.lat >= w.minY && nd.lat <= w.maxY && ptInPolyRing(nd.lon, nd.lat, w.poly)) ||
-              (isBareEnt && distPtToPolyRingM(nd.lon, nd.lat, w.poly) <= 2.0)) {
-            touchesRetail = true;
-            if (startEndOwnWalls[fkNd + "|" + wi]) touchesOwnShop = true;
+      let entRetailWalls = canUseFloorCache ? gCache.entRetailWalls : null;
+      if (!entRetailWalls) {
+        entRetailWalls = [];
+        for (let ni = 0; ni < decodedNodes.length; ni++) {
+          const nd = decodedNodes[ni];
+          if (!nd) continue;
+          const nk = String(nd.kind || "").toLowerCase();
+          if (nk !== "entrance" && nk !== "exit" && nk !== "gate" && nk !== "doorway" && nk !== "door") continue;
+          const fkNd = String(nd.floor || "U0").trim().toUpperCase();
+          const gFl = geomByFl[fkNd];
+          if (!gFl || !gFl.walls.length) continue;
+          const isBareEnt = !PUBLIC_ENT_LBL_RE.test(String(nd.label || ""));
+          const wallKeys = [];
+          for (let wi = 0; wi < gFl.walls.length; wi++) {
+            const w = gFl.walls[wi];
+            if (!RETAIL_ENT_WALL_CATS[w.cat]) continue;
+            if ((nd.lon >= w.minX && nd.lon <= w.maxX && nd.lat >= w.minY && nd.lat <= w.maxY && ptInPolyRing(nd.lon, nd.lat, w.poly)) ||
+                (isBareEnt && distPtToPolyRingM(nd.lon, nd.lat, w.poly) <= 2.0)) {
+              wallKeys.push(fkNd + "|" + wi);
+            }
           }
+          if (wallKeys.length) entRetailWalls.push({ id: nd.id, wallKeys: wallKeys });
+        }
+        if (gCache) {
+          gCache.floorsRef = opts.indoorFloors;
+          gCache.geomByFl = geomByFl;
+          gCache.entRetailWalls = entRetailWalls;
+          gCache.edgeWallHits = new Array(graph.edges.length);
+        }
+      }
+      for (let ei = 0; ei < entRetailWalls.length; ei++) {
+        const entry = entRetailWalls[ei];
+        let touchesOwnShop = false;
+        for (let ki = 0; ki < entry.wallKeys.length; ki++) {
+          if (startEndOwnWalls[entry.wallKeys[ki]]) { touchesOwnShop = true; break; }
         }
         // Only block third-party shop doors as intermediate pass-throughs; ALWAYS allow entering/exiting the origin or destination shop's OWN front door!
-        if (touchesRetail && !touchesOwnShop) {
-          shopInteriorEntIds[nd.id] = true;
-        }
+        if (!touchesOwnShop) shopInteriorEntIds[entry.id] = true;
       }
     }
 
     // Build bidirectional adjacency list with weighted accessibility & outage filtering
+    const floorBandNum = function (flStr) {
+      const vi = parseVerticalInfo(flStr || "U0");
+      if (vi && vi.kind === "floor") return vi.signedValue;
+      const m = String(flStr || "U0").toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/);
+      return m ? ((m[1] === "D" ? -1 : 1) * parseFloat(m[2])) : 0;
+    };
+    const startFlN = floorBandNum(startSnap.node.floor);
+    const endFlN = floorBandNum(endSnap.node.floor);
+    const bandLo = Math.min(startFlN, endFlN);
+    const bandHi = Math.max(startFlN, endFlN);
+    const OUTDOOR_LBL_RE = /\b(crossing|crosswalk|outdoor|exterior)\b/i;
+    const PASSAGE_LBL_RE = /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i;
+    const TRANSIT_SAFE_KINDS = { corridor: 1, concourse: 1, walkway: 1, hallway: 1, atrium: 1, lobby: 1, foyer: 1, entrance: 1, exit: 1, doorway: 1, door: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, skybridge: 1, bridge: 1, gate: 1, transit: 1, parking: 1, car_park: 1, dropoff: 1, drop_off: 1, taxi: 1, forecourt: 1, courtyard: 1, plaza: 1, square: 1 };
+    const RETAIL_BLOCK_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
+    const PASS_THROUGH_ROOM_RE = /\b(?:link\s*corridor|concourse|atrium|passage|lobby|foyer|walkway|skybridge|footbridge|hallway|car[\s-]?park|parking|forecourt|courtyard|plaza|drop[\s-]?off)\b/i;
+    const NON_PASS_ROOM_RE = /\b(?:caf[eé]|coffee|bar|restaurant|kitchen|bistro|bakery|optician|jewel|boutique|store|shop|salon|clinic|bank|cinema)\b/i;
+    if (!gCache || !gCache.privReady) {
+      for (let i = 0; i < decodedNodes.length; i++) {
+        const dn = decodedNodes[i];
+        const dk = String(dn.kind || "room").toLowerCase();
+        const dc = String(dn.category || "").toLowerCase();
+        if (TRANSIT_SAFE_KINDS[dk] || dn.passThrough === true || TRANSIT_SAFE_KINDS[dc]) dn._isPrivBase = false;
+        else if (RETAIL_BLOCK_CATS[dc]) dn._isPrivBase = true;
+        else {
+          const lbl = String(dn.label || "");
+          dn._isPrivBase = !(PASS_THROUGH_ROOM_RE.test(lbl) && !NON_PASS_ROOM_RE.test(lbl));
+        }
+      }
+      if (gCache) gCache.privReady = true;
+    }
+    if (gCache && !gCache.edgeMeta) gCache.edgeMeta = new Array(graph.edges.length);
+
     const adj = Object.create(null);
     for (let i = 0; i < decodedNodes.length; i++) adj[decodedNodes[i].id] = [];
     for (let i = 0; i < graph.edges.length; i++) {
@@ -3352,16 +3436,44 @@
       if (!isTierPermitted(e.accessTier)) continue;
       const a = nodeMap[e.from], b = nodeMap[e.to];
       if (!a || !b || isNodeBlocked(a) || isNodeBlocked(b)) continue;
-      const rawEtype = String(e.type || "").toLowerCase();
-      const ekind = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
-      const etype = rawEtype || (ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift" ? "lift" : (ekind === "escalator" || ekind === "stairs" || ekind === "ramp" ? ekind : "corridor"));
-      const crossesFloor = a.floor !== b.floor;
+      let em = gCache ? gCache.edgeMeta[i] : null;
+      if (!em) {
+        const rawEtype = String(e.type || "").toLowerCase();
+        const ekind0 = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
+        const etype0 = rawEtype || (ekind0 === "passenger_lift" || ekind0 === "platform_lift" || ekind0 === "lift" ? "lift" : (ekind0 === "escalator" || ekind0 === "stairs" || ekind0 === "ramp" ? ekind0 : "corridor"));
+        const crosses0 = a.floor !== b.floor;
+        const eAcc0 = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
+        const rawH0 = haversineMeters(a.lat, a.lon, b.lat, b.lon);
+        const rawMetersNum = (typeof e.meters === "number" && isFinite(e.meters))
+          ? e.meters
+          : ((typeof e.meters === "string" && e.meters.trim() !== "" && isFinite(Number(e.meters))) ? Number(e.meters) : NaN);
+        const distM0 = (isFinite(rawMetersNum) && rawMetersNum > 0) ? rawMetersNum : (crosses0 ? Math.max(3, rawH0) : rawH0);
+        const rawEnv = String(e.environment || "").toLowerCase();
+        const isOut0 = Boolean(
+          rawEnv === "outdoor" ||
+          e.outdoor === true ||
+          etype0 === "outdoor" ||
+          etype0 === "street" ||
+          ekind0 === "outdoor" ||
+          (!crosses0 && rawEnv !== "indoor" && OUTDOOR_LBL_RE.test(String(e.label || "")))
+        );
+        const edgeEnv0 = (rawEnv === "indoor" || rawEnv === "outdoor" || rawEnv === "portal")
+          ? rawEnv
+          : (isOut0 ? "outdoor" : ((ekind0 === "skybridge" || etype0 === "skybridge") ? "indoor" : ""));
+        const isPass0 = Boolean(
+          e.isBuildingPassage === true ||
+          ekind0 === "skybridge" || etype0 === "skybridge" ||
+          PASSAGE_LBL_RE.test(String(e.label || ""))
+        );
+        em = { ekind: ekind0, etype: etype0, crossesFloor: crosses0, eAcc: eAcc0, rawH: rawH0, distM: distM0, isOutdoorEdge: isOut0, edgeEnv: edgeEnv0, isPassageEdge: isPass0 };
+        if (gCache) gCache.edgeMeta[i] = em;
+      }
+      const ekind = em.ekind, etype = em.etype, crossesFloor = em.crossesFloor, eAcc = em.eAcc, distM = em.distM, isOutdoorEdge = em.isOutdoorEdge, edgeEnv = em.edgeEnv, isPassageEdge = em.isPassageEdge;
       if (skipLifts && (etype === "lift" || etype === "elevator" || ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift" || (crossesFloor && (a.kind === "lift" || a.kind === "elevator" || b.kind === "lift" || b.kind === "elevator")))) continue;
-      const eAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
       if (crossesFloor) {
         const vCat = classifyVertType(e);
         if (vCat) {
-          const hM = haversineMeters(a.lat, a.lon, b.lat, b.lon);
+          const hM = em.rawH;
           const fp = a.floor < b.floor ? (a.floor + "|" + b.floor) : (b.floor + "|" + a.floor);
           const fpKey = fp + "|" + vCat;
           const bestA = vertMinByNodeFp[a.id + "|" + fpKey];
@@ -3376,61 +3488,48 @@
       const endpointIsNonSfVert = (a.kind === "escalator" || a.kind === "stairs" || b.kind === "escalator" || b.kind === "stairs");
       if (stepFree) {
         if (etype === "stairs" || etype === "escalator" || etype === "steps" || ekind === "stairs" || ekind === "escalator" || ekind === "steps" || eAcc.state === "blocked") continue;
-        // Cross-floor transitions in Step-Free mode MUST use a passenger lift, ramp, or step-free skybridge — NEVER escalators, stairs, or mislabeled shafts!
+        // Cross-floor transitions in Step-Free mode MUST use a passenger lift, ramp, or step-free skybridge: never escalators, stairs, or mislabeled shafts!
         if (crossesFloor && ((etype !== "lift" && etype !== "ramp" && etype !== "skybridge" && ekind !== "skybridge") || endpointIsNonSfVert)) continue;
       }
-      const rawH = haversineMeters(a.lat, a.lon, b.lat, b.lon);
-      const rawMetersNum = (typeof e.meters === "number" && isFinite(e.meters))
-        ? e.meters
-        : ((typeof e.meters === "string" && e.meters.trim() !== "" && isFinite(Number(e.meters))) ? Number(e.meters) : NaN);
-      const distM = (isFinite(rawMetersNum) && rawMetersNum > 0) ? rawMetersNum : (crossesFloor ? Math.max(3, rawH) : rawH);
-      const floorBandNum = function (flStr) {
-        const vi = parseVerticalInfo(flStr || "U0");
-        if (vi && vi.kind === "floor") return vi.signedValue;
-        const m = String(flStr || "U0").toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/);
-        return m ? ((m[1] === "D" ? -1 : 1) * parseFloat(m[2])) : 0;
-      };
-      const startFlN = floorBandNum(startSnap.node.floor);
-      const endFlN = floorBandNum(endSnap.node.floor);
-      const bandLo = Math.min(startFlN, endFlN);
-      const bandHi = Math.max(startFlN, endFlN);
-      // Strongly prefer staying inside the indoor building whenever an indoor route (corridor or skybridge) exists:
-      // penalize explicit outdoor street crossings & concave shell-exiting chords while still keeping them usable when no indoor path exists!
-      // Note: Do NOT penalize bare "street"/"road" in indoor walkway names (e.g. Westfield's "The Street" concourse!).
-      const rawEnv = String(e.environment || "").toLowerCase();
-      const isOutdoorEdge = Boolean(
-        rawEnv === "outdoor" ||
-        e.outdoor === true ||
-        etype === "outdoor" ||
-        etype === "street" ||
-        ekind === "outdoor" ||
-        (!crossesFloor && rawEnv !== "indoor" && /\b(crossing|crosswalk|outdoor|exterior)\b/i.test(String(e.label || "")))
-      );
-      const edgeEnv = (rawEnv === "indoor" || rawEnv === "outdoor" || rawEnv === "portal")
-        ? rawEnv
-        : (isOutdoorEdge ? "outdoor" : ((ekind === "skybridge" || etype === "skybridge") ? "indoor" : ""));
       const isShellCut = e.cutsOutsideShell === true;
       let isWallCut = e.piercesWall === true;
-      const isPassageEdge = Boolean(
-        e.isBuildingPassage === true ||
-        ekind === "skybridge" || etype === "skybridge" ||
-        /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i.test(String(e.label || ""))
-      );
       const isMultiBldgFl = Boolean(geomByFl[a.floor] && geomByFl[a.floor].shells && geomByFl[a.floor].shells.length >= 2);
       // Detect unflagged same-floor edges (both indoor AND outdoor campus walkways!) cutting directly across solid room/building polygons
       if (!isWallCut && !crossesFloor && !isPassageEdge && (!isOutdoorEdge || isMultiBldgFl) && distM >= 6 && geomByFl[a.floor] && geomByFl[a.floor].walls.length) {
-        const flWList = geomByFl[a.floor].walls;
-        const eMinX = Math.min(a.lon, b.lon), eMaxX = Math.max(a.lon, b.lon);
-        const eMinY = Math.min(a.lat, b.lat), eMaxY = Math.max(a.lat, b.lat);
         const bothCampusCorridors = isMultiBldgFl && a.kind === "corridor" && b.kind === "corridor";
-        for (let wi = 0; wi < flWList.length; wi++) {
-          if (!bothCampusCorridors && startEndOwnWalls[a.floor + "|" + wi]) continue;
-          const w = flWList[wi];
-          if (eMaxX < w.minX || eMinX > w.maxX || eMaxY < w.minY || eMinY > w.maxY) continue;
-          const aInW = a.lon >= w.minX && a.lon <= w.maxX && a.lat >= w.minY && a.lat <= w.maxY && ptInPolyRing(a.lon, a.lat, w.poly);
-          const bInW = b.lon >= w.minX && b.lon <= w.maxX && b.lat >= w.minY && b.lat <= w.maxY && ptInPolyRing(b.lon, b.lat, w.poly);
-          if (!bothCampusCorridors && (aInW || bInW)) continue;
-          if (segCutsRoom(a, b, w.poly, distM)) { isWallCut = true; break; }
+        const useEdgeCache = Boolean(gCache && gCache.floorsRef === opts.indoorFloors && gCache.edgeWallHits);
+        if (useEdgeCache && gCache.edgeWallHits[i] !== undefined) {
+          const hits = gCache.edgeWallHits[i];
+          if (hits !== null) {
+            for (let hi = 0; hi < hits.length; hi++) {
+              if (bothCampusCorridors || !startEndOwnWalls[hits[hi]]) { isWallCut = true; break; }
+            }
+          }
+        } else {
+          const flWList = geomByFl[a.floor].walls;
+          const eMinX = Math.min(a.lon, b.lon), eMaxX = Math.max(a.lon, b.lon);
+          const eMinY = Math.min(a.lat, b.lat), eMaxY = Math.max(a.lat, b.lat);
+          let hitKeys = null;
+          for (let wi = 0; wi < flWList.length; wi++) {
+            if (!useEdgeCache && !bothCampusCorridors && startEndOwnWalls[a.floor + "|" + wi]) continue;
+            const w = flWList[wi];
+            if (eMaxX < w.minX || eMinX > w.maxX || eMaxY < w.minY || eMinY > w.maxY) continue;
+            const aInW = a.lon >= w.minX && a.lon <= w.maxX && a.lat >= w.minY && a.lat <= w.maxY && ptInPolyRing(a.lon, a.lat, w.poly);
+            const bInW = b.lon >= w.minX && b.lon <= w.maxX && b.lat >= w.minY && b.lat <= w.maxY && ptInPolyRing(b.lon, b.lat, w.poly);
+            if (!bothCampusCorridors && (aInW || bInW)) continue;
+            if (segCutsRoom(a, b, w.poly, distM)) {
+              const wk = a.floor + "|" + wi;
+              if (useEdgeCache) {
+                if (!hitKeys) hitKeys = [];
+                hitKeys.push(wk);
+                if (bothCampusCorridors || !startEndOwnWalls[wk]) isWallCut = true;
+              } else {
+                isWallCut = true;
+                break;
+              }
+            }
+          }
+          if (useEdgeCache) gCache.edgeWallHits[i] = hitKeys;
         }
       }
       // Charge the full outdoorDetourEquivM (+220 m) ONCE on indoor->outdoor transitions inside Dijkstra
@@ -3439,20 +3538,11 @@
       const outdoorEffPen = isOutdoorEdge ? Math.max(0.5, distM * 0.08) : 0;
       const outdoorPen = isOutdoorEdge ? Math.max(0.5, distM * 0.08) : (isShellCut ? 25000 : 0);
       const wallPiercePen = isWallCut ? 50000 : 0;
-      const TRANSIT_SAFE_KINDS = { corridor: 1, concourse: 1, walkway: 1, hallway: 1, atrium: 1, lobby: 1, foyer: 1, entrance: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, skybridge: 1, bridge: 1, gate: 1, transit: 1, parking: 1, car_park: 1, dropoff: 1, drop_off: 1, taxi: 1, forecourt: 1, courtyard: 1, plaza: 1, square: 1 };
-      const RETAIL_BLOCK_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
       const isPrivateTransitNode = function (dstNode) {
         if (!dstNode || dstNode.id === endSnap.node.id || dstNode.id === startSnap.node.id) return false;
         // Single-shop interior entrance doors (e.g. OSM entrance=yes inside Radley London / Slim Chickens) are NEVER public pass-through tunnels!
         if (shopInteriorEntIds[dstNode.id]) return true;
-        const dstKindLow = String(dstNode.kind || "room").toLowerCase();
-        if (TRANSIT_SAFE_KINDS[dstKindLow]) return false;
-        const dstCatLow = String(dstNode.category || "").toLowerCase();
-        if (dstNode.passThrough === true || TRANSIT_SAFE_KINDS[dstCatLow]) return false;
-        if (RETAIL_BLOCK_CATS[dstCatLow]) return true;
-        const isPassThroughRoom = /\b(?:link\s*corridor|concourse|atrium|passage|lobby|foyer|walkway|skybridge|footbridge|hallway|car[\s-]?park|parking|forecourt|courtyard|plaza|drop[\s-]?off)\b/i.test(String(dstNode.label || "")) &&
-          !/\b(?:caf[eé]|coffee|bar|restaurant|kitchen|bistro|bakery|optician|jewel|boutique|store|shop|salon|clinic|bank|cinema)\b/i.test(String(dstNode.label || ""));
-        return !isPassThroughRoom;
+        return Boolean(dstNode._isPrivBase);
       };
       const isUnvBridge = Boolean(e.unverifiedBridge === true);
       const isInfShaft = Boolean(e.inferredShaft === true);
@@ -3462,8 +3552,8 @@
         // Lexicographic tuple components: [hardDelta, unvDelta, offBandDelta, effCost]
         // Prevents flat-scalar penalty collisions on large venues (>500 m airports/campuses) while keeping
         // outdoor vs indoor (220 m equiv) and vertical effort cleanly comparable inside effCost!
-        const srcFlN = floorBandNum(srcNode.floor);
-        const dstFlN = floorBandNum(dstNode.floor);
+        const srcFlN = srcNode._flN;
+        const dstFlN = dstNode._flN;
         const isOffBand = Boolean(crossesFloor && (dstFlN < bandLo || dstFlN > bandHi));
         const offBandPen = isOffBand ? 450 : 0;
         const isWrongDirVert = Boolean(crossesFloor && startFlN !== endFlN && ((endFlN > startFlN && dstFlN < srcFlN) || (endFlN < startFlN && dstFlN > srcFlN)));
@@ -3525,7 +3615,7 @@
     // wired 43 m behind the block when a wall-free corridor sits 8 m outside its storefront, or entrances wired 30 m away from a 0 m corridor!).
     if (Array.isArray(opts.indoorFloors)) {
       const epPair = [startSnap.node, endSnap.node];
-      const SKIP_DOORWAY_KINDS = { corridor: 1, lift: 1, elevator: 1, stairs: 1, escalator: 1, ramp: 1, skybridge: 1, parking: 1, car_park: 1, transit: 1, bus: 1, train: 1, station: 1 };
+      const SKIP_DOORWAY_KINDS = { corridor: 1, lift: 1, elevator: 1, stairs: 1, escalator: 1, ramp: 1, skybridge: 1, parking: 1, car_park: 1, transit: 1, bus: 1, train: 1, station: 1, doorway: 1, door: 1 };
       for (let ei = 0; ei < epPair.length; ei++) {
         const ep = epPair[ei];
         if (!ep || !adj[ep.id]) continue;
@@ -3546,7 +3636,7 @@
             if (nbNd.kind === "corridor") {
               const dm = haversineMeters(ep.lat, ep.lon, nbNd.lat, nbNd.lon);
               if (dm < minWiredCorM) minWiredCorM = dm;
-            } else if (nbNd.kind === "entrance" || nbNd.kind === "exit") {
+            } else if (nbNd.kind === "entrance" || nbNd.kind === "exit" || nbNd.kind === "doorway" || nbNd.kind === "door") {
               hasExplicitDoorEp = true;
             }
           }
@@ -3633,8 +3723,9 @@
           }
           if (!wallFree) continue;
           const vAcc = { state: "verified_step_free", penalty: 0, trustPenalty: 0, kind: "corridor" };
-          adj[ep.id].push({ to: cn.id, type: "corridor", kind: "corridor", environment: "indoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: cn.label || "Corridor", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
-          adj[cn.id].push({ to: ep.id, type: "corridor", kind: "corridor", environment: "indoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: ep.label || "Doorway", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
+          const rtEnv = (cn.environment === "outdoor" || ep.environment === "outdoor") ? "outdoor" : "indoor";
+          adj[ep.id].push({ to: cn.id, type: "corridor", kind: "corridor", environment: rtEnv, isOutdoor: rtEnv === "outdoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: cn.label || "Corridor", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
+          adj[cn.id].push({ to: ep.id, type: "corridor", kind: "corridor", environment: rtEnv, isOutdoor: rtEnv === "outdoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: ep.label || "Doorway", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
           added++;
         }
       }
@@ -4404,43 +4495,70 @@
     }
 
     // Enrich origin & target metadata from directory spots when present
-    const decodedDir = [];
-    for (let i = 0; i < spots.length; i++) {
-      const sp = spots[i];
-      if (!sp || !sp.code) continue;
-      let d;
-      try { d = decode(sp.code); } catch (e) { continue; }
-      const item = {
-        id: sp.id || ("sp_" + i),
-        code: d.code,
-        origCode: sp.origCode || "",
-        dec: d,
-        lat: d.lat,
-        lon: d.lon,
-        floor: d.floor || "",
-        spot: d.spot || "",
-        label: sp.label || d.spot || d.code,
-        building: sp.building || "",
-        bldgNorm: normBldg(sp.building),
-        category: String(sp.category || "other").toLowerCase(),
-        accessibility: sp.accessibility,
-        blocked: Boolean(sp.blocked),
-        note: sp.note || "",
-        portalDirection: sp.portalDirection ? String(sp.portalDirection).toLowerCase() : "",
-        status: String(sp.status || "official").toLowerCase(),
-        isOfficial: String(sp.status || "official").toLowerCase() === "official"
-      };
-      if (item.code === targetObj.code) {
-        if (!targetObj.building && item.building) targetObj.building = item.building;
-        if (!targetObj.category && item.category) targetObj.category = item.category;
-        if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && item.label) targetObj.label = item.label;
+    const rcArea = (opts._routeCache && typeof opts._routeCache === "object") ? opts._routeCache : null;
+    let decodedDir;
+    let dirByCode = null;
+    if (rcArea && rcArea.spotsRef === spots && Array.isArray(rcArea.decodedDir) && rcArea.dirByCode) {
+      decodedDir = rcArea.decodedDir;
+      dirByCode = rcArea.dirByCode;
+      const tHit = dirByCode[targetObj.code];
+      if (tHit) {
+        if (!targetObj.building && tHit.building) targetObj.building = tHit.building;
+        if (!targetObj.category && tHit.category) targetObj.category = tHit.category;
+        if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && tHit.label) targetObj.label = tHit.label;
       }
-      if (item.code === fromObj.code) {
-        if (!fromObj.building && item.building) fromObj.building = item.building;
-        if (!fromObj.category && item.category) fromObj.category = item.category;
-        if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && item.label) fromObj.label = item.label;
+      const fHit = dirByCode[fromObj.code];
+      if (fHit) {
+        if (!fromObj.building && fHit.building) fromObj.building = fHit.building;
+        if (!fromObj.category && fHit.category) fromObj.category = fHit.category;
+        if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && fHit.label) fromObj.label = fHit.label;
       }
-      decodedDir.push(item);
+    } else {
+      decodedDir = [];
+      dirByCode = rcArea ? Object.create(null) : null;
+      for (let i = 0; i < spots.length; i++) {
+        const sp = spots[i];
+        if (!sp || !sp.code) continue;
+        let d;
+        try { d = decode(sp.code); } catch (e) { continue; }
+        const item = {
+          id: sp.id || ("sp_" + i),
+          code: d.code,
+          origCode: sp.origCode || "",
+          dec: d,
+          lat: d.lat,
+          lon: d.lon,
+          floor: d.floor || "",
+          spot: d.spot || "",
+          label: sp.label || d.spot || d.code,
+          building: sp.building || "",
+          bldgNorm: normBldg(sp.building),
+          category: String(sp.category || "other").toLowerCase(),
+          accessibility: sp.accessibility,
+          blocked: Boolean(sp.blocked),
+          note: sp.note || "",
+          portalDirection: sp.portalDirection ? String(sp.portalDirection).toLowerCase() : "",
+          status: String(sp.status || "official").toLowerCase(),
+          isOfficial: String(sp.status || "official").toLowerCase() === "official"
+        };
+        if (dirByCode && !dirByCode[item.code]) dirByCode[item.code] = item;
+        if (item.code === targetObj.code) {
+          if (!targetObj.building && item.building) targetObj.building = item.building;
+          if (!targetObj.category && item.category) targetObj.category = item.category;
+          if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && item.label) targetObj.label = item.label;
+        }
+        if (item.code === fromObj.code) {
+          if (!fromObj.building && item.building) fromObj.building = item.building;
+          if (!fromObj.category && item.category) fromObj.category = item.category;
+          if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && item.label) fromObj.label = item.label;
+        }
+        decodedDir.push(item);
+      }
+      if (rcArea) {
+        rcArea.spotsRef = spots;
+        rcArea.decodedDir = decodedDir;
+        rcArea.dirByCode = dirByCode;
+      }
     }
 
     const directNav = navigate3D(fromObj.dec, targetObj.dec, { units: units });
@@ -4781,7 +4899,8 @@
       stepFree: stepFree, units: units, avoidNodes: avoidNodes, avoidCodes: avoidCodes, avoidEdges: opts.avoidEdges,
       edgePenalties: opts.edgePenalties,
       allowClosedEndpoint: allowClosedEndpoint, indoorFloors: opts.indoorFloors, allowedTiers: opts.allowedTiers,
-      disableAllLifts: disableAllLifts, avoidLiftsPreference: Boolean(opts.avoidLiftsPreference), emergencyMode: emergencyMode, sameFloorOnly: Boolean(opts.sameFloorOnly)
+      disableAllLifts: disableAllLifts, avoidLiftsPreference: Boolean(opts.avoidLiftsPreference), emergencyMode: emergencyMode, sameFloorOnly: Boolean(opts.sameFloorOnly),
+      _routeCache: opts._routeCache
     };
     const isPortalBlockedBase = function (n) {
       if (!n || n.blocked === true || n.publicAccess === false) return true;

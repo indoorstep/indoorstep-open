@@ -1543,15 +1543,22 @@ body.has-pin-card .first-welcome-bar,body.has-mm-panel .first-welcome-bar,body.h
 :root[data-theme="dark"] .scope-cat-chip:hover{background:#232B24}
 :root[data-theme="dark"] .scope-cat-chip.active{background:#2563EB;border-color:#60A5FA;color:#fff}
 
-.dp-scope-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:11.5px;font-weight:700}
+.dp-scope-bar{display:none;align-items:center;justify-content:center;padding:3px;border-radius:10px;background:var(--soft,#F1F5F9);border:1px solid var(--line,rgba(15,23,42,.1));color:var(--navy,#0F172A);font-size:11.5px;font-weight:700}
 .dp-scope-bar.show{display:flex}
-.dp-scope-bar.is-global{background:#EFF6FF;border-color:#BFDBFE;color:#1E40AF}
-.dp-scope-l{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dp-scope-btn{border:none;border-radius:999px;background:rgba(6,95,70,.12);color:inherit;font-family:var(--sans);font-size:11px;font-weight:800;padding:3px 9px;cursor:pointer;white-space:nowrap;flex-shrink:0}
-.dp-scope-btn:hover{background:rgba(6,95,70,.22)}
-.dp-scope-bar.is-global .dp-scope-btn{background:rgba(30,64,175,.12)}
-:root[data-theme="dark"] .dp-scope-bar{background:rgba(16,185,129,.16);border-color:rgba(52,211,153,.35);color:#A7F3D0}
-:root[data-theme="dark"] .dp-scope-bar.is-global{background:rgba(37,99,235,.18);border-color:rgba(96,165,250,.38);color:#BFDBFE}
+.dp-scope-bar.is-global{background:var(--soft,#EFF6FF);border-color:rgba(37,99,235,.22)}
+.dp-scope-seg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:3px;width:100%}
+.dp-scope-tab{appearance:none;border:none;border-radius:7px;background:transparent;color:var(--muted,#475569);font-family:var(--sans);font-size:11.4px;font-weight:700;padding:5px 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;transition:background .14s,color .14s,box-shadow .14s}
+.dp-scope-tab>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-scope-tab:hover{color:var(--navy,#0F172A)}
+.dp-scope-tab.active{background:#FFFFFF;color:#065F46;box-shadow:0 1px 3px rgba(15,23,42,.12);font-weight:800}
+.dp-scope-bar.is-global .dp-scope-tab.active{color:#1D4ED8}
+.dp-ac-sec-hdr,.ac-sec-hdr{display:flex;align-items:center;gap:6px;padding:6px 12px 4px;font-size:10.6px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#64748B);background:var(--soft,#F8FAFC);border-top:1px solid var(--line,rgba(15,23,42,.08));border-bottom:1px solid var(--line,rgba(15,23,42,.06))}
+:root[data-theme="dark"] .dp-scope-bar{background:#18212F;border-color:#2B384C;color:#E2E8F0}
+:root[data-theme="dark"] .dp-scope-bar.is-global{background:#172338;border-color:rgba(96,165,250,.32)}
+:root[data-theme="dark"] .dp-scope-tab{color:#94A3B8}
+:root[data-theme="dark"] .dp-scope-tab.active{background:#263449;color:#6EE7B7;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .dp-scope-bar.is-global .dp-scope-tab.active{color:#93C5FD}
+:root[data-theme="dark"] .dp-ac-sec-hdr,:root[data-theme="dark"] .ac-sec-hdr{background:#141C28;color:#94A3B8;border-color:rgba(255,255,255,.08)}
 
 .dp-far-card{background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;color:#78350F;font-size:12.4px;line-height:1.45}
 .dp-far-card h4{margin:0;font-size:13.2px;font-weight:900;color:#92400E;display:flex;align-items:center;gap:6px}
@@ -2963,8 +2970,10 @@ body.has-dir-picking .dp-top-card .dp-scope-bar.show,
 .dp-sheet-handle{display:none;width:100%;border:none;background:transparent;padding:7px 0 4px;cursor:pointer;justify-content:center;align-items:center;flex-shrink:0}
 .dp-sheet-handle span{width:38px;height:4px;border-radius:99px;background:#CBD5E1;display:block}
 :root[data-theme="dark"] .dp-sheet-handle span{background:#475569}
-.dp-foot-prim-row{display:flex;align-items:center;gap:7px}
-.dp-foot-prim-row .dp-start-btn{flex:1 1 auto;min-width:0;border-radius:999px;padding:9px 14px;font-size:13.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-foot-prim-row{display:flex;align-items:center;gap:6px}
+.dp-foot-prim-row .dp-start-btn{flex:1 1 auto;min-width:0;height:38px;border-radius:999px;padding:0 14px;font-size:13.4px;font-weight:700;gap:6px;white-space:nowrap;overflow:hidden}
+.dp-foot-prim-row .dp-start-btn .ui-ic{flex-shrink:0}
+.dp-foot-prim-row .dp-start-btn .dp-start-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dp-foot-prim-row .info-ic-btn{width:38px;height:38px;font-size:15px;flex-shrink:0}
 .dp-steps-btn{display:none;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy);font-family:var(--sans);font-size:12.6px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .14s}
 .dp-steps-btn:hover{border-color:#0068E8;color:#0068E8;background:#EFF6FF}
@@ -2973,17 +2982,17 @@ body.has-dir-picking .dp-top-card .dp-scope-bar.show,
 .dp-share-ic-btn:hover{border-color:#0068E8;background:#EFF6FF}
 :root[data-theme="dark"] .dp-steps-btn,:root[data-theme="dark"] .dp-share-ic-btn{background:#232924;border-color:#353E36;color:#E2E8F0}
 :root[data-theme="dark"] .dp-steps-btn.is-open{background:rgba(37,99,235,.26);border-color:#60A5FA;color:#DBEAFE}
-@media(max-width:440px){
+@media(max-width:480px){
   .dp-foot-prim-row{gap:5px}
-  .dp-foot-prim-row .dp-start-btn{padding:8px 10px;font-size:12px;gap:4px}
-  .dp-steps-btn{height:35px;padding:0 8px;font-size:11.6px;gap:4px}
-  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:33px;height:33px;font-size:13.5px}
+  .dp-foot-prim-row .dp-start-btn{height:36px;padding:0 12px;font-size:12.8px;gap:5px}
+  .dp-steps-btn{height:36px;padding:0 10px;font-size:12px;gap:4px}
+  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:36px;height:36px;font-size:14px}
 }
 @media(max-width:380px){
   .dp-foot-prim-row{gap:4px}
-  .dp-foot-prim-row .dp-start-btn{padding:8px 7px;font-size:11.2px;gap:3px}
-  .dp-steps-btn{height:34px;padding:0 6px;font-size:11px;gap:3px}
-  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:30px;height:30px;font-size:12.5px}
+  .dp-foot-prim-row .dp-start-btn{height:34px;padding:0 10px;font-size:12.2px;gap:4px}
+  .dp-steps-btn{height:34px;padding:0 8px;font-size:11.5px;gap:3px}
+  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:32px;height:32px;font-size:13px}
 }
 @media(max-width:360px){
   #wayfind-modal .wf-foot-row{gap:3px!important}
@@ -2993,10 +3002,10 @@ body.has-dir-picking .dp-top-card .dp-scope-bar.show,
   #wayfind-modal .wf-foot-row #wf-lost-btn{padding:0 7px!important;flex:0 0 auto!important}
   #wayfind-modal .wf-foot-row .wf-btn.prev-step{padding:0 7px!important;flex:0 0 auto!important}
   #wayfind-modal .wf-foot-row .wf-btn.next-step{min-width:0!important;flex:1 1 auto!important;padding:0 8px!important;font-size:12px!important}
-  .dp-foot-prim-row{gap:2.5px}
-  .dp-foot-prim-row .dp-start-btn{font-size:10.2px;padding:7px 5px;gap:2px}
-  .dp-steps-btn{height:30px;padding:0 5px;font-size:10px;gap:2px}
-  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:26px;height:26px;font-size:11.5px}
+  .dp-foot-prim-row{gap:3px}
+  .dp-foot-prim-row .dp-start-btn{height:32px;font-size:11.5px;padding:0 8px;gap:3px}
+  .dp-steps-btn{height:32px;padding:0 7px;font-size:10.8px;gap:3px}
+  .dp-share-ic-btn,.dp-foot-prim-row .info-ic-btn{width:28px;height:28px;font-size:12px}
 }
 
 /* Desktop (>=920px): Unified 400px Google-Maps Left Sidebar + Expanded Docked Directions in Search Mode */
@@ -4377,7 +4386,6 @@ body.is-sat-map .istep-alt-c-sub{color:#CBD5E1}
 }
 
 /* ===== FEATURES #2-#8: PITSTOP, MICRO-REPORTS, DEADLINE ETA, PDR, 3D FLY-THROUGH, LIVE MEET & CAR CARD ===== */
-.dp-deadline-row[hidden],.dp-dl-trig[hidden],.dp-dl-edit[hidden],.dp-dl-badge[hidden],
 .pc-micro-row[hidden],.pc-micro-chip[hidden],.pc-micro-lbl[hidden],
 .wf-pitstop-bar[hidden],.wf-pdr-hud[hidden],.wf-opt-pill[hidden],
 .meet-live-card[hidden]{display:none!important}
@@ -5056,9 +5064,10 @@ html[dir="rtl"] .venues-lm-strip{
   html:root body.has-route-docked .dp-route-sheet{left:0!important;right:auto!important;width:50%!important;border-radius:0 16px 0 0!important;max-height:calc(var(--vvh, 100dvh) - 60px)!important}
   html:root body.has-dir-mode.has-dir-steps .dp-route-sheet{max-height:calc(var(--vvh, 100dvh) - 8px)!important}
   html:root .dp-route-sheet .dp-foot-prim-row{gap:4px!important}
-  html:root .dp-route-sheet .dp-foot-prim-row .dp-start-btn{flex:1 1 auto!important;min-width:max-content;padding:7px 8px!important;font-size:12.6px!important}
-  html:root .dp-route-sheet .dp-foot-prim-row > :not(.dp-start-btn):not(.dp-steps-btn){width:32px!important;min-width:32px!important;padding:0!important}
-  html:root .dp-route-sheet .dp-foot-prim-row .dp-steps-btn{padding:0 7px!important;font-size:12px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-start-btn{flex:1 1 auto!important;min-width:0;height:32px!important;padding:0 10px!important;font-size:12.4px!important}
+  html:root .dp-route-sheet .dp-foot-prim-row > :not(.dp-start-btn):not(.dp-steps-btn){width:32px!important;min-width:32px!important;height:32px!important;padding:0!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-preview-walk-btn span{display:none!important}
+  html:root .dp-route-sheet .dp-foot-prim-row .dp-steps-btn{height:32px!important;padding:0 8px!important;font-size:11.8px!important}
   html:root body.has-dir-mode:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
   html:root body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail,
   html:root body.has-dir-mode.has-dir-steps .map-rail{top:calc(8px + env(safe-area-inset-top))!important;opacity:1!important}
@@ -5094,6 +5103,9 @@ html.admin-visitor-preview #mob-ai-chip,
 html.admin-visitor-preview #venues-ai-link,
 html.admin-visitor-preview #set-ai-planner-link{display:none!important}
 html.is-admin-session:not(.admin-visitor-preview) [data-non-admin-only]{display:none!important}
+
+/* Single-banner priority suppression: at most 1 floating browse chip/banner at a time */
+#nearest-cat-bar[data-banner-suppressed="1"],#car-return-pill[data-banner-suppressed="1"],#nearby-venue-chip[data-banner-suppressed="1"],#first-welcome-bar[data-banner-suppressed="1"],#pwa-fs-banner[data-banner-suppressed="1"]{display:none!important}
 
 </style>
 
@@ -7371,7 +7383,7 @@ html,body{background:#E8EEF5}
 :root[data-theme="dark"] .dp-top-card,:root[data-theme="dark"] .dp-route-sheet,:root[data-theme="dark"] #venues-panel,:root[data-theme="dark"] .sheet{
   background:rgba(17,26,43,.96)!important;border-color:#243247!important;
 }
-.dp-start-btn{background:#1D63ED!important;border:none;color:#fff;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(29,99,237,.28)}
+.dp-start-btn{background:#1D63ED!important;border:none;color:#fff;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 8px rgba(29,99,237,.24)}
 .dp-start-btn:hover{background:#1E40AF!important}
 .dp-sum-fl{background:#EFF6FF!important;color:#1D4ED8!important;border:1px solid rgba(29,99,237,.16)!important;font-weight:600}
 .dp-sum-fl.is-lift{background:#ECFDF5!important;color:#047857!important;border:1px solid rgba(16,185,129,.22)!important}
@@ -8281,12 +8293,15 @@ html[dir="rtl"] .wf-step-counter{padding-right:0;padding-left:64px}
   :root[data-textsize="large"] .wf-foot-row .wf-btn.prev-step{font-size:14.8px!important}
   :root[data-textsize="large"] .wf-foot-row .wf-btn.next-step{font-size:15.8px!important}
 }
+:root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{height:46px;font-size:14.2px}
 @media(max-width:440px){
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:13.8px;min-height:44px;padding:7px 9px;gap:4px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:13.8px;height:44px;min-height:44px;padding:0 12px;gap:4px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{width:40px;height:40px}
 }
 @media(max-width:360px){
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:12px;min-height:42px;padding:6px 8px;gap:3px}
-  :root[data-textsize="large"] .dp-foot-prim-row .dp-steps-btn{font-size:10.6px;padding:0 5px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-start-btn{font-size:12px;height:40px;min-height:40px;padding:0 9px;gap:3px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-steps-btn{font-size:11px;height:40px;padding:0 6px}
+  :root[data-textsize="large"] .dp-foot-prim-row .dp-preview-walk-btn{width:34px;height:34px}
 }
 
 /* Mobile Landscape Active Navigation (max-height:500px): horizontal right-rail clears bottom dock with generous canvas height */
@@ -8403,6 +8418,7 @@ html[dir="rtl"] .wf-hdr-back svg,html[dir="rtl"] .wf-hdr-arr{display:inline-bloc
 .dp-sum-warn{margin:0;padding:6px 10px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans)}
 .dp-sum-warn[hidden],.wf-route-warn[hidden]{display:none!important}
 body.has-dir-steps .dp-sum-warn{display:none}
+@media (min-width:920px){.dp-sum-warn{display:none}}
 .wf-route-warn{pointer-events:auto;width:100%;max-width:780px;box-sizing:border-box;padding:6px 11px;border-radius:12px;background:#FFFBEB;border:1px solid #FCD34D;color:#7C2D12;font:600 12.4px/1.36 var(--sans);box-shadow:0 4px 14px rgba(15,23,42,.18)}
 :root[data-theme="dark"] .dp-sum-warn,:root[data-theme="dark"] .wf-route-warn{background:#3A2A10;border-color:#D97706;color:#FDE68A}
 #wf-card:focus{outline:none}
@@ -8439,6 +8455,55 @@ body.has-dir-steps .dp-sum-warn{display:none}
 :root[data-textsize="large"] .dp-sum-warn,
 :root[data-textsize="large"] .wf-route-warn,
 :root[data-textsize="large"] .wf-nogps-coach{font-size:15px!important}
+
+
+/* === 3D Navigation UX Upgrade (Entry points, Mobile HUD Declutter, Cross-Fade, Swipe & Preview Walk) === */
+.dp-preview-walk-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#F8FAFC;color:var(--navy,#0F172A);font-family:var(--sans);font-size:12.8px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .14s,border-color .14s,color .14s,transform .12s}
+.dp-preview-walk-btn svg{flex-shrink:0}
+.dp-preview-walk-btn:hover{background:#EFF6FF;border-color:#0068E8;color:#0068E8}
+.dp-preview-walk-btn:active{transform:scale(.97)}
+:root[data-theme="dark"] .dp-preview-walk-btn{background:#232924;border-color:#353E36;color:#E2E8F0}
+:root[data-theme="dark"] .dp-preview-walk-btn:hover{background:#2E3730;border-color:#60A5FA;color:#DBEAFE}
+@media (max-width:480px){
+  .dp-preview-walk-btn{width:36px;height:36px;padding:0;gap:0}
+  .dp-preview-walk-btn span{display:none}
+}
+@media (max-width:380px){
+  .dp-preview-walk-btn{width:32px;height:32px}
+}
+@media (max-width:360px){
+  .dp-preview-walk-btn{width:28px;height:28px}
+}
+.pc-walk3d-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;min-height:42px;border-radius:12px;border:1.5px solid #1D4ED8;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#FFFFFF;font-size:12.8px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(37,99,235,.28);transition:transform .12s,filter .14s}
+.pc-walk3d-btn:hover{filter:brightness(1.06)}
+.pc-walk3d-btn:active{transform:scale(.97)}
+button.pc-walk3d-btn[hidden]{display:none}
+.wf-3d-hud-tr.is-single-floor button#wf-3d-orbit{display:none}
+#wf-3d-canvas{transition:opacity .22s ease,transform .22s ease}
+#wayfind-modal.wf-mode-fade #wf-3d-canvas{opacity:.18;transform:scale(.985)}
+#wf-banner.wf-swipe-l{animation:wfSwipeL .2s ease}
+#wf-banner.wf-swipe-r{animation:wfSwipeR .2s ease}
+@keyframes wfSwipeL{0%{transform:translateX(0)}40%{transform:translateX(-14px);opacity:.72}100%{transform:translateX(0);opacity:1}}
+@keyframes wfSwipeR{0%{transform:translateX(0)}40%{transform:translateX(14px);opacity:.72}100%{transform:translateX(0);opacity:1}}
+.wf-walk-preview-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1.5px solid rgba(15,23,42,.14);background:rgba(255,255,255,.94);color:#0F172A;font-size:12.2px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.16);backdrop-filter:blur(8px);pointer-events:auto;transition:all .14s}
+.wf-walk-preview-btn.is-playing{background:#2563EB;color:#FFFFFF;border-color:#1D4ED8;box-shadow:0 4px 16px rgba(37,99,235,.4)}
+button.wf-walk-preview-btn[hidden]{display:none}
+:root[data-theme="dark"] .wf-walk-preview-btn{background:rgba(30,41,59,.94);color:#F1F5F9;border-color:rgba(148,163,184,.25)}
+:root[data-theme="dark"] .wf-walk-preview-btn.is-playing{background:#2563EB;color:#FFFFFF;border-color:#60A5FA}
+/* Hide custom floor/tag editing on mapped venue spots for default visitors (Pro/Owner mode keeps access) */
+body:not(.is-owner-tools) .sheet.is-indoor-place button#btn-toggle-creator,
+body:not(.is-owner-tools) .sheet.is-indoor-place div#pc-custom-row{display:none}
+/* Mobile HUD Declutter: phones use native pinch-to-zoom, so hide redundant +/- zoom & Full Screen FABs during active mobile navigation */
+@media (max-width:760px){
+  #wayfind-modal .wf-right-rail .wf-3d-zoom,
+  #wayfind-modal .wf-right-rail button.wf-fs-fab{display:none}
+  .pc-walk3d-btn{padding:0 10px;font-size:12.2px}
+}
+@keyframes istepSoftPulse{0%,100%{opacity:1}50%{opacity:.52}}
+.fl-btn.is-loading,.dp-start-btn.is-loading,.dp-preview-walk-btn.is-loading,.pc-walk3d-btn.is-loading{animation:istepSoftPulse .85s ease-in-out infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  .fl-btn.is-loading,.dp-start-btn.is-loading,.dp-preview-walk-btn.is-loading,.pc-walk3d-btn.is-loading{animation:none;opacity:.72}
+}
 
 </style>
 <script>
@@ -8925,21 +8990,13 @@ body.has-dir-steps .dp-sum-warn{display:none}
               <span class="dp-sum-r" id="dp-eta">&#x1F6B6; 0 m &middot; &#x23F1; 1 min</span>
             </div>
             <div class="dp-sum-warn" id="dp-sum-warn" role="status" hidden></div>
-            <div class="dp-deadline-row" id="dp-deadline-row" hidden>
-              <button type="button" class="dp-dl-trig" id="dp-dl-trig" title="Add flight boarding or appointment time for live leave-by countdown">&#x23F0; <span data-i18n="dp_boarding_time">Boarding / appt time</span></button>
-              <div class="dp-dl-edit" id="dp-dl-edit" hidden>
-                <label class="dp-dl-lbl" for="dp-dl-in">Target</label>
-                <input class="dp-dl-in" id="dp-dl-in" type="time" aria-label="Boarding or appointment target time">
-                <button type="button" class="dp-dl-clr" id="dp-dl-clr" title="Clear target time" aria-label="Clear target time">&times;</button>
-              </div>
-              <div class="dp-dl-badge" id="dp-dl-badge" hidden></div>
-            </div>
             <div class="dp-floor-legs" id="dp-floor-legs" role="tablist" aria-label="Route floor segments"></div>
             <div class="dp-timeline" id="dp-timeline"></div>
           </div>
           <div class="dp-foot" id="dp-foot" style="display:none">
             <div class="dp-foot-prim-row">
-              <button class="dp-start-btn" id="dp-start" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span data-i18n="dir_start_3d">Start Navigation</span></button>
+              <button class="dp-start-btn" id="dp-start" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span class="dp-start-lbl" data-i18n="dir_start_3d">Start</span></button>
+              <button class="dp-preview-walk-btn" id="dp-preview-walk" type="button" title="Preview 3D route walk" aria-label="Preview 3D walk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg><span data-i18n="dir_preview_3d">Preview</span></button>
               <button class="dp-steps-btn" id="dp-toggle-steps" type="button"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span><span data-i18n="dir_steps_btn">Steps</span></button>
               <button class="dp-share-ic-btn" id="dp-share" type="button" title="Share route" aria-label="Share route"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
               <button class="dp-share-ic-btn" id="dp-feedback-btn" type="button" title="Report an issue or give feedback" aria-label="Report an issue or give feedback"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
@@ -9004,6 +9061,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
         </div>
         <div class="venues-foot" id="venues-foot">
           <div class="venues-foot-row">
+            <button class="dp-sec-btn venues-foot-btn" id="venues-nearby-dir-btn" type="button" title="Browse nearby community spots within 5 km"><span>Nearby Spots (5 km)</span></button>
             <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none">+ Import .isdir / URL</button>
             <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="./ai-planner.html" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
             <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim"><span aria-hidden="true">&#x2728;</span><span>Request a Venue Map (Free Trial)</span></a>
@@ -9020,8 +9078,8 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <div class="sp-sub" id="sp-sub">Return here later (e.g. Parked Car), or stack another stop into a multi-stop route?</div>
         <div class="sp-btns">
           <button class="sp-save" id="sp-save-dest" type="button">Return Here Later</button>
-          <button class="sp-view btn-tint-purple" id="sp-pin-return" type="button">&#x1F697; Pin Car / Van</button>
-          <button class="sp-view btn-tint-blue" id="sp-stack-next" type="button">+ Stack Next</button>
+          <button class="sp-view btn-tint-purple owner-only-row" id="sp-pin-return" type="button">&#x1F697; Pin Car / Van</button>
+          <button class="sp-view btn-tint-blue owner-only-row" id="sp-stack-next" type="button">+ Stack Next</button>
           <button class="sp-view" id="sp-open-hist" type="button">History</button>
           <button class="sp-view" id="sp-dismiss" type="button" aria-label="Dismiss">&times;</button>
         </div>
@@ -9231,7 +9289,6 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </a>
       <div class="pc-micro-row" id="pc-micro-row" hidden>
         <button type="button" class="pc-micro-chip" id="pc-report-issue-btn" data-pc-report="1">&#x2691; <span data-i18n="pc_report_issue">Report issue</span></button>
-        <button type="button" class="pc-micro-chip is-meet" id="pc-meet-live-btn" title="Create 60-min zero-login Meet in the Middle link">&#x1F91D; <span data-i18n="pc_live_meet">Live Meet</span></button>
       </div>
 
       <div class="pc-acts">
@@ -9244,6 +9301,10 @@ body.has-dir-steps .dp-sum-warn{display:none}
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             <span id="act-target-lbl" data-i18n="act_dir_to_here">Directions to Here</span>
             <span class="act-badge" id="hist-badge" style="display:none">0</span>
+          </button>
+          <button class="pc-walk3d-btn" id="act-walk-3d" type="button" title="Jump straight into guided 3D Walk Navigation to this place" aria-label="3D Walk to this place">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 20 21 12 16.5 4 21 12 2"/></svg>
+            <span data-i18n="act_walk_3d">3D Walk</span>
           </button>
         </div>
         <div class="pc-util-row">
@@ -9285,7 +9346,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           <span data-i18n="sh_tab_link">Link</span>
         </button>
-        <button class="sh-tab" type="button" data-shtab="embed" role="tab" aria-selected="false">
+        <button class="sh-tab owner-only-row" type="button" data-shtab="embed" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span data-i18n="sh_tab_embed">Code / Embed</span>
         </button>
@@ -9319,8 +9380,8 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <a class="drv-pill wa" id="drv-wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
         <a class="drv-pill gmap" id="drv-gmap" href="#" target="_blank" rel="noopener">Google Maps</a>
         <a class="drv-pill" id="drv-apple" href="#" target="_blank" rel="noopener">Apple Maps</a>
-        <button class="drv-pill note" id="drv-note" type="button" data-i18n="delivery_note">Delivery Note</button>
-        <button class="drv-pill wo" id="drv-wo" type="button" title="Copy structured CMMS / engineering work order dispatch block">&#x1F527; Work Order</button>
+        <button class="drv-pill note owner-only-row" id="drv-note" type="button" data-i18n="delivery_note">Delivery Note</button>
+        <button class="drv-pill wo owner-only-row" id="drv-wo" type="button" title="Copy structured CMMS / engineering work order dispatch block">&#x1F527; Work Order</button>
       </div>
       <div class="sh-vanity-card" id="share-vanity-card">
         <div class="sh-vanity-body">
@@ -9357,13 +9418,13 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button class="qr-exp-prim" id="qr-exp-share" type="button" data-i18n="qr_share_card">Share / Save Printable PNG Card</button>
         <div class="qr-exp-grid">
           <button class="qr-exp-btn" id="qr-exp-png" type="button" data-i18n="qr_dl_png">Download PNG</button>
-          <button class="qr-exp-btn" id="qr-exp-svg" type="button" data-i18n="qr_dl_svg">Vector SVG</button>
+          <button class="qr-exp-btn owner-only-row" id="qr-exp-svg" type="button" data-i18n="qr_dl_svg">Vector SVG</button>
           <button class="qr-exp-btn" id="qr-exp-copy-img" type="button" data-i18n="qr_copy_img">Copy Image</button>
-          <button class="qr-exp-btn" id="qr-exp-print" type="button" data-i18n="qr_print">Print Plaque</button>
+          <button class="qr-exp-btn owner-only-row" id="qr-exp-print" type="button" data-i18n="qr_print">Print Plaque</button>
         </div>
-        <button class="qr-exp-btn btn-tint-nfc" id="qr-exp-nfc" type="button" style="width:100%">&#x1F4E1; Write Locked NFC Tag (NTAG213)</button>
+        <button class="qr-exp-btn btn-tint-nfc owner-only-row" id="qr-exp-nfc" type="button" style="width:100%">&#x1F4E1; Write Locked NFC Tag (NTAG213)</button>
       </div>
-      <div class="qr-note-box">
+      <div class="qr-note-box owner-only-row">
         <div class="qr-sign-chips" id="qr-sign-chips" aria-label="Quick courier and parking signs">
           <span style="font-size:10.8px;font-weight:700;color:var(--muted)">Sign:</span>
           <button class="qr-sign-chip" type="button" data-qsign="PARK">PARK</button>
@@ -9446,7 +9507,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
     </div>
 
     <div class="set-tools">
-      <button class="set-tool-btn" id="btn-offline" type="button">
+      <button class="set-tool-btn owner-only-row" id="btn-offline" type="button">
         <span data-i18n="set_offline_maps">Offline Maps</span>
         <span class="fab-badge" id="offline-badge" style="position:static;border:none;min-width:16px;height:16px;font-size:10px">0</span>
       </button>
@@ -9488,13 +9549,9 @@ body.has-dir-steps .dp-sum-warn{display:none}
           <span data-i18n="set_clr_recents">Clear Recents &amp; Trail</span>
           <span class="set-st-sz" id="sz-recents">-</span>
         </button>
-        <button type="button" class="set-st-btn" id="btn-manage-offline-streets" title="View or delete downloaded offline city/country street packs">
+        <button type="button" class="set-st-btn owner-only-row" id="btn-manage-offline-streets" title="View or delete downloaded offline city/country street packs">
           <span data-i18n="set_offline_streets">Offline Streets</span>
           <span class="set-st-sz" id="sz-streets">-</span>
-        </button>
-        <button type="button" class="set-st-btn" id="btn-trim-ram" title="Flush in-memory floor geometry, spot caches &amp; hidden DOM without reloading">
-          <span data-i18n="set_free_ram">Free Memory Now</span>
-          <span class="set-st-sz" id="sz-ram">RAM</span>
         </button>
       </div>
 
@@ -9780,15 +9837,15 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <div class="wf-3d-hud-tr" role="group" aria-label="Navigation view mode">
           <button type="button" class="wf-3d-btn" id="wf-3d-map2d" data-cam="map2d" title="2D Live Map Turn-by-Turn View">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <span data-i18n="wf_mode_2d">2D</span>
+            <span data-i18n="wf_mode_2d">Map</span>
           </button>
           <button type="button" class="wf-3d-btn active" id="wf-3d-fps" data-cam="fps" title="Tilted 2.5D Chase POV with 3D shops">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 20 21 12 16.5 4 21 12 2"/></svg>
-            <span data-i18n="wf_mode_pov">POV</span>
+            <span data-i18n="wf_mode_pov">Walk</span>
           </button>
           <button type="button" class="wf-3d-btn" id="wf-3d-orbit" data-cam="orbit" title="Full 3D Multi-Floor Stack Overview">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
-            <span data-i18n="wf_mode_3d">3D</span>
+            <span data-i18n="wf_mode_3d">Floors</span>
           </button>
         </div>
         <button type="button" class="wf-fab wf-sat-fab" id="wf-sat-fab" title="Toggle Satellite imagery" aria-label="Toggle Satellite imagery" aria-pressed="false">
@@ -9816,6 +9873,10 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button type="button" class="wf-3d-drop-pill" id="wf-3d-drop-pill" hidden title="Preview this floor change in 3D multi-floor stack">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
           <span id="wf-3d-drop-txt">3D Floor View</span>
+        </button>
+        <button type="button" class="wf-walk-preview-btn" id="wf-walk-preview-btn" title="Watch an animated 3D fly-through of the route" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="wf-walk-preview-lbl" data-i18n="wf_preview_walk">Preview</span>
         </button>
         <div class="wf-pdr-hud" id="wf-pdr-hud" hidden>
           <span id="wf-pdr-txt">&#x1F463; 0 steps</span>
@@ -9852,7 +9913,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
           <div class="wf-pitstop-bar" id="wf-pitstop-bar" hidden></div>
           <div class="wf-opt-pills" id="wf-prev-bar">
             <label class="wf-opt-pill is-sf"><input type="checkbox" id="wf-stepfree"> <span data-i18n="wf_lifts_only">&#x267F; Avoid stairs</span></label>
-            <button class="wf-opt-pill is-pdr" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot as you walk indoors (no GPS)">&#x1F463; Step Pace</button>
+            <button class="wf-opt-pill is-pdr owner-only-row" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot as you walk indoors (no GPS)">&#x1F463; Step Pace</button>
             <button class="wf-opt-pill is-rep" id="wf-opt-report" type="button" title="Report an issue on this step">&#x2691; <span data-i18n="wf_report_step">Report step</span></button>
             <button class="wf-opt-pill is-ret" id="wf-retrace-btn" type="button" style="display:none">&#x21A9; Return</button>
             <button class="wf-opt-pill is-end" id="wf-set-as-target" type="button" data-i18n="wf_end_trip">End</button>
@@ -9929,10 +9990,10 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <div class="htc-hint" id="htc-hint"></div>
       <div class="htc-btns">
         <button class="htc-btn org" id="htc-open-guide" type="button" style="display:none">3D Guide</button>
-        <button class="htc-btn" id="htc-optimize" type="button" style="display:none;background:#7E22CE" title="Sort drops by nearest distance and floor grouping">&#x26A1; Optimize</button>
+        <button class="htc-btn owner-only-row" id="htc-optimize" type="button" style="display:none;background:#7E22CE" title="Sort drops by nearest distance and floor grouping">&#x26A1; Optimize</button>
         <button class="htc-btn" id="htc-copy-url" type="button" style="display:none">Copy Link</button>
         <button class="htc-btn" id="htc-open-qr" type="button" style="display:none">Route QR</button>
-        <button class="htc-btn sec" id="htc-stack-scan" type="button">+ Scan Stop</button>
+        <button class="htc-btn sec owner-only-row" id="htc-stack-scan" type="button">+ Scan Stop</button>
         <button class="htc-btn sec" id="htc-end" type="button">Clear</button>
       </div>
     </div>
@@ -9945,7 +10006,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
       <div class="hrb-sub" id="hrb-sub">-</div>
       <div class="hrb-btns">
         <button class="htc-btn org" id="hrb-retrace" type="button">&#x21A9; Retrace Back Here</button>
-        <button class="htc-btn" id="hrb-go-direct" type="button">Direct 3D Guide</button>
+        <button class="htc-btn owner-only-row" id="hrb-go-direct" type="button">Direct 3D Guide</button>
       </div>
     </div>
 
@@ -9956,7 +10017,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
       <div class="hist-qtags" id="hist-qtags">
         <button class="hist-qtag" type="button" data-qtag="My Car" data-ret="1">&#x1F697; Pin Car</button>
-        <button class="hist-qtag" type="button" data-qtag="Delivery Van" data-ret="1">&#x1F690; Pin Van</button>
+        <button class="hist-qtag owner-only-row" type="button" data-qtag="Delivery Van" data-ret="1">&#x1F690; Pin Van</button>
         <button class="hist-qtag" type="button" data-qtag="Parking">&#x1F17F; Parking</button>
         <button class="hist-qtag" type="button" data-qtag="Gate">&#x1F6AA; Gate</button>
         <button class="hist-qtag" type="button" data-qtag="Clinic">&#x1F3E5; Clinic</button>
@@ -10244,7 +10305,7 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
     </div>
 
-    <details class="pm-details">
+    <details class="pm-details owner-only-row">
       <summary>Advanced &middot; Full Street-Level Country Archive (.pmtiles Import)</summary>
       <div style="font-size:12.2px;color:var(--muted);margin:7px 0 8px;line-height:1.45">Need every rural footpath &amp; house across a huge country offline? Import a single <code>.pmtiles</code> street map file (stored locally on your device):</div>
       <div id="pm-dropzone" class="pm-dropzone" role="button" tabindex="0">
@@ -10324,10 +10385,10 @@ body.has-dir-steps .dp-sum-warn{display:none}
         <button type="button" class="dp-start-btn" id="car-walk-primary" style="flex:1">&#x1F6B6; <span>Walk Back to My Car</span></button>
       </div>
       <div class="car-quick-row" id="car-saved-sec-row" style="margin-top:8px">
-        <button type="button" class="set-tool-btn is-pay" id="car-walk-pay-prim" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
-        <button type="button" class="set-tool-btn is-card" id="car-save-card-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR to Photos">&#x1F5BC; Save Card</button>
+        <button type="button" class="set-tool-btn is-pay owner-only-row" id="car-walk-pay-prim" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
+        <button type="button" class="set-tool-btn is-card owner-only-row" id="car-save-card-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR to Photos">&#x1F5BC; Save Card</button>
         <button type="button" class="set-tool-btn" id="car-mode-edit-btn">&#x270E; Edit</button>
-        <button type="button" class="set-tool-btn" id="car-mode-move-btn">&#x1F4CD; Park Here</button>
+        <button type="button" class="set-tool-btn owner-only-row" id="car-mode-move-btn">&#x1F4CD; Park Here</button>
         <button type="button" class="set-tool-btn is-del" id="car-clear-prim" data-i18n="car_clear_btn" title="Clear saved car">Clear</button>
       </div>
     </div>
@@ -10354,8 +10415,8 @@ body.has-dir-steps .dp-sum-warn{display:none}
       </div>
       <div class="car-quick-row" id="car-quick-row" hidden>
         <button type="button" class="set-tool-btn" id="car-walk-now" style="flex:1">&#x1F6B6; <span data-i18n="car_walk_now">Walk Back</span></button>
-        <button type="button" class="set-tool-btn is-pay" id="car-walk-pay" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
-        <button type="button" class="set-tool-btn is-card" id="car-save-card-edit-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR">&#x1F5BC; Card</button>
+        <button type="button" class="set-tool-btn is-pay owner-only-row" id="car-walk-pay" hidden>&#x1F4B3; <span data-i18n="car_walk_pay">Via Pay Station</span></button>
+        <button type="button" class="set-tool-btn is-card owner-only-row" id="car-save-card-edit-btn" title="Save offline PNG card with IndoorStep Code, floor &amp; QR">&#x1F5BC; Card</button>
         <button type="button" class="set-tool-btn is-del" id="car-clear-btn" data-i18n="car_clear_btn" title="Clear saved car">Clear</button>
       </div>
     </div>
@@ -23495,24 +23556,52 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       return false;
     };
 
-    const nodeMap = Object.create(null);
-    const decodedNodes = [];
-    for (let i = 0; i < graph.nodes.length; i++) {
-      const n = graph.nodes[i];
-      if (!n || !n.id) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
-      let nodeCode = n.code;
-      if (!nodeCode && isFinite(Number(n.lat)) && isFinite(Number(n.lon))) {
-        try { nodeCode = encode(Number(n.lat), Number(n.lon), { floor: n.floor || "U0" }).code; } catch (_) {}
+    const rcRoot = (opts._routeCache && typeof opts._routeCache === "object") ? opts._routeCache : null;
+    let gCache = null;
+    if (rcRoot) {
+      if (!rcRoot.graphs) rcRoot.graphs = new Map();
+      let perG = rcRoot.graphs.get(graph);
+      const cacheKey = (ignoreStaticBlocks ? "1" : "0") + "|" + (graphOfficial ? "1" : "0");
+      if (!perG) { perG = Object.create(null); rcRoot.graphs.set(graph, perG); }
+      if (perG[cacheKey] && perG[cacheKey].nodeCount === graph.nodes.length && perG[cacheKey].edgeCount === graph.edges.length) {
+        gCache = perG[cacheKey];
+      } else {
+        gCache = { nodeCount: graph.nodes.length, edgeCount: graph.edges.length, nodeMap: null, decodedNodes: null, shaftAdj: null, floorsRef: null, geomByFl: null, entRetailWalls: null, edgeWallHits: null };
+        perG[cacheKey] = gCache;
       }
-      if (!nodeCode) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
-      let dec;
-      try { dec = decode(nodeCode); } catch (err) {
-        return { ok: false, error: "Invalid IndoorStep on venue node '" + n.id + "': " + err.message };
+    }
+
+    let nodeMap;
+    let decodedNodes;
+    if (gCache && gCache.nodeMap && gCache.decodedNodes) {
+      nodeMap = gCache.nodeMap;
+      decodedNodes = gCache.decodedNodes;
+    } else {
+      nodeMap = Object.create(null);
+      decodedNodes = [];
+      for (let i = 0; i < graph.nodes.length; i++) {
+        const n = graph.nodes[i];
+        if (!n || !n.id) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
+        let nodeCode = n.code;
+        if (!nodeCode && isFinite(Number(n.lat)) && isFinite(Number(n.lon))) {
+          try { nodeCode = encode(Number(n.lat), Number(n.lon), { floor: n.floor || "U0" }).code; } catch (_) {}
+        }
+        if (!nodeCode) return { ok: false, error: "Invalid venue graph node at index " + i + "." };
+        let dec;
+        try { dec = decode(nodeCode); } catch (err) {
+          return { ok: false, error: "Invalid IndoorStep on venue node '" + n.id + "': " + err.message };
+        }
+        const nAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(n) : n, { isOfficial: graphOfficial });
+        const nFl = dec.floor || n.floor || "U0";
+        const nVi = parseVerticalInfo(nFl);
+        let nFlN = 0;
+        if (nVi && nVi.kind === "floor") nFlN = nVi.signedValue;
+        else { const fm = String(nFl).toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/); if (fm) nFlN = (fm[1] === "D" ? -1 : 1) * parseFloat(fm[2]); }
+        const entry = Object.assign({}, n, { code: nodeCode, dec: dec, lat: dec.lat, lon: dec.lon, floor: nFl, _acc: nAcc, _flN: nFlN });
+        nodeMap[n.id] = entry;
+        decodedNodes.push(entry);
       }
-      const nAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(n) : n, { isOfficial: graphOfficial });
-      const entry = Object.assign({}, n, { code: nodeCode, dec: dec, lat: dec.lat, lon: dec.lon, floor: dec.floor || n.floor || "U0", _acc: nAcc });
-      nodeMap[n.id] = entry;
-      decodedNodes.push(entry);
+      if (gCache) { gCache.nodeMap = nodeMap; gCache.decodedNodes = decodedNodes; }
     }
 
     // Full vertical shaft outage propagation: blocking ANY lift/escalator/stairs landing node
@@ -23524,17 +23613,23 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       if (k === "escalator" || k === "stairs") return k;
       return "";
     };
-    const shaftAdj = Object.create(null);
-    for (let i = 0; i < graph.edges.length; i++) {
-      const e = graph.edges[i];
-      const a = nodeMap[e.from], b = nodeMap[e.to];
-      if (!a || !b || a.floor === b.floor) continue;
-      const et = String(e.type || e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
-      if (et !== "lift" && et !== "elevator" && et !== "passenger_lift" && et !== "platform_lift" && et !== "escalator" && et !== "stairs") continue;
-      if (!shaftAdj[a.id]) shaftAdj[a.id] = [];
-      if (!shaftAdj[b.id]) shaftAdj[b.id] = [];
-      shaftAdj[a.id].push(b.id);
-      shaftAdj[b.id].push(a.id);
+    let shaftAdj;
+    if (gCache && gCache.shaftAdj) {
+      shaftAdj = gCache.shaftAdj;
+    } else {
+      shaftAdj = Object.create(null);
+      for (let i = 0; i < graph.edges.length; i++) {
+        const e = graph.edges[i];
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        if (!a || !b || a.floor === b.floor) continue;
+        const et = String(e.type || e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
+        if (et !== "lift" && et !== "elevator" && et !== "passenger_lift" && et !== "platform_lift" && et !== "escalator" && et !== "stairs") continue;
+        if (!shaftAdj[a.id]) shaftAdj[a.id] = [];
+        if (!shaftAdj[b.id]) shaftAdj[b.id] = [];
+        shaftAdj[a.id].push(b.id);
+        shaftAdj[b.id].push(a.id);
+      }
+      if (gCache) gCache.shaftAdj = shaftAdj;
     }
     const shaftBlockedIds = Object.create(null);
     const seedQueue = [];
@@ -23823,10 +23918,12 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       return best;
     };
     const RETAIL_ENT_WALL_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
-    const geomByFl = Object.create(null);
+    const canUseFloorCache = Boolean(gCache && Array.isArray(opts.indoorFloors) && gCache.floorsRef === opts.indoorFloors && gCache.geomByFl && gCache.entRetailWalls);
+    const geomByFl = canUseFloorCache ? gCache.geomByFl : Object.create(null);
     const shopInteriorEntIds = Object.create(null);
     const startEndOwnWalls = Object.create(null);
     if (Array.isArray(opts.indoorFloors)) {
+      if (!canUseFloorCache) {
       const NON_WALL_CATS = { shell: 1, corridor: 1, skybridge: 1, entrance: 1, exit: 1, gate: 1, lobby: 1, atrium: 1, foyer: 1, concourse: 1, walkway: 1, plaza: 1, courtyard: 1, forecourt: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, transit: 1 };
       const ringAreaM2 = function (ring) {
         if (!Array.isArray(ring) || ring.length < 4) return 0;
@@ -23910,6 +24007,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         });
         geomByFl[fk] = { shells: shells, corrPolys: corrPolys, walls: walls };
       }
+      }
       const PUBLIC_ENT_LBL_RE = /\b(?:main|north|south|east|west|central|car\s*park|station|terminal|atrium|lobby|plaza|gate|concourse)\b/i;
       const epOwnNodes = [startSnap.node, endSnap.node];
       for (let ei = 0; ei < epOwnNodes.length; ei++) {
@@ -23925,33 +24023,80 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           }
         }
       }
-      for (let ni = 0; ni < decodedNodes.length; ni++) {
-        const nd = decodedNodes[ni];
-        if (!nd) continue;
-        const nk = String(nd.kind || "").toLowerCase();
-        if (nk !== "entrance" && nk !== "exit" && nk !== "gate") continue;
-        const fkNd = String(nd.floor || "U0").trim().toUpperCase();
-        const gFl = geomByFl[fkNd];
-        if (!gFl || !gFl.walls.length) continue;
-        const isBareEnt = !PUBLIC_ENT_LBL_RE.test(String(nd.label || ""));
-        let touchesRetail = false, touchesOwnShop = false;
-        for (let wi = 0; wi < gFl.walls.length; wi++) {
-          const w = gFl.walls[wi];
-          if (!RETAIL_ENT_WALL_CATS[w.cat]) continue;
-          if ((nd.lon >= w.minX && nd.lon <= w.maxX && nd.lat >= w.minY && nd.lat <= w.maxY && ptInPolyRing(nd.lon, nd.lat, w.poly)) ||
-              (isBareEnt && distPtToPolyRingM(nd.lon, nd.lat, w.poly) <= 2.0)) {
-            touchesRetail = true;
-            if (startEndOwnWalls[fkNd + "|" + wi]) touchesOwnShop = true;
+      let entRetailWalls = canUseFloorCache ? gCache.entRetailWalls : null;
+      if (!entRetailWalls) {
+        entRetailWalls = [];
+        for (let ni = 0; ni < decodedNodes.length; ni++) {
+          const nd = decodedNodes[ni];
+          if (!nd) continue;
+          const nk = String(nd.kind || "").toLowerCase();
+          if (nk !== "entrance" && nk !== "exit" && nk !== "gate" && nk !== "doorway" && nk !== "door") continue;
+          const fkNd = String(nd.floor || "U0").trim().toUpperCase();
+          const gFl = geomByFl[fkNd];
+          if (!gFl || !gFl.walls.length) continue;
+          const isBareEnt = !PUBLIC_ENT_LBL_RE.test(String(nd.label || ""));
+          const wallKeys = [];
+          for (let wi = 0; wi < gFl.walls.length; wi++) {
+            const w = gFl.walls[wi];
+            if (!RETAIL_ENT_WALL_CATS[w.cat]) continue;
+            if ((nd.lon >= w.minX && nd.lon <= w.maxX && nd.lat >= w.minY && nd.lat <= w.maxY && ptInPolyRing(nd.lon, nd.lat, w.poly)) ||
+                (isBareEnt && distPtToPolyRingM(nd.lon, nd.lat, w.poly) <= 2.0)) {
+              wallKeys.push(fkNd + "|" + wi);
+            }
           }
+          if (wallKeys.length) entRetailWalls.push({ id: nd.id, wallKeys: wallKeys });
+        }
+        if (gCache) {
+          gCache.floorsRef = opts.indoorFloors;
+          gCache.geomByFl = geomByFl;
+          gCache.entRetailWalls = entRetailWalls;
+          gCache.edgeWallHits = new Array(graph.edges.length);
+        }
+      }
+      for (let ei = 0; ei < entRetailWalls.length; ei++) {
+        const entry = entRetailWalls[ei];
+        let touchesOwnShop = false;
+        for (let ki = 0; ki < entry.wallKeys.length; ki++) {
+          if (startEndOwnWalls[entry.wallKeys[ki]]) { touchesOwnShop = true; break; }
         }
         // Only block third-party shop doors as intermediate pass-throughs; ALWAYS allow entering/exiting the origin or destination shop's OWN front door!
-        if (touchesRetail && !touchesOwnShop) {
-          shopInteriorEntIds[nd.id] = true;
-        }
+        if (!touchesOwnShop) shopInteriorEntIds[entry.id] = true;
       }
     }
 
     // Build bidirectional adjacency list with weighted accessibility & outage filtering
+    const floorBandNum = function (flStr) {
+      const vi = parseVerticalInfo(flStr || "U0");
+      if (vi && vi.kind === "floor") return vi.signedValue;
+      const m = String(flStr || "U0").toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/);
+      return m ? ((m[1] === "D" ? -1 : 1) * parseFloat(m[2])) : 0;
+    };
+    const startFlN = floorBandNum(startSnap.node.floor);
+    const endFlN = floorBandNum(endSnap.node.floor);
+    const bandLo = Math.min(startFlN, endFlN);
+    const bandHi = Math.max(startFlN, endFlN);
+    const OUTDOOR_LBL_RE = /\b(crossing|crosswalk|outdoor|exterior)\b/i;
+    const PASSAGE_LBL_RE = /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i;
+    const TRANSIT_SAFE_KINDS = { corridor: 1, concourse: 1, walkway: 1, hallway: 1, atrium: 1, lobby: 1, foyer: 1, entrance: 1, exit: 1, doorway: 1, door: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, skybridge: 1, bridge: 1, gate: 1, transit: 1, parking: 1, car_park: 1, dropoff: 1, drop_off: 1, taxi: 1, forecourt: 1, courtyard: 1, plaza: 1, square: 1 };
+    const RETAIL_BLOCK_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
+    const PASS_THROUGH_ROOM_RE = /\b(?:link\s*corridor|concourse|atrium|passage|lobby|foyer|walkway|skybridge|footbridge|hallway|car[\s-]?park|parking|forecourt|courtyard|plaza|drop[\s-]?off)\b/i;
+    const NON_PASS_ROOM_RE = /\b(?:caf[eé]|coffee|bar|restaurant|kitchen|bistro|bakery|optician|jewel|boutique|store|shop|salon|clinic|bank|cinema)\b/i;
+    if (!gCache || !gCache.privReady) {
+      for (let i = 0; i < decodedNodes.length; i++) {
+        const dn = decodedNodes[i];
+        const dk = String(dn.kind || "room").toLowerCase();
+        const dc = String(dn.category || "").toLowerCase();
+        if (TRANSIT_SAFE_KINDS[dk] || dn.passThrough === true || TRANSIT_SAFE_KINDS[dc]) dn._isPrivBase = false;
+        else if (RETAIL_BLOCK_CATS[dc]) dn._isPrivBase = true;
+        else {
+          const lbl = String(dn.label || "");
+          dn._isPrivBase = !(PASS_THROUGH_ROOM_RE.test(lbl) && !NON_PASS_ROOM_RE.test(lbl));
+        }
+      }
+      if (gCache) gCache.privReady = true;
+    }
+    if (gCache && !gCache.edgeMeta) gCache.edgeMeta = new Array(graph.edges.length);
+
     const adj = Object.create(null);
     for (let i = 0; i < decodedNodes.length; i++) adj[decodedNodes[i].id] = [];
     for (let i = 0; i < graph.edges.length; i++) {
@@ -23960,16 +24105,44 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       if (!isTierPermitted(e.accessTier)) continue;
       const a = nodeMap[e.from], b = nodeMap[e.to];
       if (!a || !b || isNodeBlocked(a) || isNodeBlocked(b)) continue;
-      const rawEtype = String(e.type || "").toLowerCase();
-      const ekind = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
-      const etype = rawEtype || (ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift" ? "lift" : (ekind === "escalator" || ekind === "stairs" || ekind === "ramp" ? ekind : "corridor"));
-      const crossesFloor = a.floor !== b.floor;
+      let em = gCache ? gCache.edgeMeta[i] : null;
+      if (!em) {
+        const rawEtype = String(e.type || "").toLowerCase();
+        const ekind0 = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
+        const etype0 = rawEtype || (ekind0 === "passenger_lift" || ekind0 === "platform_lift" || ekind0 === "lift" ? "lift" : (ekind0 === "escalator" || ekind0 === "stairs" || ekind0 === "ramp" ? ekind0 : "corridor"));
+        const crosses0 = a.floor !== b.floor;
+        const eAcc0 = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
+        const rawH0 = haversineMeters(a.lat, a.lon, b.lat, b.lon);
+        const rawMetersNum = (typeof e.meters === "number" && isFinite(e.meters))
+          ? e.meters
+          : ((typeof e.meters === "string" && e.meters.trim() !== "" && isFinite(Number(e.meters))) ? Number(e.meters) : NaN);
+        const distM0 = (isFinite(rawMetersNum) && rawMetersNum > 0) ? rawMetersNum : (crosses0 ? Math.max(3, rawH0) : rawH0);
+        const rawEnv = String(e.environment || "").toLowerCase();
+        const isOut0 = Boolean(
+          rawEnv === "outdoor" ||
+          e.outdoor === true ||
+          etype0 === "outdoor" ||
+          etype0 === "street" ||
+          ekind0 === "outdoor" ||
+          (!crosses0 && rawEnv !== "indoor" && OUTDOOR_LBL_RE.test(String(e.label || "")))
+        );
+        const edgeEnv0 = (rawEnv === "indoor" || rawEnv === "outdoor" || rawEnv === "portal")
+          ? rawEnv
+          : (isOut0 ? "outdoor" : ((ekind0 === "skybridge" || etype0 === "skybridge") ? "indoor" : ""));
+        const isPass0 = Boolean(
+          e.isBuildingPassage === true ||
+          ekind0 === "skybridge" || etype0 === "skybridge" ||
+          PASSAGE_LBL_RE.test(String(e.label || ""))
+        );
+        em = { ekind: ekind0, etype: etype0, crossesFloor: crosses0, eAcc: eAcc0, rawH: rawH0, distM: distM0, isOutdoorEdge: isOut0, edgeEnv: edgeEnv0, isPassageEdge: isPass0 };
+        if (gCache) gCache.edgeMeta[i] = em;
+      }
+      const ekind = em.ekind, etype = em.etype, crossesFloor = em.crossesFloor, eAcc = em.eAcc, distM = em.distM, isOutdoorEdge = em.isOutdoorEdge, edgeEnv = em.edgeEnv, isPassageEdge = em.isPassageEdge;
       if (skipLifts && (etype === "lift" || etype === "elevator" || ekind === "passenger_lift" || ekind === "platform_lift" || ekind === "lift" || (crossesFloor && (a.kind === "lift" || a.kind === "elevator" || b.kind === "lift" || b.kind === "elevator")))) continue;
-      const eAcc = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
       if (crossesFloor) {
         const vCat = classifyVertType(e);
         if (vCat) {
-          const hM = haversineMeters(a.lat, a.lon, b.lat, b.lon);
+          const hM = em.rawH;
           const fp = a.floor < b.floor ? (a.floor + "|" + b.floor) : (b.floor + "|" + a.floor);
           const fpKey = fp + "|" + vCat;
           const bestA = vertMinByNodeFp[a.id + "|" + fpKey];
@@ -23984,61 +24157,48 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const endpointIsNonSfVert = (a.kind === "escalator" || a.kind === "stairs" || b.kind === "escalator" || b.kind === "stairs");
       if (stepFree) {
         if (etype === "stairs" || etype === "escalator" || etype === "steps" || ekind === "stairs" || ekind === "escalator" || ekind === "steps" || eAcc.state === "blocked") continue;
-        // Cross-floor transitions in Step-Free mode MUST use a passenger lift, ramp, or step-free skybridge — NEVER escalators, stairs, or mislabeled shafts!
+        // Cross-floor transitions in Step-Free mode MUST use a passenger lift, ramp, or step-free skybridge: never escalators, stairs, or mislabeled shafts!
         if (crossesFloor && ((etype !== "lift" && etype !== "ramp" && etype !== "skybridge" && ekind !== "skybridge") || endpointIsNonSfVert)) continue;
       }
-      const rawH = haversineMeters(a.lat, a.lon, b.lat, b.lon);
-      const rawMetersNum = (typeof e.meters === "number" && isFinite(e.meters))
-        ? e.meters
-        : ((typeof e.meters === "string" && e.meters.trim() !== "" && isFinite(Number(e.meters))) ? Number(e.meters) : NaN);
-      const distM = (isFinite(rawMetersNum) && rawMetersNum > 0) ? rawMetersNum : (crossesFloor ? Math.max(3, rawH) : rawH);
-      const floorBandNum = function (flStr) {
-        const vi = parseVerticalInfo(flStr || "U0");
-        if (vi && vi.kind === "floor") return vi.signedValue;
-        const m = String(flStr || "U0").toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/);
-        return m ? ((m[1] === "D" ? -1 : 1) * parseFloat(m[2])) : 0;
-      };
-      const startFlN = floorBandNum(startSnap.node.floor);
-      const endFlN = floorBandNum(endSnap.node.floor);
-      const bandLo = Math.min(startFlN, endFlN);
-      const bandHi = Math.max(startFlN, endFlN);
-      // Strongly prefer staying inside the indoor building whenever an indoor route (corridor or skybridge) exists:
-      // penalize explicit outdoor street crossings & concave shell-exiting chords while still keeping them usable when no indoor path exists!
-      // Note: Do NOT penalize bare "street"/"road" in indoor walkway names (e.g. Westfield's "The Street" concourse!).
-      const rawEnv = String(e.environment || "").toLowerCase();
-      const isOutdoorEdge = Boolean(
-        rawEnv === "outdoor" ||
-        e.outdoor === true ||
-        etype === "outdoor" ||
-        etype === "street" ||
-        ekind === "outdoor" ||
-        (!crossesFloor && rawEnv !== "indoor" && /\b(crossing|crosswalk|outdoor|exterior)\b/i.test(String(e.label || "")))
-      );
-      const edgeEnv = (rawEnv === "indoor" || rawEnv === "outdoor" || rawEnv === "portal")
-        ? rawEnv
-        : (isOutdoorEdge ? "outdoor" : ((ekind === "skybridge" || etype === "skybridge") ? "indoor" : ""));
       const isShellCut = e.cutsOutsideShell === true;
       let isWallCut = e.piercesWall === true;
-      const isPassageEdge = Boolean(
-        e.isBuildingPassage === true ||
-        ekind === "skybridge" || etype === "skybridge" ||
-        /\b(?:link\s*corridor|skybridge|footbridge|covered\s*passage|underpass|tunnel)\b/i.test(String(e.label || ""))
-      );
       const isMultiBldgFl = Boolean(geomByFl[a.floor] && geomByFl[a.floor].shells && geomByFl[a.floor].shells.length >= 2);
       // Detect unflagged same-floor edges (both indoor AND outdoor campus walkways!) cutting directly across solid room/building polygons
       if (!isWallCut && !crossesFloor && !isPassageEdge && (!isOutdoorEdge || isMultiBldgFl) && distM >= 6 && geomByFl[a.floor] && geomByFl[a.floor].walls.length) {
-        const flWList = geomByFl[a.floor].walls;
-        const eMinX = Math.min(a.lon, b.lon), eMaxX = Math.max(a.lon, b.lon);
-        const eMinY = Math.min(a.lat, b.lat), eMaxY = Math.max(a.lat, b.lat);
         const bothCampusCorridors = isMultiBldgFl && a.kind === "corridor" && b.kind === "corridor";
-        for (let wi = 0; wi < flWList.length; wi++) {
-          if (!bothCampusCorridors && startEndOwnWalls[a.floor + "|" + wi]) continue;
-          const w = flWList[wi];
-          if (eMaxX < w.minX || eMinX > w.maxX || eMaxY < w.minY || eMinY > w.maxY) continue;
-          const aInW = a.lon >= w.minX && a.lon <= w.maxX && a.lat >= w.minY && a.lat <= w.maxY && ptInPolyRing(a.lon, a.lat, w.poly);
-          const bInW = b.lon >= w.minX && b.lon <= w.maxX && b.lat >= w.minY && b.lat <= w.maxY && ptInPolyRing(b.lon, b.lat, w.poly);
-          if (!bothCampusCorridors && (aInW || bInW)) continue;
-          if (segCutsRoom(a, b, w.poly, distM)) { isWallCut = true; break; }
+        const useEdgeCache = Boolean(gCache && gCache.floorsRef === opts.indoorFloors && gCache.edgeWallHits);
+        if (useEdgeCache && gCache.edgeWallHits[i] !== undefined) {
+          const hits = gCache.edgeWallHits[i];
+          if (hits !== null) {
+            for (let hi = 0; hi < hits.length; hi++) {
+              if (bothCampusCorridors || !startEndOwnWalls[hits[hi]]) { isWallCut = true; break; }
+            }
+          }
+        } else {
+          const flWList = geomByFl[a.floor].walls;
+          const eMinX = Math.min(a.lon, b.lon), eMaxX = Math.max(a.lon, b.lon);
+          const eMinY = Math.min(a.lat, b.lat), eMaxY = Math.max(a.lat, b.lat);
+          let hitKeys = null;
+          for (let wi = 0; wi < flWList.length; wi++) {
+            if (!useEdgeCache && !bothCampusCorridors && startEndOwnWalls[a.floor + "|" + wi]) continue;
+            const w = flWList[wi];
+            if (eMaxX < w.minX || eMinX > w.maxX || eMaxY < w.minY || eMinY > w.maxY) continue;
+            const aInW = a.lon >= w.minX && a.lon <= w.maxX && a.lat >= w.minY && a.lat <= w.maxY && ptInPolyRing(a.lon, a.lat, w.poly);
+            const bInW = b.lon >= w.minX && b.lon <= w.maxX && b.lat >= w.minY && b.lat <= w.maxY && ptInPolyRing(b.lon, b.lat, w.poly);
+            if (!bothCampusCorridors && (aInW || bInW)) continue;
+            if (segCutsRoom(a, b, w.poly, distM)) {
+              const wk = a.floor + "|" + wi;
+              if (useEdgeCache) {
+                if (!hitKeys) hitKeys = [];
+                hitKeys.push(wk);
+                if (bothCampusCorridors || !startEndOwnWalls[wk]) isWallCut = true;
+              } else {
+                isWallCut = true;
+                break;
+              }
+            }
+          }
+          if (useEdgeCache) gCache.edgeWallHits[i] = hitKeys;
         }
       }
       // Charge the full outdoorDetourEquivM (+220 m) ONCE on indoor->outdoor transitions inside Dijkstra
@@ -24047,20 +24207,11 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       const outdoorEffPen = isOutdoorEdge ? Math.max(0.5, distM * 0.08) : 0;
       const outdoorPen = isOutdoorEdge ? Math.max(0.5, distM * 0.08) : (isShellCut ? 25000 : 0);
       const wallPiercePen = isWallCut ? 50000 : 0;
-      const TRANSIT_SAFE_KINDS = { corridor: 1, concourse: 1, walkway: 1, hallway: 1, atrium: 1, lobby: 1, foyer: 1, entrance: 1, lift: 1, elevator: 1, escalator: 1, stairs: 1, ramp: 1, skybridge: 1, bridge: 1, gate: 1, transit: 1, parking: 1, car_park: 1, dropoff: 1, drop_off: 1, taxi: 1, forecourt: 1, courtyard: 1, plaza: 1, square: 1 };
-      const RETAIL_BLOCK_CATS = { shop: 1, dining: 1, cafe: 1, restaurant: 1, cinema: 1, pharmacy: 1, bank: 1, office: 1, health: 1, services: 1, entertainment: 1, anchor: 1, supermarket: 1, department_store: 1, kiosk: 1 };
       const isPrivateTransitNode = function (dstNode) {
         if (!dstNode || dstNode.id === endSnap.node.id || dstNode.id === startSnap.node.id) return false;
         // Single-shop interior entrance doors (e.g. OSM entrance=yes inside Radley London / Slim Chickens) are NEVER public pass-through tunnels!
         if (shopInteriorEntIds[dstNode.id]) return true;
-        const dstKindLow = String(dstNode.kind || "room").toLowerCase();
-        if (TRANSIT_SAFE_KINDS[dstKindLow]) return false;
-        const dstCatLow = String(dstNode.category || "").toLowerCase();
-        if (dstNode.passThrough === true || TRANSIT_SAFE_KINDS[dstCatLow]) return false;
-        if (RETAIL_BLOCK_CATS[dstCatLow]) return true;
-        const isPassThroughRoom = /\b(?:link\s*corridor|concourse|atrium|passage|lobby|foyer|walkway|skybridge|footbridge|hallway|car[\s-]?park|parking|forecourt|courtyard|plaza|drop[\s-]?off)\b/i.test(String(dstNode.label || "")) &&
-          !/\b(?:caf[eé]|coffee|bar|restaurant|kitchen|bistro|bakery|optician|jewel|boutique|store|shop|salon|clinic|bank|cinema)\b/i.test(String(dstNode.label || ""));
-        return !isPassThroughRoom;
+        return Boolean(dstNode._isPrivBase);
       };
       const isUnvBridge = Boolean(e.unverifiedBridge === true);
       const isInfShaft = Boolean(e.inferredShaft === true);
@@ -24070,8 +24221,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         // Lexicographic tuple components: [hardDelta, unvDelta, offBandDelta, effCost]
         // Prevents flat-scalar penalty collisions on large venues (>500 m airports/campuses) while keeping
         // outdoor vs indoor (220 m equiv) and vertical effort cleanly comparable inside effCost!
-        const srcFlN = floorBandNum(srcNode.floor);
-        const dstFlN = floorBandNum(dstNode.floor);
+        const srcFlN = srcNode._flN;
+        const dstFlN = dstNode._flN;
         const isOffBand = Boolean(crossesFloor && (dstFlN < bandLo || dstFlN > bandHi));
         const offBandPen = isOffBand ? 450 : 0;
         const isWrongDirVert = Boolean(crossesFloor && startFlN !== endFlN && ((endFlN > startFlN && dstFlN < srcFlN) || (endFlN < startFlN && dstFlN > srcFlN)));
@@ -24133,7 +24284,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     // wired 43 m behind the block when a wall-free corridor sits 8 m outside its storefront, or entrances wired 30 m away from a 0 m corridor!).
     if (Array.isArray(opts.indoorFloors)) {
       const epPair = [startSnap.node, endSnap.node];
-      const SKIP_DOORWAY_KINDS = { corridor: 1, lift: 1, elevator: 1, stairs: 1, escalator: 1, ramp: 1, skybridge: 1, parking: 1, car_park: 1, transit: 1, bus: 1, train: 1, station: 1 };
+      const SKIP_DOORWAY_KINDS = { corridor: 1, lift: 1, elevator: 1, stairs: 1, escalator: 1, ramp: 1, skybridge: 1, parking: 1, car_park: 1, transit: 1, bus: 1, train: 1, station: 1, doorway: 1, door: 1 };
       for (let ei = 0; ei < epPair.length; ei++) {
         const ep = epPair[ei];
         if (!ep || !adj[ep.id]) continue;
@@ -24154,7 +24305,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (nbNd.kind === "corridor") {
               const dm = haversineMeters(ep.lat, ep.lon, nbNd.lat, nbNd.lon);
               if (dm < minWiredCorM) minWiredCorM = dm;
-            } else if (nbNd.kind === "entrance" || nbNd.kind === "exit") {
+            } else if (nbNd.kind === "entrance" || nbNd.kind === "exit" || nbNd.kind === "doorway" || nbNd.kind === "door") {
               hasExplicitDoorEp = true;
             }
           }
@@ -24241,8 +24392,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
           }
           if (!wallFree) continue;
           const vAcc = { state: "verified_step_free", penalty: 0, trustPenalty: 0, kind: "corridor" };
-          adj[ep.id].push({ to: cn.id, type: "corridor", kind: "corridor", environment: "indoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: cn.label || "Corridor", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
-          adj[cn.id].push({ to: ep.id, type: "corridor", kind: "corridor", environment: "indoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: ep.label || "Doorway", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
+          const rtEnv = (cn.environment === "outdoor" || ep.environment === "outdoor") ? "outdoor" : "indoor";
+          adj[ep.id].push({ to: cn.id, type: "corridor", kind: "corridor", environment: rtEnv, isOutdoor: rtEnv === "outdoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: cn.label || "Corridor", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
+          adj[cn.id].push({ to: ep.id, type: "corridor", kind: "corridor", environment: rtEnv, isOutdoor: rtEnv === "outdoor", crossesFloor: false, meters: d, cost: d, effCost: d, hardDelta: 0, unvDelta: 0, offBandDelta: 0, label: ep.label || "Doorway", unverifiedConnector: false, acc: vAcc, strictAvoid: false });
           added++;
         }
       }
@@ -25012,43 +25164,70 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
 
     // Enrich origin & target metadata from directory spots when present
-    const decodedDir = [];
-    for (let i = 0; i < spots.length; i++) {
-      const sp = spots[i];
-      if (!sp || !sp.code) continue;
-      let d;
-      try { d = decode(sp.code); } catch (e) { continue; }
-      const item = {
-        id: sp.id || ("sp_" + i),
-        code: d.code,
-        origCode: sp.origCode || "",
-        dec: d,
-        lat: d.lat,
-        lon: d.lon,
-        floor: d.floor || "",
-        spot: d.spot || "",
-        label: sp.label || d.spot || d.code,
-        building: sp.building || "",
-        bldgNorm: normBldg(sp.building),
-        category: String(sp.category || "other").toLowerCase(),
-        accessibility: sp.accessibility,
-        blocked: Boolean(sp.blocked),
-        note: sp.note || "",
-        portalDirection: sp.portalDirection ? String(sp.portalDirection).toLowerCase() : "",
-        status: String(sp.status || "official").toLowerCase(),
-        isOfficial: String(sp.status || "official").toLowerCase() === "official"
-      };
-      if (item.code === targetObj.code) {
-        if (!targetObj.building && item.building) targetObj.building = item.building;
-        if (!targetObj.category && item.category) targetObj.category = item.category;
-        if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && item.label) targetObj.label = item.label;
+    const rcArea = (opts._routeCache && typeof opts._routeCache === "object") ? opts._routeCache : null;
+    let decodedDir;
+    let dirByCode = null;
+    if (rcArea && rcArea.spotsRef === spots && Array.isArray(rcArea.decodedDir) && rcArea.dirByCode) {
+      decodedDir = rcArea.decodedDir;
+      dirByCode = rcArea.dirByCode;
+      const tHit = dirByCode[targetObj.code];
+      if (tHit) {
+        if (!targetObj.building && tHit.building) targetObj.building = tHit.building;
+        if (!targetObj.category && tHit.category) targetObj.category = tHit.category;
+        if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && tHit.label) targetObj.label = tHit.label;
       }
-      if (item.code === fromObj.code) {
-        if (!fromObj.building && item.building) fromObj.building = item.building;
-        if (!fromObj.category && item.category) fromObj.category = item.category;
-        if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && item.label) fromObj.label = item.label;
+      const fHit = dirByCode[fromObj.code];
+      if (fHit) {
+        if (!fromObj.building && fHit.building) fromObj.building = fHit.building;
+        if (!fromObj.category && fHit.category) fromObj.category = fHit.category;
+        if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && fHit.label) fromObj.label = fHit.label;
       }
-      decodedDir.push(item);
+    } else {
+      decodedDir = [];
+      dirByCode = rcArea ? Object.create(null) : null;
+      for (let i = 0; i < spots.length; i++) {
+        const sp = spots[i];
+        if (!sp || !sp.code) continue;
+        let d;
+        try { d = decode(sp.code); } catch (e) { continue; }
+        const item = {
+          id: sp.id || ("sp_" + i),
+          code: d.code,
+          origCode: sp.origCode || "",
+          dec: d,
+          lat: d.lat,
+          lon: d.lon,
+          floor: d.floor || "",
+          spot: d.spot || "",
+          label: sp.label || d.spot || d.code,
+          building: sp.building || "",
+          bldgNorm: normBldg(sp.building),
+          category: String(sp.category || "other").toLowerCase(),
+          accessibility: sp.accessibility,
+          blocked: Boolean(sp.blocked),
+          note: sp.note || "",
+          portalDirection: sp.portalDirection ? String(sp.portalDirection).toLowerCase() : "",
+          status: String(sp.status || "official").toLowerCase(),
+          isOfficial: String(sp.status || "official").toLowerCase() === "official"
+        };
+        if (dirByCode && !dirByCode[item.code]) dirByCode[item.code] = item;
+        if (item.code === targetObj.code) {
+          if (!targetObj.building && item.building) targetObj.building = item.building;
+          if (!targetObj.category && item.category) targetObj.category = item.category;
+          if ((targetObj.label === targetObj.code || targetObj.label === targetObj.spot) && item.label) targetObj.label = item.label;
+        }
+        if (item.code === fromObj.code) {
+          if (!fromObj.building && item.building) fromObj.building = item.building;
+          if (!fromObj.category && item.category) fromObj.category = item.category;
+          if ((fromObj.label === fromObj.code || fromObj.label === fromObj.spot) && item.label) fromObj.label = item.label;
+        }
+        decodedDir.push(item);
+      }
+      if (rcArea) {
+        rcArea.spotsRef = spots;
+        rcArea.decodedDir = decodedDir;
+        rcArea.dirByCode = dirByCode;
+      }
     }
 
     const directNav = navigate3D(fromObj.dec, targetObj.dec, { units: units });
@@ -25389,7 +25568,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       stepFree: stepFree, units: units, avoidNodes: avoidNodes, avoidCodes: avoidCodes, avoidEdges: opts.avoidEdges,
       edgePenalties: opts.edgePenalties,
       allowClosedEndpoint: allowClosedEndpoint, indoorFloors: opts.indoorFloors, allowedTiers: opts.allowedTiers,
-      disableAllLifts: disableAllLifts, avoidLiftsPreference: Boolean(opts.avoidLiftsPreference), emergencyMode: emergencyMode, sameFloorOnly: Boolean(opts.sameFloorOnly)
+      disableAllLifts: disableAllLifts, avoidLiftsPreference: Boolean(opts.avoidLiftsPreference), emergencyMode: emergencyMode, sameFloorOnly: Boolean(opts.sameFloorOnly),
+      _routeCache: opts._routeCache
     };
     const isPortalBlockedBase = function (n) {
       if (!n || n.blocked === true || n.publicAccess === false) return true;
@@ -33498,7 +33678,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             }
           }
           m.insideRetailWall = false;
-          if (m.kind === "entrance" || m.kind === "exit" || m.kind === "gate") {
+          if (m.kind === "entrance" || m.kind === "exit" || m.kind === "gate" || m.kind === "doorway" || m.kind === "door") {
             const flEntriesE = buildingEntriesByFl.get(m.floor) || [];
             const isBareEntLbl = !PUBLIC_ENT_LBL_RE.test(String((m.node && m.node.label) || ""));
             for (const be of flEntriesE) {
@@ -34662,7 +34842,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // (a2) Re-front shops trapped on a back exterior-wall service corridor (or carrying an unnecessary back-wall edge alongside a front concourse edge!)
             //      when a real front public concourse (facing opposing interior shops across the corridor) passes unobstructed right outside their storefront!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (!rMeta.roomPoly || (rMeta.node && rMeta.node.blocked === true)) continue;
               const rTierF = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               const curCorrNbrs = (wAdj.get(rMeta.id) || []).map(nb => nodeMetaMap.get(nb.to)).filter(m => m && m.kind === "corridor");
@@ -34903,7 +35083,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
               // can be 45-90 m wide so their center sits 25-45 m from their marked front door — NEVER punch a back-wall door!)
               const hasExplicitDoorA3 = (wAdj.get(rMeta.id) || []).some(nb => {
                 const nm = nodeMetaMap.get(nb.to);
-                return nm && (nm.kind === "entrance" || nm.kind === "exit");
+                return nm && (nm.kind === "entrance" || nm.kind === "exit" || nm.kind === "doorway" || nm.kind === "door");
               });
               if (hasExplicitDoorA3) continue;
               const corrNbrsA3 = (wAdj.get(rMeta.id) || [])
@@ -34920,7 +35100,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 // If a room's nearest corridor edge is > 11 m (or lands outside mapped corridor polygons) while a strictly closer
                 // unobstructed node inside a mapped corridor polygon sits right outside its front door (<= 14 m), link that front door too!
                 // NEVER punch a second opposite-side backdoor (>= 115 deg from an existing clean corridor) on < 45 m retail shops!
-                if (minCorrD <= 40 && flCorrPolyList.length > 0 && !isVertKind(rMeta.kind) && rMeta.kind !== "entrance" && rMeta.kind !== "exit") {
+                if (minCorrD <= 40 && flCorrPolyList.length > 0 && !isVertKind(rMeta.kind) && rMeta.kind !== "entrance" && rMeta.kind !== "exit" && rMeta.kind !== "doorway" && rMeta.kind !== "door") {
                   let bestCloseCorr = null, bestCloseD = Math.min(14, minCorrD * 0.90);
                   for (const cn of corrNodesFl) {
                     if (!cn || (cn.node && cn.node.blocked === true)) continue;
@@ -35022,7 +35202,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                 }
                 continue;
               }
-              if (isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               const directCand = findBestFrontCorridorAttachment(rMeta, null, rTierD);
               if (directCand) {
                 const candPerimD = rMeta.roomPoly ? distPtToRingM(directCand.pt.lon, directCand.pt.lat, rMeta.roomPoly) : directCand.d;
@@ -35036,7 +35216,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // NEVER attach back-doors to entrance/exit nodes (prevents turning a single shop door into a front-to-back shop tunnel!),
             // and NEVER assume regular <45 m retail shops that already have a <=14 m front corridor can be entered from behind!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "gate") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "gate" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (rMeta.node && rMeta.node.blocked === true) continue;
               const rTierB = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               const isLinkRm = isLinkRoomName(rMeta.node && rMeta.node.label);
@@ -35053,7 +35233,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
               const existingNbrs = new Set((wAdj.get(rMeta.id) || []).map(nb => nb.to));
               const hasExplicitDoor = Array.from(existingNbrs).some(nid => {
                 const nm = nodeMetaMap.get(nid);
-                return nm && (nm.kind === "entrance" || nm.kind === "exit");
+                return nm && (nm.kind === "entrance" || nm.kind === "exit" || nm.kind === "doorway" || nm.kind === "door");
               });
               if (hasExplicitDoor) continue;
               const frontageCands = [];
@@ -35087,7 +35267,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             // (a5) Eliminate private-shop corridor bridges (e.g. The Executive or Erha Apothecary bridging two adjacent concourse spines!)
             // Runs AFTER (b) so frontage-snapped shops also link their open-concourse neighbors directly around the shop exterior!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (!rMeta.roomPoly || (rMeta.node && rMeta.node.blocked === true)) continue;
               if (isLinkRoomName(rMeta.node && rMeta.node.label)) continue;
               const corrNbrs = (wAdj.get(rMeta.id) || []).map(nb => nodeMetaMap.get(nb.to)).filter(m => m && m.kind === "corridor");
@@ -35549,8 +35729,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if ((ma.kind === "entrance" || ma.kind === "exit") && mb.kind === "corridor") anyCleanCorrEnts.add(ma.id);
-            if ((mb.kind === "entrance" || mb.kind === "exit") && ma.kind === "corridor") anyCleanCorrEnts.add(mb.id);
+            if ((ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door") && mb.kind === "corridor") anyCleanCorrEnts.add(ma.id);
+            if ((mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door") && ma.kind === "corridor") anyCleanCorrEnts.add(mb.id);
             if (String(e.label || "") === "Walkway") continue;
             if (ma.insideRetailWall && mb.kind === "corridor") nonWalkwayCorrCnt.set(ma.id, (nonWalkwayCorrCnt.get(ma.id) || 0) + 1);
             if (mb.insideRetailWall && ma.kind === "corridor") nonWalkwayCorrCnt.set(mb.id, (nonWalkwayCorrCnt.get(mb.id) || 0) + 1);
@@ -35560,8 +35740,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit") && anyCleanCorrEnts.has(mb.id)) roomsWithConnectedExplicitDoor.add(ma.id);
-            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit") && anyCleanCorrEnts.has(ma.id)) roomsWithConnectedExplicitDoor.add(mb.id);
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door") && anyCleanCorrEnts.has(mb.id)) roomsWithConnectedExplicitDoor.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door") && anyCleanCorrEnts.has(ma.id)) roomsWithConnectedExplicitDoor.add(mb.id);
           }
           for (let ei = gEdges.length - 1; ei >= 0; ei--) {
             const e = gEdges[ei];
@@ -35755,8 +35935,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             if (!e || e.blocked || e.piercesWall || e.cutsOutsideShell || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) roomsWithEntH.add(ma.id);
-            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) roomsWithEntH.add(mb.id);
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door")) roomsWithEntH.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door")) roomsWithEntH.add(mb.id);
             if (ma.kind === "room" && mb.kind === "corridor") {
               if (!cleanCorrEdgesByRoom.has(ma.id)) cleanCorrEdgesByRoom.set(ma.id, []);
               cleanCorrEdgesByRoom.get(ma.id).push({ ei, cor: mb });
@@ -35825,8 +36005,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             cleanNbrsById.get(mb.id).add(ma.id);
             const d = distNodesM(ma, mb);
             if (!isFinite(d)) continue;
-            if (d <= 22 && ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) hasCleanExplicitDoorI.add(ma.id);
-            if (d <= 22 && mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) hasCleanExplicitDoorI.add(mb.id);
+            if (d <= 22 && ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door")) hasCleanExplicitDoorI.add(ma.id);
+            if (d <= 22 && mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door")) hasCleanExplicitDoorI.add(mb.id);
             if (mb.kind === "corridor" && d < (minCleanCorrById.get(ma.id) ?? Infinity)) minCleanCorrById.set(ma.id, d);
             if (ma.kind === "corridor" && d < (minCleanCorrById.get(mb.id) ?? Infinity)) minCleanCorrById.set(mb.id, d);
           }
@@ -39120,14 +39300,14 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       btn_locations: "Venues", btn_saved: "Saved", btn_directions: "Directions",
       btn_park: "Park", btn_car: "Car", btn_map_builder: "Map Builder", btn_map_builder_ai: "Map Builder (AI)",
       btn_directory: "Places", btn_fastest: "Fastest", btn_lifts_only: "Lifts only", btn_search_tab: "Search",
-      btn_resume: "Resume", btn_snap_sign: "Snap Sign", btn_search_outside: "Search outside", btn_scope_here: "Scope here",
+      btn_resume: "Resume", btn_snap_sign: "Snap Sign", btn_search_outside: "Everywhere", btn_scope_here: "Inside",
       lbl_inside: "Inside", ph_search_inside: "Search inside…",
       cat_dining: "Dining", cat_taxi: "Pickup", cat_pickup_exits: "Pickup / Exits", cat_toilet: "Toilets", cat_pharmacy: "Pharmacy",
       cat_parking: "Parking", cat_lift: "Lifts", cat_cafe: "Cafes", cat_prayer: "Prayer", cat_entrance: "Exits", cat_aed: "AED", cat_only_suffix: "Only",
       cat_accessible_toilet: "Accessible WC", cat_taxi_pickup: "Taxi Pickup", cat_first_aid: "First Aid", cat_security: "Security",
       arr_nearest_toilet: "Nearest Toilet", arr_meet_here: "Meet Here", arr_rate_prompt: "Did this route get you there?", arr_rated_thanks: "Thanks for rating this route!", arr_spot_issue: "Spot issue?", btn_yes: "Yes", btn_issue: "Issue", dp_boarding_time: "Boarding / appt time", arr_back_to_car: "Back to Car", arr_parking: "Parking", arr_nearest_exit: "Nearest Exit", arr_nearest_taxi: "Nearest Taxi", arr_clear_car: "Clear Saved Car", micro_moved: "Moved", micro_closed: "Closed", micro_lift_broken: "Lift broken", micro_wrong_floor: "Wrong floor", lbl_zone: "Zone:", hrs_open: "Open", hrs_open_24h: "Open 24h", hrs_closed: "Closed", hrs_closes: "Closes", hrs_opens: "Opens", ac_recent: "Recent", arr_walk_back: "Walk back to", dp_where_start: "Where are you starting?", dp_tap_where_standing: "Tap where you're standing on the map", dp_tap_where_sub: "Or search a nearby shop or landmark in From above.", dp_pick_on_map: "Pick on Map", wf_step_free_short: "Step-free", wf_arrived_chk: "Arrived ✓", wf_issue_ph: "What went wrong? (e.g. door locked, lift out, moved…)", btn_send: "Send", wf_report_step: "Report step", wf_pitstop_lbl: "Add quick pitstop along route", pc_report_issue: "Report issue", pc_live_meet: "Live Meet",
       dpq_open: "Open on phone", dpq_scan_route: "Scan route", dpq_scan_pin: "Scan pin", dpq_foot: "Scan · No app install", dpq_pill: "Phone QR",
-      dir_step_free: "Step-free", dir_suggested: "Suggested", dir_steps_btn: "Steps", dir_map_btn: "Map", dir_start_3d: "Start Navigation", dir_step_sg: "step", dir_step_pl: "steps",
+      dir_step_free: "Step-free", dir_suggested: "Suggested", dir_steps_btn: "Steps", dir_map_btn: "Map", dir_start_3d: "Start", dir_step_sg: "step", dir_step_pl: "steps",
       set_largetext: "Large text", set_feedback: "Send Feedback / Report Issue",
       set_storage_title: "Storage & Cache Manager", set_storage_calc: "Calculating…",
       set_clr_tiles: "Clear Map Tiles", set_clr_recents: "Clear Recents & Trail",
@@ -39165,7 +39345,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "دورة مياه مجهزة", cat_taxi_pickup: "تاكسي", cat_first_aid: "إسعافات أولية", cat_security: "أمن",
       arr_nearest_toilet: "أقرب دورة مياه", arr_meet_here: "التقِ بي هنا", arr_rate_prompt: "هل أوصلك هذا المسار؟", arr_rated_thanks: "شكراً لتقييمك هذا المسار!", arr_spot_issue: "مشكلة بالمكان؟", btn_yes: "نعم", btn_issue: "مشكلة", dp_boarding_time: "وقت الصعود / الموعد", arr_back_to_car: "العودة للسيارة", arr_parking: "موقف السيارات", arr_nearest_exit: "أقرب مخرج", arr_nearest_taxi: "أقرب تاكسي", arr_clear_car: "مسح موقع السيارة", micro_moved: "انتقل", micro_closed: "مغلق", micro_lift_broken: "المصعد معطل", micro_wrong_floor: "طابق خاطئ", lbl_zone: "المنطقة:", hrs_open: "مفتوح", hrs_open_24h: "مفتوح 24 ساعة", hrs_closed: "مغلق", hrs_closes: "يغلق", hrs_opens: "يفتح", ac_recent: "الأخيرة", arr_walk_back: "العودة إلى", dp_where_start: "من أين تبدأ؟", dp_tap_where_standing: "انقر مكان وقوفك على الخريطة", dp_tap_where_sub: "أو ابحث عن متجر أو معلم قريب في حقل البداية أعلاه.", dp_pick_on_map: "اختر على الخريطة", wf_step_free_short: "بلا سلالم", wf_arrived_chk: "وصلت ✓", wf_issue_ph: "ما المشكلة؟ (مثل: باب مغلق، مصعد معطل، انتقل…)", btn_send: "إرسال", wf_report_step: "الإبلاغ عن خطوة", wf_pitstop_lbl: "أضف توقفاً سريعاً على المسار", pc_report_issue: "الإبلاغ عن مشكلة", pc_live_meet: "لقاء مباشر",
       dpq_open: "افتح على الهاتف", dpq_scan_route: "امسح المسار", dpq_scan_pin: "امسح الموقع", dpq_foot: "امسح · بدون تطبيق", dpq_pill: "QR للهاتف",
-      dir_step_free: "بلا سلالم", dir_suggested: "مقترح", dir_steps_btn: "الخطوات", dir_map_btn: "الخريطة", dir_start_3d: "بدء الملاحة 3D", dir_step_sg: "خطوة", dir_step_pl: "خطوات",
+      dir_step_free: "بلا سلالم", dir_suggested: "مقترح", dir_steps_btn: "الخطوات", dir_map_btn: "الخريطة", dir_start_3d: "بدء", dir_step_sg: "خطوة", dir_step_pl: "خطوات",
       set_largetext: "نص كبير", set_feedback: "إرسال ملاحظات / إبلاغ عن مشكلة",
       set_storage_title: "إدارة التخزين والذاكرة المؤقتة", set_storage_calc: "جاري الحساب…",
       set_clr_tiles: "مسح خرائط الذاكرة", set_clr_recents: "مسح السجل والمسار",
@@ -39203,7 +39383,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "Aseo adaptado", cat_taxi_pickup: "Parada taxi", cat_first_aid: "Primeros auxilios", cat_security: "Seguridad",
       arr_nearest_toilet: "Aseo cercano", arr_meet_here: "Quedar aquí", arr_rate_prompt: "¿Te guió bien la ruta?", arr_rated_thanks: "¡Gracias por valorar esta ruta!", arr_spot_issue: "¿Algún problema?", btn_yes: "Sí", btn_issue: "Problema", dp_boarding_time: "Hora de embarque / cita", arr_back_to_car: "Volver al coche", arr_parking: "Aparcamiento", arr_nearest_exit: "Salida cercana", arr_nearest_taxi: "Taxi cercano", arr_clear_car: "Borrar coche guardado", micro_moved: "Reubicado", micro_closed: "Cerrado", micro_lift_broken: "Ascensor averiado", micro_wrong_floor: "Planta errónea", lbl_zone: "Zona:", hrs_open: "Abierto", hrs_open_24h: "Abierto 24h", hrs_closed: "Cerrado", hrs_closes: "Cierra", hrs_opens: "Abre", ac_recent: "Recientes", arr_walk_back: "Volver a", dp_where_start: "¿Desde dónde sales?", dp_tap_where_standing: "Toca dónde estás en el mapa", dp_tap_where_sub: "O busca una tienda o referencia cercana arriba.", dp_pick_on_map: "Elegir en el mapa", wf_step_free_short: "Sin escaleras", wf_arrived_chk: "Llegaste ✓", wf_issue_ph: "¿Qué ocurrió? (ej. puerta cerrada, ascensor averiado…)", btn_send: "Enviar", wf_report_step: "Reportar paso", wf_pitstop_lbl: "Añadir parada rápida en la ruta", pc_report_issue: "Reportar problema", pc_live_meet: "Encuentro en vivo",
       dpq_open: "Abrir en móvil", dpq_scan_route: "Escanear ruta", dpq_scan_pin: "Escanear pin", dpq_foot: "Escanear · Sin app", dpq_pill: "QR móvil",
-      dir_step_free: "Sin escaleras", dir_suggested: "Sugerida", dir_steps_btn: "Pasos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar guía 3D", dir_step_sg: "paso", dir_step_pl: "pasos",
+      dir_step_free: "Sin escaleras", dir_suggested: "Sugerida", dir_steps_btn: "Pasos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar", dir_step_sg: "paso", dir_step_pl: "pasos",
       set_largetext: "Texto grande", set_feedback: "Enviar comentarios / Reportar",
       set_storage_title: "Almacenamiento y caché", set_storage_calc: "Calculando…",
       set_clr_tiles: "Borrar mosaicos", set_clr_recents: "Borrar historial y rastro",
@@ -39240,7 +39420,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "WC PMR", cat_taxi_pickup: "Station taxi", cat_first_aid: "Premiers secours", cat_security: "Sécurité",
       arr_nearest_toilet: "Toilettes proches", arr_meet_here: "Retrouve-moi ici", arr_rate_prompt: "Cet itinéraire vous a-t-il guidé ?", arr_rated_thanks: "Merci pour votre avis !", arr_spot_issue: "Signaler un souci ?", btn_yes: "Oui", btn_issue: "Souci", dp_boarding_time: "Heure d'embarquement / RDV", arr_back_to_car: "Retour à la voiture", arr_parking: "Parking", arr_nearest_exit: "Sortie proche", arr_nearest_taxi: "Taxi proche", arr_clear_car: "Effacer la voiture", micro_moved: "Déplacé", micro_closed: "Fermé", micro_lift_broken: "Ascenseur en panne", micro_wrong_floor: "Mauvais étage", lbl_zone: "Zone :", hrs_open: "Ouvert", hrs_open_24h: "Ouvert 24h/24", hrs_closed: "Fermé", hrs_closes: "Ferme à", hrs_opens: "Ouvre à", ac_recent: "Récents", arr_walk_back: "Retour vers", dp_where_start: "D'où partez-vous ?", dp_tap_where_standing: "Touchez votre position sur la carte", dp_tap_where_sub: "Ou recherchez une boutique proche ci-dessus.", dp_pick_on_map: "Choisir sur la carte", wf_step_free_short: "Sans escalier", wf_arrived_chk: "Arrivé ✓", wf_issue_ph: "Quel problème ? (porte fermée, ascenseur en panne…)", btn_send: "Envoyer", wf_report_step: "Signaler l'étape", wf_pitstop_lbl: "Ajouter un arrêt rapide sur le trajet", pc_report_issue: "Signaler", pc_live_meet: "RDV en direct",
       dpq_open: "Ouvrir sur mobile", dpq_scan_route: "Scanner trajet", dpq_scan_pin: "Scanner point", dpq_foot: "Scanner · Sans app", dpq_pill: "QR mobile",
-      dir_step_free: "Sans marches", dir_suggested: "Suggéré", dir_steps_btn: "Étapes", dir_map_btn: "Carte", dir_start_3d: "Démarrer guide 3D", dir_step_sg: "étape", dir_step_pl: "étapes",
+      dir_step_free: "Sans marches", dir_suggested: "Suggéré", dir_steps_btn: "Étapes", dir_map_btn: "Carte", dir_start_3d: "Démarrer", dir_step_sg: "étape", dir_step_pl: "étapes",
       set_largetext: "Grand texte", set_feedback: "Envoyer un avis / Signaler",
       set_storage_title: "Stockage et cache", set_storage_calc: "Calcul…",
       set_clr_tiles: "Vider tuiles carte", set_clr_recents: "Effacer récents",
@@ -39277,7 +39457,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "Barrierefreies WC", cat_taxi_pickup: "Taxistand", cat_first_aid: "Erste Hilfe", cat_security: "Sicherheit",
       arr_nearest_toilet: "Nächstes WC", arr_meet_here: "Hier treffen", arr_rate_prompt: "Hat die Route gepasst?", arr_rated_thanks: "Danke für Ihr Feedback!", arr_spot_issue: "Problem melden?", btn_yes: "Ja", btn_issue: "Problem", dp_boarding_time: "Boarding- / Terminzeit", arr_back_to_car: "Zurück zum Auto", arr_parking: "Parkplatz", arr_nearest_exit: "Nächster Ausgang", arr_nearest_taxi: "Nächstes Taxi", arr_clear_car: "Auto löschen", micro_moved: "Umgezogen", micro_closed: "Geschlossen", micro_lift_broken: "Aufzug defekt", micro_wrong_floor: "Falsche Etage", lbl_zone: "Zone:", hrs_open: "Geöffnet", hrs_open_24h: "24 Std. geöffnet", hrs_closed: "Geschlossen", hrs_closes: "Schließt", hrs_opens: "Öffnet", ac_recent: "Zuletzt", arr_walk_back: "Zurück zu", dp_where_start: "Wo starten Sie?", dp_tap_where_standing: "Tippen Sie Ihren Standort auf der Karte an", dp_tap_where_sub: "Oder suchen Sie oben nach einem nahen Geschäft.", dp_pick_on_map: "Auf Karte wählen", wf_step_free_short: "Stufenfrei", wf_arrived_chk: "Angekommen ✓", wf_issue_ph: "Was stimmte nicht? (Tür zu, Aufzug defekt…)", btn_send: "Senden", wf_report_step: "Schritt melden", wf_pitstop_lbl: "Kurzen Zwischenstopp hinzufügen", pc_report_issue: "Problem melden", pc_live_meet: "Live-Treffpunkt",
       dpq_open: "Auf Handy öffnen", dpq_scan_route: "Route scannen", dpq_scan_pin: "Pin scannen", dpq_foot: "Scannen · Ohne App", dpq_pill: "Handy-QR",
-      dir_step_free: "Barrierefrei", dir_suggested: "Empfohlen", dir_steps_btn: "Schritte", dir_map_btn: "Karte", dir_start_3d: "3D-Navigation starten", dir_step_sg: "Schritt", dir_step_pl: "Schritte",
+      dir_step_free: "Barrierefrei", dir_suggested: "Empfohlen", dir_steps_btn: "Schritte", dir_map_btn: "Karte", dir_start_3d: "Starten", dir_step_sg: "Schritt", dir_step_pl: "Schritte",
       set_largetext: "Großer Text", set_feedback: "Feedback senden / Melden",
       set_storage_title: "Speicher & Cache", set_storage_calc: "Berechne…",
       set_clr_tiles: "Kartenkacheln leeren", set_clr_recents: "Verlauf löschen",
@@ -39314,7 +39494,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "WC acessível", cat_taxi_pickup: "Ponto de táxi", cat_first_aid: "Primeiros socorros", cat_security: "Segurança",
       arr_nearest_toilet: "Banheiro próximo", arr_meet_here: "Me encontre aqui", arr_rate_prompt: "Esta rota levou você lá?", arr_rated_thanks: "Obrigado pela avaliação!", arr_spot_issue: "Algum problema?", btn_yes: "Sim", btn_issue: "Problema", dp_boarding_time: "Hora de embarque / consulta", arr_back_to_car: "Voltar ao carro", arr_parking: "Estacionamento", arr_nearest_exit: "Saída próxima", arr_nearest_taxi: "Táxi próximo", arr_clear_car: "Limpar carro salvo", micro_moved: "Mudou de local", micro_closed: "Fechado", micro_lift_broken: "Elevador quebrado", micro_wrong_floor: "Andar errado", lbl_zone: "Zona:", hrs_open: "Aberto", hrs_open_24h: "Aberto 24h", hrs_closed: "Fechado", hrs_closes: "Fecha", hrs_opens: "Abre", ac_recent: "Recentes", arr_walk_back: "Voltar para", dp_where_start: "De onde você está saindo?", dp_tap_where_standing: "Toque onde você está no mapa", dp_tap_where_sub: "Ou busque uma loja próxima no campo acima.", dp_pick_on_map: "Escolher no mapa", wf_step_free_short: "Sem escadas", wf_arrived_chk: "Chegou ✓", wf_issue_ph: "O que houve? (porta trancada, elevador parado…)", btn_send: "Enviar", wf_report_step: "Reportar etapa", wf_pitstop_lbl: "Adicionar parada rápida na rota", pc_report_issue: "Reportar problema", pc_live_meet: "Encontro ao vivo",
       dpq_open: "Abrir no celular", dpq_scan_route: "Escanear rota", dpq_scan_pin: "Escanear pin", dpq_foot: "Escanear · Sem app", dpq_pill: "QR celular",
-      dir_step_free: "Sem escadas", dir_suggested: "Sugerida", dir_steps_btn: "Passos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar guia 3D", dir_step_sg: "passo", dir_step_pl: "passos",
+      dir_step_free: "Sem escadas", dir_suggested: "Sugerida", dir_steps_btn: "Passos", dir_map_btn: "Mapa", dir_start_3d: "Iniciar", dir_step_sg: "passo", dir_step_pl: "passos",
       set_largetext: "Texto grande", set_feedback: "Enviar feedback / Relatar",
       set_storage_title: "Armazenamento e cache", set_storage_calc: "Calculando…",
       set_clr_tiles: "Limpar blocos do mapa", set_clr_recents: "Limpar recentes",
@@ -39351,7 +39531,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "Bagno accessibile", cat_taxi_pickup: "Area taxi", cat_first_aid: "Primo soccorso", cat_security: "Sicurezza",
       arr_nearest_toilet: "Bagno vicino", arr_meet_here: "Incontriamoci qui", arr_rate_prompt: "Il percorso ti ha guidato bene?", arr_rated_thanks: "Grazie per la valutazione!", arr_spot_issue: "Segnala problema?", btn_yes: "Sì", btn_issue: "Problema", dp_boarding_time: "Orario imbarco / visita", arr_back_to_car: "Torna all'auto", arr_parking: "Parcheggio", arr_nearest_exit: "Uscita vicina", arr_nearest_taxi: "Taxi vicino", arr_clear_car: "Rimuovi auto salvata", micro_moved: "Spostato", micro_closed: "Chiuso", micro_lift_broken: "Ascensore guasto", micro_wrong_floor: "Piano errato", lbl_zone: "Zona:", hrs_open: "Aperto", hrs_open_24h: "Aperto 24h", hrs_closed: "Chiuso", hrs_closes: "Chiude", hrs_opens: "Apre", ac_recent: "Recenti", arr_walk_back: "Torna a", dp_where_start: "Da dove parti?", dp_tap_where_standing: "Tocca dove ti trovi sulla mappa", dp_tap_where_sub: "Oppure cerca un negozio vicino qui sopra.", dp_pick_on_map: "Scegli sulla mappa", wf_step_free_short: "Senza scale", wf_arrived_chk: "Arrivato ✓", wf_issue_ph: "Cosa non andava? (porta chiusa, ascensore guasto…)", btn_send: "Invia", wf_report_step: "Segnala tappa", wf_pitstop_lbl: "Aggiungi sosta rapida lungo il percorso", pc_report_issue: "Segnala problema", pc_live_meet: "Incontro live",
       dpq_open: "Apri su telefono", dpq_scan_route: "Scansiona rotta", dpq_scan_pin: "Scansiona pin", dpq_foot: "Scansiona · Senza app", dpq_pill: "QR telefono",
-      dir_step_free: "Senza scale", dir_suggested: "Consigliato", dir_steps_btn: "Passi", dir_map_btn: "Mappa", dir_start_3d: "Avvia guida 3D", dir_step_sg: "passo", dir_step_pl: "passi",
+      dir_step_free: "Senza scale", dir_suggested: "Consigliato", dir_steps_btn: "Passi", dir_map_btn: "Mappa", dir_start_3d: "Avvia", dir_step_sg: "passo", dir_step_pl: "passi",
       set_largetext: "Testo grande", set_feedback: "Invia feedback / Segnala",
       set_storage_title: "Archiviazione e cache", set_storage_calc: "Calcolo…",
       set_clr_tiles: "Svuota tile mappa", set_clr_recents: "Cancella recenti",
@@ -39388,7 +39568,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "多目的トイレ", cat_taxi_pickup: "タクシー乗り場", cat_first_aid: "救護室", cat_security: "警備",
       arr_nearest_toilet: "最寄りトイレ", arr_meet_here: "ここで待ち合わせ", arr_rate_prompt: "このルートで到着できましたか？", arr_rated_thanks: "評価ありがとうございます！", arr_spot_issue: "問題がありますか？", btn_yes: "はい", btn_issue: "問題あり", dp_boarding_time: "搭乗・予約時刻", arr_back_to_car: "車に戻る", arr_parking: "駐車場", arr_nearest_exit: "最寄り出口", arr_nearest_taxi: "最寄りタクシー", arr_clear_car: "駐車位置を削除", micro_moved: "移転", micro_closed: "閉店・閉鎖", micro_lift_broken: "EV故障", micro_wrong_floor: "階が違う", lbl_zone: "ゾーン:", hrs_open: "営業中", hrs_open_24h: "24時間営業", hrs_closed: "営業時間外", hrs_closes: "終了", hrs_opens: "開始", ac_recent: "最近", arr_walk_back: "戻る:", dp_where_start: "出発地はどちらですか？", dp_tap_where_standing: "マップ上で現在地をタップ", dp_tap_where_sub: "または上の出発地欄で近くの店舗を検索。", dp_pick_on_map: "マップで選択", wf_step_free_short: "バリアフリー", wf_arrived_chk: "到着 ✓", wf_issue_ph: "問題内容（例：施錠・EV停止・移転…）", btn_send: "送信", wf_report_step: "この区間を報告", wf_pitstop_lbl: "途中に立ち寄り先を追加", pc_report_issue: "問題を報告", pc_live_meet: "ライブ集合",
       dpq_open: "スマホで開く", dpq_scan_route: "ルートをスキャン", dpq_scan_pin: "場所をスキャン", dpq_foot: "スキャン・アプリ不要", dpq_pill: "スマホQR",
-      dir_step_free: "バリアフリー", dir_suggested: "おすすめ", dir_steps_btn: "手順", dir_map_btn: "地図", dir_start_3d: "3Dナビを開始", dir_step_sg: "ステップ", dir_step_pl: "ステップ",
+      dir_step_free: "バリアフリー", dir_suggested: "おすすめ", dir_steps_btn: "手順", dir_map_btn: "地図", dir_start_3d: "開始", dir_step_sg: "ステップ", dir_step_pl: "ステップ",
       set_largetext: "大きな文字", set_feedback: "フィードバック / 問題を報告",
       set_storage_title: "ストレージとキャッシュ", set_storage_calc: "計算中…",
       set_clr_tiles: "地図タイルを削除", set_clr_recents: "履歴を削除",
@@ -39425,7 +39605,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "장애인 화장실", cat_taxi_pickup: "택시 승차장", cat_first_aid: "응급실", cat_security: "보안",
       arr_nearest_toilet: "가까운 화장실", arr_meet_here: "여기서 만나요", arr_rate_prompt: "이 경로가 도움이 되었나요?", arr_rated_thanks: "평가해 주셔서 감사합니다!", arr_spot_issue: "문제가 있나요?", btn_yes: "예", btn_issue: "문제", dp_boarding_time: "탑승 / 예약 시간", arr_back_to_car: "차량으로 돌아가기", arr_parking: "주차장", arr_nearest_exit: "가까운 출구", arr_nearest_taxi: "가까운 택시", arr_clear_car: "주차 위치 삭제", micro_moved: "이전됨", micro_closed: "휴무/폐점", micro_lift_broken: "엘리베이터 고장", micro_wrong_floor: "층수 오류", lbl_zone: "구역:", hrs_open: "영업 중", hrs_open_24h: "24시간 영업", hrs_closed: "영업 종료", hrs_closes: "마감", hrs_opens: "오픈", ac_recent: "최근", arr_walk_back: "돌아가기:", dp_where_start: "어디서 출발하시나요?", dp_tap_where_standing: "지도에서 현재 위치를 탭하세요", dp_tap_where_sub: "또는 위 출발지 칸에서 가까운 매장을 검색하세요.", dp_pick_on_map: "지도에서 선택", wf_step_free_short: "계단 없음", wf_arrived_chk: "도착 ✓", wf_issue_ph: "무슨 문제가 있나요? (잠김, 엘리베이터 고장…)", btn_send: "보내기", wf_report_step: "구간 신고", wf_pitstop_lbl: "경로 중 경유지 추가", pc_report_issue: "문제 신고", pc_live_meet: "실시간 만나기",
       dpq_open: "폰에서 열기", dpq_scan_route: "경로 스캔", dpq_scan_pin: "위치 스캔", dpq_foot: "스캔 · 앱 불필요", dpq_pill: "폰 QR",
-      dir_step_free: "계단 없음", dir_suggested: "추천", dir_steps_btn: "단계", dir_map_btn: "지도", dir_start_3d: "3D 안내 시작", dir_step_sg: "단계", dir_step_pl: "단계",
+      dir_step_free: "계단 없음", dir_suggested: "추천", dir_steps_btn: "단계", dir_map_btn: "지도", dir_start_3d: "시작", dir_step_sg: "단계", dir_step_pl: "단계",
       set_largetext: "큰 글씨", set_feedback: "의견 보내기 / 문제 신고",
       set_storage_title: "저장소 및 캐시 관리", set_storage_calc: "계산 중…",
       set_clr_tiles: "지도 타일 삭제", set_clr_recents: "최근 기록 삭제",
@@ -39462,7 +39642,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "无障碍洗手间", cat_taxi_pickup: "打车点", cat_first_aid: "急救站", cat_security: "安保",
       arr_nearest_toilet: "最近洗手间", arr_meet_here: "在此会合", arr_rate_prompt: "此路线是否顺利到达？", arr_rated_thanks: "感谢您的反馈！", arr_spot_issue: "发现问题？", btn_yes: "是", btn_issue: "有问题", dp_boarding_time: "登机 / 预约时间", arr_back_to_car: "返回停车处", arr_parking: "停车场", arr_nearest_exit: "最近出口", arr_nearest_taxi: "最近出租车", arr_clear_car: "清除停车位置", micro_moved: "已搬迁", micro_closed: "已关闭", micro_lift_broken: "电梯故障", micro_wrong_floor: "楼层有误", lbl_zone: "区域:", hrs_open: "营业中", hrs_open_24h: "24小时开放", hrs_closed: "已关闭", hrs_closes: "闭店", hrs_opens: "开放", ac_recent: "最近", arr_walk_back: "返回", dp_where_start: "您从哪里出发？", dp_tap_where_standing: "在地图上点选您当前位置", dp_tap_where_sub: "或在上方起点栏搜索附近的店铺。", dp_pick_on_map: "地图点选", wf_step_free_short: "无障碍", wf_arrived_chk: "已到达 ✓", wf_issue_ph: "遇到什么问题？（门锁、电梯停运、已搬迁…）", btn_send: "发送", wf_report_step: "反馈此步", wf_pitstop_lbl: "沿途添加快捷经停", pc_report_issue: "反馈问题", pc_live_meet: "实时会合",
       dpq_open: "手机打开", dpq_scan_route: "扫码带走路线", dpq_scan_pin: "扫码定位", dpq_foot: "扫码 · 无需装App", dpq_pill: "手机二维码",
-      dir_step_free: "无障碍", dir_suggested: "推荐", dir_steps_btn: "步骤", dir_map_btn: "地图", dir_start_3d: "开始 3D 导航", dir_step_sg: "步", dir_step_pl: "步",
+      dir_step_free: "无障碍", dir_suggested: "推荐", dir_steps_btn: "步骤", dir_map_btn: "地图", dir_start_3d: "开始", dir_step_sg: "步", dir_step_pl: "步",
       set_largetext: "大字体", set_feedback: "提交反馈 / 报告问题",
       set_storage_title: "存储与缓存管理", set_storage_calc: "计算中…",
       set_clr_tiles: "清除地图瓦片", set_clr_recents: "清除历史与轨迹",
@@ -39499,7 +39679,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "無障礙洗手間", cat_taxi_pickup: "乘車處", cat_first_aid: "急救站", cat_security: "保全",
       arr_nearest_toilet: "最近洗手間", arr_meet_here: "在此會合", arr_rate_prompt: "此路線是否順利抵達？", arr_rated_thanks: "感謝您的回饋！", arr_spot_issue: "發現問題？", btn_yes: "是", btn_issue: "有問題", dp_boarding_time: "登機 / 預約時間", arr_back_to_car: "返回停車處", arr_parking: "停車場", arr_nearest_exit: "最近出口", arr_nearest_taxi: "最近計程車", arr_clear_car: "清除停車位置", micro_moved: "已搬遷", micro_closed: "已關閉", micro_lift_broken: "電梯故障", micro_wrong_floor: "樓層有誤", lbl_zone: "區域:", hrs_open: "營業中", hrs_open_24h: "24小時開放", hrs_closed: "已關閉", hrs_closes: "結束", hrs_opens: "開放", ac_recent: "最近", arr_walk_back: "返回", dp_where_start: "您從哪裡出發？", dp_tap_where_standing: "在地圖上點選您目前位置", dp_tap_where_sub: "或在上方起點欄搜尋附近的店家。", dp_pick_on_map: "地圖點選", wf_step_free_short: "無障礙", wf_arrived_chk: "已抵達 ✓", wf_issue_ph: "遇到什麼問題？（上鎖、電梯故障、已搬遷…）", btn_send: "傳送", wf_report_step: "回報此步", wf_pitstop_lbl: "沿途新增快捷經停", pc_report_issue: "回報問題", pc_live_meet: "即時會合",
       dpq_open: "手機開啟", dpq_scan_route: "掃碼帶走路線", dpq_scan_pin: "掃碼定位", dpq_foot: "掃碼 · 免裝App", dpq_pill: "手機QR",
-      dir_step_free: "無障礙", dir_suggested: "推薦", dir_steps_btn: "步驟", dir_map_btn: "地圖", dir_start_3d: "開始 3D 導航", dir_step_sg: "步", dir_step_pl: "步",
+      dir_step_free: "無障礙", dir_suggested: "推薦", dir_steps_btn: "步驟", dir_map_btn: "地圖", dir_start_3d: "開始", dir_step_sg: "步", dir_step_pl: "步",
       set_largetext: "大字體", set_feedback: "傳送回饋 / 回報問題",
       set_storage_title: "儲存與快取管理", set_storage_calc: "計算中…",
       set_clr_tiles: "清除地圖圖磚", set_clr_recents: "清除紀錄與軌跡",
@@ -39536,7 +39716,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "Engelli WC", cat_taxi_pickup: "Taksi Durağı", cat_first_aid: "İlk Yardım", cat_security: "Güvenlik",
       arr_nearest_toilet: "En Yakın WC", arr_meet_here: "Burada Buluşalım", arr_rate_prompt: "Bu rota sizi ulaştırdı mı?", arr_rated_thanks: "Değerlendirmeniz için teşekkürler!", arr_spot_issue: "Sorun mu var?", btn_yes: "Evet", btn_issue: "Sorun", dp_boarding_time: "Uçuş / randevu saati", arr_back_to_car: "Araca Dön", arr_parking: "Otopark", arr_nearest_exit: "En Yakın Çıkış", arr_nearest_taxi: "En Yakın Taksi", arr_clear_car: "Kayıtlı Aracı Sil", micro_moved: "Taşındı", micro_closed: "Kapalı", micro_lift_broken: "Asansör arızalı", micro_wrong_floor: "Yanlış kat", lbl_zone: "Bölge:", hrs_open: "Açık", hrs_open_24h: "24 saat açık", hrs_closed: "Kapalı", hrs_closes: "Kapanış", hrs_opens: "Açılış", ac_recent: "Son", arr_walk_back: "Geri dön:", dp_where_start: "Nereden başlıyorsunuz?", dp_tap_where_standing: "Haritada bulunduğunuz yere dokunun", dp_tap_where_sub: "Veya yukarıda yakın bir mağaza arayın.", dp_pick_on_map: "Haritada seç", wf_step_free_short: "Merdivensiz", wf_arrived_chk: "Varıldı ✓", wf_issue_ph: "Sorun nedir? (kapı kilitli, asansör arızalı…)", btn_send: "Gönder", wf_report_step: "Adımı bildir", wf_pitstop_lbl: "Rota üzerinde hızlı durak ekle", pc_report_issue: "Sorun bildir", pc_live_meet: "Canlı Buluşma",
       dpq_open: "Telefonda aç", dpq_scan_route: "Rotayı tara", dpq_scan_pin: "Konumu tara", dpq_foot: "Tara · Uygulamasız", dpq_pill: "Telefon QR",
-      dir_step_free: "Engelsiz", dir_suggested: "Önerilen", dir_steps_btn: "Adımlar", dir_map_btn: "Harita", dir_start_3d: "3D Navigasyonu Başlat", dir_step_sg: "adım", dir_step_pl: "adım",
+      dir_step_free: "Engelsiz", dir_suggested: "Önerilen", dir_steps_btn: "Adımlar", dir_map_btn: "Harita", dir_start_3d: "Başlat", dir_step_sg: "adım", dir_step_pl: "adım",
       set_largetext: "Büyük yazı", set_feedback: "Geri Bildirim / Sorun Bildir",
       set_storage_title: "Depolama ve Önbellek", set_storage_calc: "Hesaplanıyor…",
       set_clr_tiles: "Harita Karolarını Temizle", set_clr_recents: "Geçmişi Temizle",
@@ -39573,7 +39753,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       cat_accessible_toilet: "Toilet Disabilitas", cat_taxi_pickup: "Titik Jemput", cat_first_aid: "P3K", cat_security: "Keamanan",
       arr_nearest_toilet: "Toilet Terdekat", arr_meet_here: "Ketemuan di Sini", arr_rate_prompt: "Apakah rute ini membantu?", arr_rated_thanks: "Terima kasih atas penilaiannya!", arr_spot_issue: "Ada kendala?", btn_yes: "Ya", btn_issue: "Kendala", dp_boarding_time: "Waktu boarding / janji", arr_back_to_car: "Kembali ke Mobil", arr_parking: "Parkir", arr_nearest_exit: "Pintu Keluar Terdekat", arr_nearest_taxi: "Taksi Terdekat", arr_clear_car: "Hapus Lokasi Mobil", micro_moved: "Pindah", micro_closed: "Tutup", micro_lift_broken: "Lift rusak", micro_wrong_floor: "Lantai salah", lbl_zone: "Zona:", hrs_open: "Buka", hrs_open_24h: "Buka 24 jam", hrs_closed: "Tutup", hrs_closes: "Tutup", hrs_opens: "Buka", ac_recent: "Terakhir", arr_walk_back: "Kembali ke", dp_where_start: "Dari mana Anda mulai?", dp_tap_where_standing: "Ketuk posisi Anda di peta", dp_tap_where_sub: "Atau cari toko terdekat pada kolom Dari di atas.", dp_pick_on_map: "Pilih di Peta", wf_step_free_short: "Tanpa tangga", wf_arrived_chk: "Tiba ✓", wf_issue_ph: "Apa kendalanya? (pintu terkunci, lift rusak…)", btn_send: "Kirim", wf_report_step: "Laporkan langkah", wf_pitstop_lbl: "Tambah singgahan cepat di rute", pc_report_issue: "Laporkan masalah", pc_live_meet: "Ketemuan Live",
       dpq_open: "Buka di ponsel", dpq_scan_route: "Pindai rute", dpq_scan_pin: "Pindai pin", dpq_foot: "Pindai · Tanpa instal app", dpq_pill: "QR Ponsel",
-      dir_step_free: "Bebas tangga", dir_suggested: "Disarankan", dir_steps_btn: "Langkah", dir_map_btn: "Peta", dir_start_3d: "Mulai Navigasi 3D", dir_step_sg: "langkah", dir_step_pl: "langkah",
+      dir_step_free: "Bebas tangga", dir_suggested: "Disarankan", dir_steps_btn: "Langkah", dir_map_btn: "Peta", dir_start_3d: "Mulai", dir_step_sg: "langkah", dir_step_pl: "langkah",
       set_largetext: "Teks besar", set_feedback: "Kirim Masukan / Laporkan Masalah",
       set_storage_title: "Penyimpanan & Cache", set_storage_calc: "Menghitung…",
       set_clr_tiles: "Hapus Ubin Peta", set_clr_recents: "Hapus Riwayat",
@@ -39762,7 +39942,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   const ROUND6_HUD_I18N = {
     en: {
       wf_back: "Back", wf_step_free_short: "Step-free", wf_then: "Then",
-      wf_mode_2d: "2D", wf_mode_pov: "POV", wf_mode_3d: "3D", wf_exit: "Exit",
+      wf_mode_2d: "Map", wf_mode_pov: "Walk", wf_mode_3d: "Floors", wf_exit: "Exit", act_walk_3d: "3D Walk", dir_preview_3d: "Preview", wf_preview_walk: "Preview", wf_stop_preview: "Stop", wf_step_pace: "Step Pace",
       lbl_near_prefix: "Near {place}"
     },
     ar: {
@@ -46460,10 +46640,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       closeSettingsModal();
       openOfflineModal();
     });
-    if ($("btn-trim-ram")) $("btn-trim-ram").addEventListener("click", () => {
-      trimRuntimeMemory(false);
-      refreshSettingsCacheSummary();
-    });
     if ($("btn-clr-unpinned-venues")) $("btn-clr-unpinned-venues").addEventListener("click", async () => {
       if (!PACKS || !PACKS.clearUnpinnedStoredPacks) return;
       const removed = await PACKS.clearUnpinnedStoredPacks();
@@ -49796,8 +49972,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       footSegKey, isOutdoorSegment,
       cleanLandmarkName, isInternalCorridorStop, parseFloorNumeric,
       prettyFloorName, shortFloorPill,
-      renderWayfindStep, updateWayfindCompass, toggleWfReanchor,
-      VUX, getLiveYouMarker, enableTargetTimeCountdown
+      renderWayfindStep, updateWayfindCompass, toggleWfReanchor, stopWfWalkPreview,
+      VUX, getLiveYouMarker
     } = deps;
 
   // INTERACTIVE 3D PROJECTED DIRECTION VISUALIZER (ZERO-DEPENDENCY, 100% OFFLINE)
@@ -49822,6 +49998,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     targetPanY: 0,
     targetPanZ: 0,
     inspectFloor: null,
+    activeTurnLandmarks: [],
     slabHitAreas: [],
     pdrActive: false,
     pdrMeters: 0,
@@ -52237,43 +52414,76 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       ctx.restore();
     }
 
-    // 8. Subtle Nearby Shop Labels etched onto single-floor / POV slabs ONLY (multi-floor 3D Overview stays ultra-clean with architectural outlines + YOU/Lift/Target pills!)
-    if (!isPersonalScene && (isFps || renderFlList.length <= 1) && sc.floorLandmarks && sc.floorLandmarks.get){
-      const youScrPt = orig ? proj(orig.wx, orig.wy, orig.wz) : null;
-      const labelFlList = focusFromFl === focusToFl ? [focusFromFl] : [focusFromFl, focusToFl];
-      let drawnShops = 0;
-      const maxShopLabels = W < 540 ? 3 : 5;
-      ctx.save();
-      ctx.font = (isDark3d ? "500 10.5px" : "500 10px") + " 'Roboto','Geist','Lato',sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let li = 0; li < labelFlList.length && drawnShops < maxShopLabels; li++){
-        const lFl = labelFlList[li];
-        const lms = sc.floorLandmarks.get(lFl);
-        const ly3d = sc.flYMap.get(lFl);
-        if (!Array.isArray(lms) || !isFinite(ly3d)) continue;
-        for (let k = 0; k < lms.length && drawnShops < maxShopLabels; k++){
-          const lm = lms[k];
-          const sp = proj(lm.wx, ly3d + 0.008, lm.wz);
-          if (!sp) continue;
-          if (youScrPt && Math.hypot(sp.sx - youScrPt.sx, sp.sy - youScrPt.sy) < 42) continue;
-          const tw = ctx.measureText(lm.name).width + 8;
-          const lx = sp.sx - tw * 0.5;
-          const ly = sp.sy;
-          if (lx < 16 || (lx + tw) > (W - rightSafePad - 8) || ly < (topSafeY + 10) || ly > (botSafeY - 12)) continue;
-          const hits = placedLabels.some(o => lx < (o.x + o.w + 6) && (lx + tw + 6) > o.x && Math.abs(ly - o.y) < 18);
-          if (hits) continue;
-          placedLabels.push({ x: lx, y: ly, w: tw });
-          ctx.lineWidth = isDark3d ? 3.2 : 2.8;
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = isDark3d ? "rgba(7,13,25,0.94)" : "rgba(248,250,252,0.94)";
-          ctx.strokeText(lm.name, sp.sx, ly);
-          ctx.fillStyle = isDark3d ? "rgba(241,245,249,0.92)" : "rgba(15,23,42,0.86)";
-          ctx.fillText(lm.name, sp.sx, ly);
-          drawnShops++;
+    // 8. Turn-Landmark Spotlight Pills + Muted Nearby Shop Labels
+    // Always highlight the 1 to 2 named storefronts beside the active turn; keep unrelated background labels muted on single-floor/POV views
+    if (!isPersonalScene && sc.floorLandmarks && sc.floorLandmarks.get){
+      const turnLmsRaw = Array.isArray(wf3d.activeTurnLandmarks) ? wf3d.activeTurnLandmarks : [];
+      const turnTokens = turnLmsRaw.map(s => String(s || "").trim().toLowerCase()).filter(s => s.length >= 2);
+      const isTurnMatch = nm => {
+        if (!nm || !turnTokens.length) return false;
+        const low = String(nm).trim().toLowerCase();
+        return turnTokens.some(t => low === t || (t.length >= 3 && (low.includes(t) || t.includes(low))));
+      };
+      const allowBgShops = Boolean(isFps || renderFlList.length <= 1);
+      if (allowBgShops || turnTokens.length > 0){
+        const youScrPt = orig ? proj(orig.wx, orig.wy, orig.wz) : null;
+        const labelFlList = focusFromFl === focusToFl ? [focusFromFl] : [focusFromFl, focusToFl];
+        let drawnShops = 0;
+        let drawnTurnLms = 0;
+        const maxShopLabels = W < 540 ? 3 : 5;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let li = 0; li < labelFlList.length && drawnShops < maxShopLabels; li++){
+          const lFl = labelFlList[li];
+          const lmsRaw = sc.floorLandmarks.get(lFl);
+          const ly3d = sc.flYMap.get(lFl);
+          if (!Array.isArray(lmsRaw) || !isFinite(ly3d)) continue;
+          // Prioritize active turn landmarks before background storefronts
+          const lms = lmsRaw.slice().sort((a, b) => (isTurnMatch(b.name) ? 1 : 0) - (isTurnMatch(a.name) ? 1 : 0));
+          for (let k = 0; k < lms.length && drawnShops < maxShopLabels; k++){
+            const lm = lms[k];
+            const isTurn = isTurnMatch(lm.name) && drawnTurnLms < 2;
+            if (!isTurn && !allowBgShops) continue;
+            const sp = proj(lm.wx, ly3d + 0.008, lm.wz);
+            if (!sp) continue;
+            if (youScrPt && Math.hypot(sp.sx - youScrPt.sx, sp.sy - youScrPt.sy) < (isTurn ? 34 : 42)) continue;
+            ctx.font = isTurn
+              ? "700 10.5px 'Roboto','Geist','Lato',sans-serif"
+              : ((isDark3d ? "500 10px" : "500 9.5px") + " 'Roboto','Geist','Lato',sans-serif");
+            const tw = ctx.measureText(lm.name).width + (isTurn ? 16 : 8);
+            const lx = sp.sx - tw * 0.5;
+            const ly = sp.sy;
+            if (lx < 14 || (lx + tw) > (W - rightSafePad - 8) || ly < (topSafeY + 10) || ly > (botSafeY - 12)) continue;
+            const hits = placedLabels.some(o => lx < (o.x + o.w + 6) && (lx + tw + 6) > o.x && Math.abs(ly - o.y) < (isTurn ? 20 : 18));
+            if (hits) continue;
+            placedLabels.push({ x: lx, y: ly, w: tw });
+            if (isTurn){
+              const ph = 18;
+              ctx.fillStyle = isDark3d ? "rgba(30,41,59,0.94)" : "rgba(255,251,235,0.96)";
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(lx, ly - ph * 0.5, tw, ph, 9);
+              else ctx.rect(lx, ly - ph * 0.5, tw, ph);
+              ctx.fill();
+              ctx.strokeStyle = isDark3d ? "rgba(251,191,36,0.88)" : "rgba(217,119,6,0.82)";
+              ctx.lineWidth = 1.3;
+              ctx.stroke();
+              ctx.fillStyle = isDark3d ? "#FEF3C7" : "#92400E";
+              ctx.fillText(lm.name, sp.sx, ly);
+              drawnTurnLms++;
+            } else {
+              ctx.lineWidth = isDark3d ? 3.0 : 2.6;
+              ctx.lineJoin = "round";
+              ctx.strokeStyle = isDark3d ? "rgba(7,13,25,0.88)" : "rgba(248,250,252,0.88)";
+              ctx.strokeText(lm.name, sp.sx, ly);
+              ctx.fillStyle = isDark3d ? "rgba(203,213,225,0.68)" : "rgba(51,65,85,0.62)";
+              ctx.fillText(lm.name, sp.sx, ly);
+            }
+            drawnShops++;
+          }
         }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     const nextGen = wf3d.loopGen;
@@ -52336,6 +52546,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     map._wf2dListenersBound = true;
     const markMoved = (ev) => {
       if (isWfMapLibreMode() && $("wayfind-modal") && $("wayfind-modal").classList.contains("show") && ev && ev.originalEvent){
+        if (typeof stopWfWalkPreview === "function") stopWfWalkPreview();
         wf3d.map2dMoved = true;
         syncWf3dRecenterUI();
       }
@@ -52824,6 +53035,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       wf3dHintTimer = setTimeout(() => { hint.classList.remove("show"); }, 2200);
       return;
     }
+    const allowAutoHint = document.body.classList.contains("is-owner-tools") || new URLSearchParams(location.search).has("demo");
+    if (!allowAutoHint){ hint.classList.remove("show"); return; }
     let alreadyKnows = false;
     try { alreadyKnows = sessionStorage.getItem("istep_3d_orbited") === "1"; } catch (e) {}
     if (alreadyKnows || wf3d.userOrbited){
@@ -52856,9 +53069,23 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const is2d = wf3d.mode === "map2d";
     const isPovMap = isWfMapLibrePov();
     const isMapPassThrough = is2d || isPovMap;
-    if ($("wayfind-modal")){
-      $("wayfind-modal").classList.toggle("is-nav-2d", isMapPassThrough);
-      $("wayfind-modal").classList.toggle("is-nav-pov", isPovMap);
+    const wfModalEl = $("wayfind-modal");
+    const shouldCrossFade = Boolean(wfModalEl && wfModalEl.classList.contains("show") && prevWasMapPassThrough !== isMapPassThrough);
+    if (shouldCrossFade){
+      wfModalEl.classList.add("wf-mode-fade");
+      if (wf3d._modeFadeTimer) clearTimeout(wf3d._modeFadeTimer);
+    }
+    if (wfModalEl){
+      wfModalEl.classList.toggle("is-nav-2d", isMapPassThrough);
+      wfModalEl.classList.toggle("is-nav-pov", isPovMap);
+    }
+    if (shouldCrossFade){
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if ($("wayfind-modal")) $("wayfind-modal").classList.remove("wf-mode-fade");
+      }));
+      wf3d._modeFadeTimer = setTimeout(() => {
+        if ($("wayfind-modal")) $("wayfind-modal").classList.remove("wf-mode-fade");
+      }, 260);
     }
     if ($("wf-card")) $("wf-card").classList.toggle("is-nav-2d", isMapPassThrough);
     document.body.classList.toggle("has-wayfind-2d", isMapPassThrough);
@@ -52868,7 +53095,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     if ($("wf-3d-mode-lbl")) {
       const mKey = is2d ? "wf_mode_2d" : (wf3d.mode === "fps" ? "wf_mode_pov" : "wf_mode_3d");
       const mLbl = (I18N && typeof I18N.t === "function") ? I18N.t(mKey) : "";
-      $("wf-3d-mode-lbl").textContent = (mLbl && mLbl !== mKey) ? mLbl : (is2d ? "2D" : (wf3d.mode === "fps" ? "POV" : "3D"));
+      $("wf-3d-mode-lbl").textContent = (mLbl && mLbl !== mKey) ? mLbl : (is2d ? "Map" : (wf3d.mode === "fps" ? "Walk" : "Floors"));
     }
     if (isMapPassThrough){
       stopWf3dLoop();
@@ -53011,6 +53238,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     };
     c3d.addEventListener("contextmenu", ev => { ev.preventDefault(); });
     c3d.addEventListener("pointerdown", ev => {
+      if (typeof stopWfWalkPreview === "function") stopWfWalkPreview();
       activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (activePointers.size === 1){
         const wantsPan = (ev.button === 2 || ev.button === 1 || ev.shiftKey) && wf3d.mode !== "map2d";
@@ -53216,48 +53444,24 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const txt = $("wf-pdr-txt");
     const mobMotion = isMobileMotionCapable();
     if (!mobMotion && wf3d.pdrActive) wf3d.pdrActive = false;
+    const pdrAllowed = Boolean(mobMotion && document.body.classList.contains("is-owner-tools"));
+    if (!pdrAllowed && wf3d.pdrActive) wf3d.pdrActive = false;
     if (btn){
-      btn.hidden = !mobMotion;
-      btn.classList.toggle("active", Boolean(wf3d.pdrActive && mobMotion));
-      btn.setAttribute("aria-pressed", (wf3d.pdrActive && mobMotion) ? "true" : "false");
+      btn.hidden = !pdrAllowed;
+      btn.classList.toggle("active", Boolean(wf3d.pdrActive && pdrAllowed));
+      btn.setAttribute("aria-pressed", (wf3d.pdrActive && pdrAllowed) ? "true" : "false");
     }
     const steps = state.wfSteps || [];
     const liveStep = steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
     const isArr = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
     if (hud){
-      hud.hidden = !Boolean(mobMotion && wf3d.pdrActive && !isArr);
+      hud.hidden = !Boolean(pdrAllowed && wf3d.pdrActive && !isArr);
       if (!hud.hidden && txt){
         const stepM = Math.max(0, Number((liveStep && liveStep.meters) || 0));
         const remM = Math.max(0, Math.round(stepM - (wf3d.pdrMeters || 0)));
         txt.textContent = (stepM >= 6 && remM <= 2)
           ? ("👣 Reached turn · Tap Next →")
           : ("👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : ""));
-      }
-    }
-    if (typeof enableTargetTimeCountdown === "function" && enableTargetTimeCountdown() && $("wf-trip-rem") && state.dirDeadlineHHMM && !isArr){
-      const CURB_DL = window.IndoorStepCurbside;
-      if (CURB_DL && typeof CURB_DL.evaluateTargetTimeCountdown === "function"){
-        const remSteps = steps.slice(state.wfActiveStepIdx || 0);
-        const remDistM = remSteps.reduce((a, s) => a + (s.meters || 0), 0);
-        const ev = CURB_DL.evaluateTargetTimeCountdown(state.dirDeadlineHHMM, { distanceM: remDistM, steps: remSteps });
-        if (ev){
-          const remEl = $("wf-trip-rem");
-          const shortTag = ev.status === "on_track"
-            ? ("✓ Leave in " + ev.leaveInMin + "m")
-            : (ev.status === "leave_now" ? ("⚡ Leave now · " + ev.targetLabel) : ("⚠ Tight · " + ev.targetLabel));
-          const distSpan = remEl.querySelector(".wf-eta-dist");
-          if (distSpan){
-            const existingTag = distSpan.querySelector(".wf-dl-tag");
-            if (existingTag) existingTag.remove();
-            const sp = document.createElement("span");
-            sp.className = "wf-dl-tag";
-            sp.textContent = " · " + shortTag;
-            distSpan.appendChild(sp);
-          } else {
-            const curTxt = (remEl.textContent || "").replace(/\s*·\s*(?:✓|⚡|⚠)\s.*$/, "");
-            remEl.textContent = (curTxt ? (curTxt + " · ") : "") + shortTag;
-          }
-        }
       }
     }
   }
@@ -53368,7 +53572,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       appApiUrl, getMergedClientConfig, getPackSpotMetaIndex,
       getActiveFeaturedSpot, matchesFeaturedSpot, renderOpenBadgeHtml,
       getActiveIndoorPack, getActiveScopedPack, isLandmarkOnlyPack, isUnofficialAiPack,
-      ensureFloorGeometryLoaded, prefetchAdjacentLazyFloors,
+      ensureFloorGeometryLoaded, isFloorGeometryFetching, prefetchAdjacentLazyFloors,
       build3dBuildingHeightExpr, setBasemap3dBuildingsHidden,
       ensureRouteArrowImage, updateMapOverlays,
       buildRoutePointList, buildTransitionMarkers, findWingForPoint,
@@ -53693,8 +53897,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
       if (map.getLayer("istep-indoor-corr-fill")){
         // Bright pure-white architectural concourses on street map; dark slate only over satellite imagery
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isSat ? "#1E293B" : "#FFFFFF");
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.62 : 0.98);
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isSat ? "#263344" : "#FFFFFF");
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.82 : 0.98);
       }
       if (map.getLayer("istep-indoor-corr-line")){
         // Keep vectorized corridor polygon outlines hidden so simplified concourse chords never slice through shops
@@ -55505,8 +55709,9 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         if (isDestFl) dots.push('<span class="fl-dot dest" title="Destination"></span>');
         const roleNote = (isHereFl && isDestFl) ? " · Start & Destination" : (isHereFl ? " · Start / You" : (isDestFl ? " · Destination" : (onRoute ? " · On Active Route" : "")));
         const flTitle = (f.label || f.floor) + roleNote;
-        const cls = "fl-btn" + (isAct ? " active" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "") + (onRoute ? " on-route" : "") + (offRoute ? " off-route" : "");
-        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '"' + (offRoute ? ' style="opacity:0.52"' : '') + '>' +
+        const isFlLoading = Boolean(f.lazy && typeof isFloorGeometryFetching === "function" && isFloorGeometryFetching(pack.id, f.floor));
+        const cls = "fl-btn" + (isAct ? " active" : "") + (isFlLoading ? " is-loading" : "") + (isHereFl ? " has-here" : "") + (isDestFl ? " has-dest" : "") + (onRoute ? " on-route" : "") + (offRoute ? " off-route" : "");
+        return '<button type="button" class="' + cls + '" data-floor="' + escapeHtml(f.floor) + '" title="' + escapeHtml(flTitle) + '" aria-label="' + escapeHtml(flTitle) + '"' + (isFlLoading ? ' aria-busy="true"' : '') + (offRoute ? ' style="opacity:0.52"' : '') + '>' +
           escapeHtml(f.shortLabel || f.floor) +
           (dots.length ? ('<span class="fl-dots" aria-hidden="true">' + dots.join("") + '</span>') : "") +
         '</button>';
@@ -56260,7 +56465,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       appApiUrl, applyOptimalAreaRoute, buildActiveCombinedRoute, buildConciergeRequestPayload,
       buildGoogleMapsNavSteps, getRouteOptionMetrics, buildRoutePointList, calcSearchDistMeters, cleanLandmarkName,
       clearSavedTarget, closeHistoryDrawer, closePinCard, commitRouteStops,
-      detectEmergencyQueryClient, disambiguateVenueRoomHint, drawRadar, ensurePackGraphLoaded,
+      detectEmergencyQueryClient, disambiguateVenueRoomHint, drawRadar, ensureNav3dLoaded, ensurePackGraphLoaded,
       findIndoorRoomById, findOutdoorSegments, findPackMemberMeta, findPackSpotMetaForRoom, findWingForPoint,
       fitRouteBounds, footSegKey, formatDisplayWing, formatSearchDist,
       getActiveFeaturedSpot, getActiveIndoorPack, getActiveRouteChain, getActiveScopedPack,
@@ -56279,7 +56484,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       resolveRoomIndoorStep, resolveStopDisplayNote, scheduleNavHistorySync, scoreSearchMatch,
       selectDirectionRouteOption, sendVenueTelemetry, setDestinationFromItem, setIndoorFloor, shortFloorPill, shortFloorTag,
       shortVenueLabel, stitchOutdoorFootRoutesForChain, stripLegacyStepPrefix,
-      syncAutoUnitsForLocation, syncCompassOrientationListener, syncDirectionsDeadlineUI,
+      syncAutoUnitsForLocation, syncCompassOrientationListener,
       syncFloorRailArrows, syncIndoorMapView, syncStepFreeToggles, updateMapOverlays
     } = deps;
 
@@ -57185,15 +57390,19 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       return;
     }
     const trInside = (typeof tr === "function" && tr("lbl_inside") !== "lbl_inside") ? tr("lbl_inside") : "Inside";
-    const trSearchOut = (typeof tr === "function" && tr("btn_search_outside") !== "btn_search_outside") ? tr("btn_search_outside") : "Search outside";
-    const trScopeHere = (typeof tr === "function" && tr("btn_scope_here") !== "btn_scope_here") ? tr("btn_scope_here") : "Scope here";
-    const typedLen = typeof o.qTrim === "string" ? o.qTrim.length : 0;
-    const hideDupExitBtn = Boolean(state.dirPickOpen && !state.dirIncludeOutside && typedLen >= 2);
-    dpScope.className = "dp-scope-bar show" + (state.dirIncludeOutside ? " is-global" : "");
-    dpScope.innerHTML = state.dirIncludeOutside
-      ? '<span class="dp-scope-l">&#x1F310; Searching outside <strong>' + escapeHtml(shortVenueLabel(activePack)) + '</strong></span><button type="button" class="dp-scope-btn" data-dp-lock-loc="1">' + escapeHtml(trScopeHere) + '</button>'
-      : ('<span class="dp-scope-l"><span class="scope-pill-dot"></span>' + escapeHtml(trInside) + ' <strong>' + escapeHtml(shortVenueLabel(activePack)) + '</strong></span>' +
-          (hideDupExitBtn ? '' : '<button type="button" class="dp-scope-btn" data-dp-exit-loc="1">' + escapeHtml(trSearchOut) + '</button>'));
+    const trEverywhere = (typeof tr === "function" && tr("btn_search_outside") !== "btn_search_outside") ? tr("btn_search_outside") : "Everywhere";
+    const venueShort = shortVenueLabel(activePack);
+    const isOut = Boolean(state.dirIncludeOutside);
+    dpScope.className = "dp-scope-bar show" + (isOut ? " is-global" : "");
+    dpScope.innerHTML =
+      '<div class="dp-scope-seg" role="tablist" aria-label="Search area">' +
+        '<button type="button" class="dp-scope-tab' + (isOut ? '' : ' active') + '" role="tab" aria-selected="' + (isOut ? 'false' : 'true') + '" data-dp-lock-loc="1">' +
+          '<span class="scope-pill-dot" aria-hidden="true"></span><span>' + escapeHtml(trInside + " " + venueShort) + '</span>' +
+        '</button>' +
+        '<button type="button" class="dp-scope-tab' + (isOut ? ' active' : '') + '" role="tab" aria-selected="' + (isOut ? 'true' : 'false') + '" data-dp-exit-loc="1">' +
+          '<span aria-hidden="true">&#x1F310;</span><span>' + escapeHtml(trEverywhere) + '</span>' +
+        '</button>' +
+      '</div>';
   }
   function syncDirAcMaxHeight(){
     const ac = $("dp-ac");
@@ -58060,16 +58269,6 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         ? '<span>' + escapeHtml(trRoute("No step-free lift route")) + '</span>'
         : (uiIcon("walk", 13) + ' <bdi dir="ltr">' + escapeHtml(distTxt) + " &middot; " + mins + " min &middot; " + arrClock + "</bdi>");
     }
-    if (typeof syncDirectionsDeadlineUI === "function"){
-      syncDirectionsDeadlineUI({
-        distanceM: totalMeters,
-        steps,
-        startFloor: (pts[0] && pts[0].floor) || "U0",
-        endFloor: (pts[pts.length - 1] && pts[pts.length - 1].floor) || "U0",
-        lat: (endP && endP.lat) || state.lat,
-        lon: (endP && endP.lon) || state.lon
-      }, !sfBrokenDirect && steps.length > 0);
-    }
     if ($("dp-toggle-steps")){
       const tSafeS = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
       $("dp-toggle-steps").dataset.stepCount = String(steps.length);
@@ -58413,6 +58612,12 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       $("dp-start").disabled = blockStart;
       $("dp-start").style.opacity = blockStart ? "0.48" : "";
       $("dp-start").title = blockStart ? "No step-free lift route available. Switch to Fastest to navigate" : "Start Turn-by-Turn Navigation (2D & 3D)";
+      if ($("dp-preview-walk")){
+        const hidePrev = blockStart || !steps.length;
+        $("dp-preview-walk").disabled = hidePrev;
+        $("dp-preview-walk").hidden = !steps.length;
+        $("dp-preview-walk").style.opacity = blockStart ? "0.48" : "";
+      }
     }
     if (footEl) footEl.style.display = "flex";
     const dpSlCta = $("dp-shortlink-cta");
@@ -58681,8 +58886,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     const isMobPicker = window.innerWidth < 920;
     const rawList = gatherDirCandidates(qTrim, field);
     const list = (isMobPicker && !qTrim) ? rawList.slice(0, 6) : rawList.slice();
-    const allowOutsideGeo = Boolean((!scopedPack || state.dirIncludeOutside) && qTrim.length >= 2);
+    const indoorMatchCount = list.length;
+    // Smooth auto-blend: when typing >= 3 chars inside a venue with < 3 indoor matches, automatically fetch nearby streets/stations too!
+    const autoBlendOutside = Boolean(
+      scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount < 3 &&
+      navigator.onLine !== false && !(typeof detectEmergencyQueryClient === "function" && detectEmergencyQueryClient(qTrim))
+    );
+    const allowOutsideGeo = Boolean(((!scopedPack || state.dirIncludeOutside) && qTrim.length >= 2) || autoBlendOutside);
     const geoKey = allowOutsideGeo ? makeDirGeoKey(qTrim) : "";
+    let blendedOutsideCount = 0;
     if (allowOutsideGeo && dirGeoCache.has(geoKey)){
       const geoHits = dirGeoCache.get(geoKey) || [];
       const seenGeo = new Set(list.map(x => String(x.name || "").trim().toLowerCase()));
@@ -58690,7 +58902,8 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         const k = String(gh.name || "").trim().toLowerCase();
         if (!k || seenGeo.has(k)) continue;
         seenGeo.add(k);
-        list.push(gh);
+        list.push(autoBlendOutside ? Object.assign({}, gh, { _isOutsideBlend: true }) : gh);
+        blendedOutsideCount++;
       }
     } else if (allowOutsideGeo && !o.skipGeoTrigger && qTrim.length >= 3){
       scheduleDirLiveGeocode(field, qTrim, { immediate: Boolean(o.immediateGeo) });
@@ -58762,18 +58975,28 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
         ac._qsItems = [];
       }
     }
-    const isOutQuery = Boolean(scopedPack && !state.dirIncludeOutside && list.length === 0 && looksOutdoorPlaceQuery(qTrim));
-    const unifiedOutsideBtn = (scopedPack && !state.dirIncludeOutside && qTrim.length >= 2)
-      ? ('<button type="button" class="dp-ac-row is-escape" data-dp-outside-search="1"><span><strong>' + uiIcon("globe", 13) + ' Search outside ' + escapeHtml(shortVenueLabel(scopedPack)) + ' for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</strong><span class="dp-ac-sub">Streets, stations, addresses &amp; other places</span></span><span class="dp-ac-tag">OUTSIDE</span></button>')
+    const isOutQuery = Boolean(scopedPack && !state.dirIncludeOutside && indoorMatchCount === 0 && blendedOutsideCount === 0 && looksOutdoorPlaceQuery(qTrim));
+    const unifiedOutsideBtn = (scopedPack && !state.dirIncludeOutside && qTrim.length >= 2 && blendedOutsideCount === 0)
+      ? ('<button type="button" class="dp-ac-row is-escape" data-dp-outside-search="1"><span><strong>' + uiIcon("globe", 13) + ' Search everywhere for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</strong><span class="dp-ac-sub">Streets, stations, addresses &amp; other places</span></span><span class="dp-ac-tag">OUTSIDE</span></button>')
       : "";
     if (isOutQuery && unifiedOutsideBtn){
       rows.push(unifiedOutsideBtn);
-    } else if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && list.length === 0 && navigator.onLine !== false){
+    } else if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount === 0 && blendedOutsideCount === 0 && navigator.onLine !== false){
       rows.push('<button type="button" class="dp-ac-row is-concierge" data-dp-concierge="' + escapeHtml(qTrim) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(qTrim) + '&rdquo;<span class="dp-ac-sub">Find matching shop, service, or facility inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></span><span class="dp-ac-tag">AI</span></button>');
-    } else if (!list.length && qTrim && scopedPack && !state.dirIncludeOutside){
+    } else if (!list.length && qTrim && scopedPack && !state.dirIncludeOutside && dirGeoLoadingKey !== geoKey){
       rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No direct match for &ldquo;' + escapeHtml(qTrim) + '&rdquo; inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
     }
+    const showGroupHeaders = Boolean(scopedPack && qTrim && blendedOutsideCount > 0);
+    let drewIndoorHdr = false, drewOutsideHdr = false;
     list.forEach((it, idx) => {
+      const isOutRow = Boolean(it._isOutsideBlend || it.kind === "geo");
+      if (showGroupHeaders && !isOutRow && !drewIndoorHdr){
+        drewIndoorHdr = true;
+        rows.push('<div class="dp-ac-sec-hdr"><span class="scope-pill-dot" aria-hidden="true"></span><span>Inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
+      } else if (showGroupHeaders && isOutRow && !drewOutsideHdr){
+        drewOutsideHdr = true;
+        rows.push('<div class="dp-ac-sec-hdr"><span aria-hidden="true">&#x1F310;</span><span>Nearby &amp; Streets</span></div>');
+      }
       const hTag = it.hoursHtml ? (" " + it.hoursHtml) : "";
       const leadIc = it.kind === "geo" ? "&#x1F4CD; " : "";
       rows.push(
@@ -58785,11 +59008,13 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     });
     if (allowOutsideGeo && dirGeoLoadingKey === geoKey){
       rows.push(
-        '<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>&#x1F310; Searching outside for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>' +
-        '<div class="ac-shimmer-list" aria-hidden="true">' +
-          '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
-          '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:58%"></span><span class="ac-shimmer-bar is-sm" style="width:36%"></span></span></div>' +
-        '</div>'
+        list.length > 0
+          ? '<div class="dp-ac-row" style="cursor:default;color:var(--muted);font-size:12px"><span>&#x1F310; Checking nearby streets for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>'
+          : ('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>&#x1F310; Searching nearby streets for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>' +
+            '<div class="ac-shimmer-list" aria-hidden="true">' +
+              '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
+              '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:58%"></span><span class="ac-shimmer-bar is-sm" style="width:36%"></span></span></div>' +
+            '</div>')
       );
     } else if (allowOutsideGeo && !list.length && qTrim.length >= 2 && dirGeoCache.has(geoKey)){
       rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No matching place found for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</span></div>');
@@ -59562,13 +59787,31 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
     renderDirectionsPanel();
   });
-  if ($("dp-start")) $("dp-start").addEventListener("click", () => {
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
-      DeviceOrientationEvent.requestPermission().catch(() => {});
-    }
-    const ch = getActiveRouteChain();
-    if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))) openWayfindModal();
-  });
+  const warmNav3dOnIntent = () => {
+    if (typeof ensureNav3dLoaded === "function") ensureNav3dLoaded().catch(() => {});
+  };
+  if ($("dp-start")){
+    $("dp-start").addEventListener("pointerdown", warmNav3dOnIntent, { passive: true });
+    $("dp-start").addEventListener("click", () => {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      const ch = getActiveRouteChain();
+      if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))) openWayfindModal();
+    });
+  }
+  if ($("dp-preview-walk")){
+    $("dp-preview-walk").addEventListener("pointerdown", warmNav3dOnIntent, { passive: true });
+    $("dp-preview-walk").addEventListener("click", () => {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      const ch = getActiveRouteChain();
+      if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))){
+        openWayfindModal({ autoPreviewWalk: true });
+      }
+    });
+  }
   if ($("dp-share")) $("dp-share").addEventListener("click", () => {
     openShareModal("link", { route: Boolean(buildActiveCombinedRoute()) });
   });
@@ -63008,6 +63251,7 @@ return maplibregl$1;
     const isHere = isCurrentPinAnchoredHere();
     const hereBtn = $("act-here"), hereLbl = $("act-here-lbl"), hereIc = $("act-here-ic");
     const tgtBtn = $("act-target"), tgtLbl = $("act-target-lbl");
+    const walk3dBtn = $("act-walk-3d");
     if (hereBtn){
       hereBtn.classList.toggle("is-here", isHere);
       hereBtn.title = isHere ? "You are anchored here. Tap to pick a destination from here" : "Orient app to this spot (manual I'm Here)";
@@ -63032,6 +63276,12 @@ return maplibregl$1;
       tgtBtn.title = isHere
         ? "Pick a destination and route from here"
         : (smartFromLbl ? ("1-tap directions from " + smartFromLbl + " (editable)") : "Get Indoor & Outdoor Directions to this Pin");
+    }
+    if (walk3dBtn){
+      walk3dBtn.hidden = isHere;
+      walk3dBtn.title = smartFromLbl
+        ? ("Launch 3D Walk from " + smartFromLbl)
+        : "Launch 3D Walk navigation to this place";
     }
     if (tgtLbl){
       tgtLbl.textContent = isHere
@@ -63576,7 +63826,14 @@ return maplibregl$1;
       activeIndPlacePack && !state.indoorHidden &&
       (e.floor || (typeof findWingForPoint === "function" && findWingForPoint(e.center.lat, e.center.lon, activeIndPlacePack, 6)))
     );
-    const isIndoorPlaceCard = Boolean(humanTitle && pinInsideActiveShell);
+    const pinMatchesPackSpot = Boolean(
+      activeIndPlacePack && !state.indoorHidden && humanTitle &&
+      (Array.isArray(activeIndPlacePack.spots) && activeIndPlacePack.spots.some(sp => sp && (
+        (e && e.code && sp.code && String(sp.code).toUpperCase() === String(e.code).toUpperCase()) ||
+        (sp.label && String(sp.label).trim().toLowerCase() === humanTitle.toLowerCase())
+      )))
+    );
+    const isIndoorPlaceCard = Boolean(humanTitle && (pinInsideActiveShell || pinMatchesPackSpot));
     if ($("main-sheet")) $("main-sheet").classList.toggle("is-indoor-place", isIndoorPlaceCard);
     if (placeTitleEl){
       placeTitleEl.textContent = humanTitle;
@@ -66061,6 +66318,23 @@ return maplibregl$1;
     }
   }
 
+  function syncFloorBtnLoading(floorCode, loading){
+    const flList = $("fl-list");
+    if (!flList || !floorCode) return;
+    const norm = String(floorCode).toUpperCase();
+    flList.querySelectorAll("button[data-floor]").forEach(btn => {
+      if (String(btn.dataset.floor || "").toUpperCase() === norm){
+        btn.classList.toggle("is-loading", Boolean(loading));
+        if (loading) btn.setAttribute("aria-busy", "true");
+        else btn.removeAttribute("aria-busy");
+      }
+    });
+  }
+
+  function isFloorGeometryFetching(packId, floorCode){
+    return Boolean(packId && floorCode && inFlightFloorFetches.has(packId + "|" + String(floorCode).toUpperCase()));
+  }
+
   async function ensureFloorGeometryLoaded(pack, floorCode){
     if (!pack || !pack.id || !floorCode || !Array.isArray(pack.indoorFloors)) return false;
     const norm = String(floorCode).toUpperCase();
@@ -66069,6 +66343,7 @@ return maplibregl$1;
     const key = pack.id + "|" + norm;
     if (inFlightFloorFetches.has(key)) return false;
     inFlightFloorFetches.add(key);
+    if (state.indoorPack && state.indoorPack.id === pack.id) syncFloorBtnLoading(norm, true);
     try {
       const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pack.id) + "?floor=" + encodeURIComponent(norm)), { headers: { Accept: "application/json" } });
       if (!r.ok) return false;
@@ -66116,6 +66391,7 @@ return maplibregl$1;
     } catch (e) {
     } finally {
       inFlightFloorFetches.delete(key);
+      if (state.indoorPack && state.indoorPack.id === pack.id) syncFloorBtnLoading(norm, false);
     }
     return false;
   }
@@ -66528,6 +66804,26 @@ return maplibregl$1;
       } else {
         chip.classList.remove("show");
       }
+      if (typeof syncFloatingBannerPriority === "function") syncFloatingBannerPriority();
+    }
+  }
+  function syncFloatingBannerPriority(){
+    // Strict priority order: at most 1 floating browse banner/chip visible at a time
+    const orderedIds = ["nearest-cat-bar", "car-return-pill", "nearby-venue-chip", "first-welcome-bar", "pwa-fs-banner"];
+    let winner = null;
+    for (const id of orderedIds){
+      const el = $(id);
+      if (!el) continue;
+      const wantsShow = el.classList.contains("show");
+      const blockedInstall = (id === "pwa-fs-banner" && Boolean(getActiveIndoorPack()));
+      if (wantsShow && !blockedInstall && !winner){
+        winner = id;
+        el.removeAttribute("data-banner-suppressed");
+      } else if (wantsShow){
+        el.setAttribute("data-banner-suppressed", "1");
+      } else {
+        el.removeAttribute("data-banner-suppressed");
+      }
     }
   }
 
@@ -66900,6 +67196,7 @@ return maplibregl$1;
     isLandmarkOnlyPack: (...a) => isLandmarkOnlyPack(...a),
     isUnofficialAiPack: (...a) => isUnofficialAiPack(...a),
     ensureFloorGeometryLoaded: (...a) => ensureFloorGeometryLoaded(...a),
+    isFloorGeometryFetching: (...a) => isFloorGeometryFetching(...a),
     prefetchAdjacentLazyFloors: (...a) => prefetchAdjacentLazyFloors(...a),
     build3dBuildingHeightExpr: (...a) => build3dBuildingHeightExpr(...a),
     setBasemap3dBuildingsHidden: (...a) => setBasemap3dBuildingsHidden(...a),
@@ -67015,6 +67312,10 @@ return maplibregl$1;
     fetchAreaDirectory(state.lat, state.lon, true);
   }
   if ($("btn-area-dir")) $("btn-area-dir").addEventListener("click", () => openAreaDirModal("browse"));
+  if ($("venues-nearby-dir-btn")) $("venues-nearby-dir-btn").addEventListener("click", () => {
+    if (typeof setActiveMazePanel === "function") setActiveMazePanel("");
+    openAreaDirModal("browse");
+  });
   if ($("dir-close")) $("dir-close").addEventListener("click", () => $("dir-modal").classList.remove("show"));
   if ($("dir-modal")) $("dir-modal").addEventListener("click", ev => { if (ev.target === $("dir-modal")) $("dir-modal").classList.remove("show"); });
   if ($("dir-mode-seg")) $("dir-mode-seg").addEventListener("click", ev => {
@@ -68834,6 +69135,16 @@ return maplibregl$1;
     };
   }
 
+  let _routeBadgeRaf = 0;
+  function scheduleRouteBadgePlacements(){
+    if (_routeBadgeRaf) return;
+    if (typeof requestAnimationFrame !== "function"){ syncRouteBadgePlacements(); return; }
+    _routeBadgeRaf = requestAnimationFrame(() => {
+      _routeBadgeRaf = 0;
+      syncRouteBadgePlacements();
+    });
+  }
+
   function syncRouteBadgePlacements(){
     if (!map || typeof map.project !== "function" || !Array.isArray(routeMarkers) || !routeMarkers.length) return;
     const mapBrg = (typeof map.getBearing === "function") ? map.getBearing() : 0;
@@ -68844,6 +69155,19 @@ return maplibregl$1;
       try { youScreen = map.project([beacon.lon, beacon.lat]); } catch (_) {}
     }
     const youRelRad = (showYou && Number.isFinite(beacon.bearing)) ? ((beacon.bearing - mapBrg) * Math.PI / 180) : null;
+
+    // Read map container & viewport dimensions ONCE outside the marker loop to avoid read/write layout thrashing
+    const mcElShared = map.getContainer ? map.getContainer() : null;
+    const vwBadge = (mcElShared && mcElShared.clientWidth) ? mcElShared.clientWidth : window.innerWidth;
+    const vhBadge = (mcElShared && mcElShared.clientHeight) ? mcElShared.clientHeight : window.innerHeight;
+    const isDeskBadge = window.innerWidth >= 920;
+    const hasWayfindBadge = document.body.classList.contains("has-wayfind");
+    const dirPanelBadge = $("dir-panel");
+    const dirOpenBadge = Boolean(dirPanelBadge && dirPanelBadge.classList.contains("show"));
+    const safeLBadge = (isDeskBadge && !hasWayfindBadge && dirOpenBadge) ? 424 : 14;
+    const safeRPadBadge = isDeskBadge ? 56 : 54;
+    const safeTBadge = isDeskBadge ? 14 : 180;
+    const safeBPadBadge = isDeskBadge ? 14 : 112;
 
     // Seed avoidBoxes with A / B / via pin footprints so transfer callouts swing away from them
     const avoidBoxes = [];
@@ -68881,9 +69205,6 @@ return maplibregl$1;
         const tipStr = String(meta.tip || "");
         const pillW = Math.min(144, Math.max(24, tipStr ? (34 + tipStr.length * 6.3) : 24));
         const pillH = 24;
-        const mcEl = map.getContainer ? map.getContainer() : null;
-        const vwBadge = (mcEl && mcEl.clientWidth) ? mcEl.clientWidth : window.innerWidth;
-        const vhBadge = (mcEl && mcEl.clientHeight) ? mcEl.clientHeight : window.innerHeight;
         const placed = pickTransitionBadgePlacement({
           anchorX: ap.x,
           anchorY: ap.y,
@@ -68896,10 +69217,10 @@ return maplibregl$1;
           avoidBoxes,
           viewportW: vwBadge,
           viewportH: vhBadge,
-          safeL: (window.innerWidth >= 920 && !document.body.classList.contains("has-wayfind") && $("dir-panel") && $("dir-panel").classList.contains("show")) ? 424 : 14,
-          safeRPad: window.innerWidth >= 920 ? 56 : 54,
-          safeT: window.innerWidth >= 920 ? 14 : 180,
-          safeBPad: window.innerWidth >= 920 ? 14 : 112
+          safeL: safeLBadge,
+          safeRPad: safeRPadBadge,
+          safeT: safeTBadge,
+          safeBPad: safeBPadBadge
         });
         el.style.setProperty("--rt-px", Math.round(placed.px) + "px");
         el.style.setProperty("--rt-py", Math.round(placed.py) + "px");
@@ -68916,9 +69237,8 @@ return maplibregl$1;
 
     // Screen-space pixel anti-collision & viewport clamping for floating Google-Maps-style alternate route callout pills!
     // Keeps pills cleanly separated from each other, A/B pins, vertical badges, top Directions card, bottom sheet, and RTL/LTR controls.
-    const mcElAlt = map.getContainer ? map.getContainer() : null;
-    const vwAlt = (mcElAlt && mcElAlt.clientWidth) ? mcElAlt.clientWidth : window.innerWidth;
-    const vhAlt = (mcElAlt && mcElAlt.clientHeight) ? mcElAlt.clientHeight : window.innerHeight;
+    const vwAlt = vwBadge;
+    const vhAlt = vhBadge;
     const isRtlAlt = document.documentElement.dir === "rtl";
     const isDeskAlt = window.innerWidth >= 920;
     const dirPanelElAlt = $("dir-panel");
@@ -71860,12 +72180,12 @@ return maplibregl$1;
       // (scheduleIndoorMarkerRefresh provided by web/app-indoor-map.js)
       map.on("rotate", () => {
         if (typeof syncLiveYouPuckRotation === "function") syncLiveYouPuckRotation();
-        if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
+        scheduleRouteBadgePlacements();
         const bnSvg = $("btn-north") && $("btn-north").querySelector("svg");
         if (bnSvg && typeof map.getBearing === "function") setContinuousRotation(bnSvg, -map.getBearing());
       });
       map.on("pitch", () => {
-        if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
+        scheduleRouteBadgePlacements();
       });
       // Skip DOM hit-testing on 40+ indoor marker pills while actively dragging/pinching on mobile!
       let _isMapDraggingCls = false;
@@ -71896,20 +72216,16 @@ return maplibregl$1;
         if (typeof syncPoiForCurrentLocation === "function") syncPoiForCurrentLocation();
         if (typeof syncNearbyVenueDiscovery === "function" && !state.bootPackLoading && !state.bootNetworkFetchInFlight && !document.body.classList.contains("has-wayfind")) syncNearbyVenueDiscovery({ allowAutoActivate: true });
         if (typeof syncSearchThisAreaPill === "function") syncSearchThisAreaPill();
-        if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
+        scheduleRouteBadgePlacements();
         scheduleIndoorMarkerRefresh();
         if (typeof scheduleNavCameraSave === "function") scheduleNavCameraSave();
       });
       map.on("zoomend", () => {
-        const g = map.getSource("istep-grid"); if (g) g.setData(buildGridGeoJson());
-        if (typeof syncRouteBadgePlacements === "function") syncRouteBadgePlacements();
+        // moveend always follows zoomend in MapLibre, so avoid duplicating grid/badge/discovery work here
         const nowZoomTier = (LOD && LOD.getSemanticZoomTier) ? LOD.getSemanticZoomTier(map.getZoom()) : (map.getZoom() < 16.0 ? 0 : 3);
         if (indoorMap.getLastIndoorZoomLod() !== nowZoomTier && getActiveIndoorPack() && !state.indoorHidden){
           syncIndoorMapView();
-        } else {
-          scheduleIndoorMarkerRefresh();
         }
-        if (typeof syncNearbyVenueDiscovery === "function") syncNearbyVenueDiscovery({ allowAutoActivate: true });
         if (state.layer !== "radar" && $("mode-txt")){
           const zHint = map.getZoom() < 17.2
             ? (useImperialUnits() ? "Zoom in for 11 ft grid" : "Zoom in for 3.33 m grid")
@@ -73399,12 +73715,7 @@ return maplibregl$1;
     if ($("q-in") && document.activeElement === $("q-in")) $("q-in").blur();
     runSearch($("q-in").value);
   });
-  $("q-in").addEventListener("keydown", ev => {
-    if (ev.key === "Backspace" && !$("q-in").value && $("search-scope-chip") && $("search-scope-chip").classList.contains("show")){
-      ev.preventDefault();
-      exitActiveLocationScope();
-    }
-  });
+  // Explicit X tap on #search-scope-x exits the venue; Backspace never accidentally closes the active venue mid-edit.
   $("q-in").addEventListener("paste", ev => {
     const clip = (ev.clipboardData || window.clipboardData) ? (ev.clipboardData || window.clipboardData).getData("text") : "";
     if (clip && /[\r\n]/.test(clip) && CP.normalizeMultilineInput){
@@ -74107,10 +74418,14 @@ return maplibregl$1;
       if (indPack && allPicked.length > shownList.length){
         rowsHtml.push('<button type="button" class="ac-load-more" data-ac-search-all="1">Show all ' + allPicked.length + ' matches inside ' + escapeHtml(shortVenueLabel(indPack)) + ' &#x25BE;</button>');
       }
-      if (!indPack && Array.isArray(extraGeo) && extraGeo.length){
+      const hasExtraGeo = Boolean(Array.isArray(extraGeo) && extraGeo.length);
+      if (hasExtraGeo){
+        if (indPack){
+          rowsHtml.push('<div class="ac-sec-hdr"><span aria-hidden="true">&#x1F310;</span><span>Outside ' + escapeHtml(shortVenueLabel(indPack)) + '</span></div>');
+        }
         for (const m of extraGeo){
           const sub = m.detail ? (" · " + m.detail.split(",").slice(0, 2).join(", ")) : "";
-          rowsHtml.push('<button class="ac-row" type="button" data-exact="1" data-geo="1" data-lat="' + m.lat + '" data-lon="' + m.lon + '" data-nm="' + escapeHtml(m.name) + '"><span>📍 <strong>' + highlightSearchText(m.name, v) + '</strong><small style="color:var(--muted)">' + escapeHtml(sub.slice(0, 56)) + '</small></span><span class="ac-code">MAP</span></button>');
+          rowsHtml.push('<button class="ac-row" type="button" data-exact="1" data-geo="1" data-lat="' + m.lat + '" data-lon="' + m.lon + '" data-nm="' + escapeHtml(m.name) + '"><span>📍 <strong>' + highlightSearchText(m.name, v) + '</strong><small style="color:var(--muted)">' + escapeHtml(sub.slice(0, 56)) + '</small></span><span class="ac-code">OUTSIDE</span></button>');
         }
       }
       const localRouteCombos = indPack ? parseScopedRouteCombinations(v, indPack, 6) : [];
@@ -74127,11 +74442,11 @@ return maplibregl$1;
         else if (localRouteCombos.length) rowsHtml.splice(1, 0, concBtnHtml);
         else rowsHtml.push(concBtnHtml);
       }
-      if (indPack && !hasMatchRows){
+      if (indPack && !hasMatchRows && !hasExtraGeo){
         if (v.length >= 3 && typeof scheduleZeroSearchTelemetry === "function") scheduleZeroSearchTelemetry(indPack.id, v);
-        rowsHtml.push('<button class="ac-row is-escape" type="button" data-search-global="' + escapeHtml(v) + '"><span>' + uiIcon("globe", 13) + ' Search outside ' + escapeHtml(shortVenueLabel(indPack)) + ' for &ldquo;' + escapeHtml(v) + '&rdquo;</span><span class="ac-code">OUTSIDE</span></button>');
+        rowsHtml.push('<button class="ac-row is-escape" type="button" data-search-global="' + escapeHtml(v) + '"><span>' + uiIcon("globe", 13) + ' Search everywhere for &ldquo;' + escapeHtml(v) + '&rdquo;</span><span class="ac-code">OUTSIDE</span></button>');
       } else if (indPack && localRoomHits > 0){
-        rowsHtml.push('<button class="ac-row is-escape" type="button" data-search-global="' + escapeHtml(v) + '"><span>' + uiIcon("globe", 13) + ' Search outside ' + escapeHtml(shortVenueLabel(indPack)) + ' for &ldquo;' + escapeHtml(v) + '&rdquo;</span><span class="ac-code">OUTSIDE</span></button>');
+        rowsHtml.push('<button class="ac-row is-escape" type="button" data-search-global="' + escapeHtml(v) + '"><span>' + uiIcon("globe", 13) + ' Search everywhere for &ldquo;' + escapeHtml(v) + '&rdquo;</span><span class="ac-code">OUTSIDE</span></button>');
       }
       const emBanner = detectEmergencyQueryClient(v);
       if (!rowsHtml.length && !emBanner){ hideAC(); return; }
@@ -74144,14 +74459,16 @@ return maplibregl$1;
     }
     renderAcRows(null, false);
 
-    // Live online place suggestions ONLY when NOT scoped inside an active venue (never leak city-wide shops into a scoped mall/hospital, and don't geocode emergency phrases!)
-    if (!indPack && window.IndoorStepGeocode && navigator.onLine !== false && v.length >= 3 && localRoomHits === 0 && !detectEmergencyQueryClient(v)){
+    // Live online street/station suggestions: auto-runs both outside venues AND as a clean "Outside <Venue>" fallback when 0 indoor matches exist
+    if (window.IndoorStepGeocode && navigator.onLine !== false && v.length >= 3 && localRoomHits === 0 && allPicked.length === 0 && (!indPack || !isBroadCategoryOrIntentQuery(v)) && !detectEmergencyQueryClient(v)){
       const mySeq = acGeoSeq;
       acGeoTimer = setTimeout(async () => {
         try {
           const isGeneric = isBroadCategoryOrIntentQuery(v);
-          const mapC = (isGeneric && map && map.getCenter) ? map.getCenter() : null;
-          const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(v).query : v, mapC ? { lat: mapC.lat, lon: mapC.lng, limit: 4 } : { limit: 4 });
+          const biasC = (indPack && indPack.center && isFinite(indPack.center.lat))
+            ? { lat: indPack.center.lat, lng: indPack.center.lon }
+            : ((isGeneric && map && map.getCenter) ? map.getCenter() : null);
+          const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(v).query : v, biasC ? { lat: biasC.lat, lon: biasC.lng, limit: 4 } : { limit: 4 });
           if (mySeq !== acGeoSeq || $("q-in").value.trim() !== v) return;
           const nearGeo = (geo && geo.ok && Array.isArray(geo.results)) ? geoResultsNearMap(v, geo.results) : [];
           if (nearGeo.length){
@@ -74759,7 +75076,8 @@ return maplibregl$1;
   }
   // ONE UNIFIED TABBED SHARE MODAL (LINK · EMBED & CODE · QR CODE)
   function setShareTab(tab){
-    const t = tab || "link";
+    const rawTab = tab || "link";
+    const t = (rawTab === "embed" && !isVenueOwnerToolsEnabled()) ? "link" : rawTab;
     document.querySelectorAll("#share-tabs [data-shtab]").forEach(b => {
       const on = b.dataset.shtab === t;
       b.classList.toggle("active", on);
@@ -75052,7 +75370,8 @@ return maplibregl$1;
   function isVenueOwnerToolsEnabled(){
     try {
       if (isEffectiveAppAdmin()) return true;
-      if (new URLSearchParams(location.search).get("admin") === "1") return true;
+      const qsOwn = new URLSearchParams(location.search);
+      if (qsOwn.get("admin") === "1" || qsOwn.get("mode") === "pro" || qsOwn.get("pro") === "1") return true;
       if (sessionStorage.getItem("indoorstep_admin_tok")) return true;
       if (localStorage.getItem("indoorstep_owner_tools") === "1") return true;
     } catch (e) {}
@@ -75587,6 +75906,42 @@ return maplibregl$1;
     if (typeof openDirectionsPanel === "function") openDirectionsPanel();
     else openHistoryDrawer();
   });
+  if ($("act-walk-3d")){
+    $("act-walk-3d").addEventListener("pointerdown", () => { if (typeof ensureNav3dLoaded === "function") ensureNav3dLoaded().catch(() => {}); }, { passive: true });
+    $("act-walk-3d").addEventListener("click", () => {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+      DeviceOrientationEvent.requestPermission().catch(() => {});
+    }
+    const isHere = isCurrentPinAnchoredHere();
+    closePinCard();
+    if (state.enc && !isHere){
+      const pinItem = {
+        code: state.enc.code, urlCode: state.enc.urlCode || state.enc.code,
+        lat: state.enc.center.lat, lon: state.enc.center.lon,
+        floor: state.enc.floor || "", spot: state.enc.spot || "",
+        note: state.note || state.spot || state.enc.anchor.name,
+        summary: state.enc.summary, anchorName: state.enc.anchor.name,
+        source: "pin"
+      };
+      const autoFrom = (typeof getAutoOriginForDirections === "function")
+        ? getAutoOriginForDirections(pinItem, { allowVenueEntrance: true })
+        : state.lastScan;
+      if (autoFrom && autoFrom.code !== pinItem.code && typeof computeDirectionsBetween === "function"){
+        computeDirectionsBetween(autoFrom, pinItem, { openPanel: false });
+        state.wfReturnToDir = true;
+        openWayfindModal();
+        if (autoFrom._autoEntrance){
+          toast("3D Walk from " + cleanLandmarkName(autoFrom, "Main Entrance") + " · Tap Exit to change start");
+        }
+        return;
+      }
+      setDestinationFromItem(pinItem, false);
+      if (typeof openDirectionsPanel === "function") openDirectionsPanel({ focus: "from" });
+      return;
+    }
+    if (typeof openDirectionsPanel === "function") openDirectionsPanel();
+    });
+  }
   $("hist-close").addEventListener("click", closeHistoryDrawer);
   $("history-modal").addEventListener("click", ev => { if (ev.target === $("history-modal")) closeHistoryDrawer(); });
   $("hist-save-btn").addEventListener("click", () => {
@@ -76412,11 +76767,9 @@ return maplibregl$1;
     if ($("scan-ai-results") && !isPhotoMode) $("scan-ai-results").style.display = "none";
     const demosBox = $("scan-demos-box");
     if (demosBox) {
-      const isBuiltInDemo = Boolean(
-        (activePk && /^(?:st-marys-paddington-indoor|oxford-science-campus-indoor|bluewater-shopping-centre-kent|hamad-airport-doha-indoor)(?:-(?:public|courier|staff))?$/i.test(String(activePk.id || "")))
-        || new URLSearchParams(location.search).has("demo")
-      );
-      demosBox.style.display = (!isPhotoMode && (isEffectiveAppAdmin() || isBuiltInDemo)) ? "" : "none";
+      const qsDemo = new URLSearchParams(location.search);
+      const showScanDemos = Boolean(qsDemo.has("demo") || qsDemo.get("mode") === "pro" || qsDemo.get("pro") === "1");
+      demosBox.style.display = (!isPhotoMode && showScanDemos) ? "" : "none";
     }
     $("scan-modal").classList.add("show");
     if (isPhotoMode){
@@ -76427,7 +76780,7 @@ return maplibregl$1;
     const videoEl = $("scan-video");
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      statusEl.textContent = "Camera API unavailable. Paste code below or tap Demo.";
+      statusEl.textContent = "Camera unavailable. Enter or paste a code below.";
       return;
     }
     try {
@@ -76627,7 +76980,7 @@ return maplibregl$1;
     mode: "map2d", yaw: 0, targetYaw: 0, pitch: 0.52, targetPitch: 0.52, zoom: 1.0, targetZoom: 1.0,
     panX: 0, panY: 0, panZ: 0, targetPanX: 0, targetPanY: 0, targetPanZ: 0, dragging: false, panning: false,
     expanded: false, scene: null, rafId: null, loopGen: 0, lastDrawAt: 0,
-    pdrActive: false, pdrMeters: 0, pdrSteps: 0, inspectFloor: null
+    pdrActive: false, pdrMeters: 0, pdrSteps: 0, inspectFloor: null, activeTurnLandmarks: []
   };
   const _nav3dInitDeps = () => ({
     $, CP, I18N, state, wf3d, tr, fmtDist, toast, setWfStepStatus,
@@ -76654,9 +77007,9 @@ return maplibregl$1;
     renderWayfindStep: (...a) => renderWayfindStep(...a),
     updateWayfindCompass: (...a) => updateWayfindCompass(...a),
     toggleWfReanchor: (...a) => toggleWfReanchor(...a),
+    stopWfWalkPreview: (...a) => stopWfWalkPreview(...a),
     VUX,
-    getLiveYouMarker: () => liveYouMarker,
-    enableTargetTimeCountdown: () => ENABLE_TARGET_TIME_COUNTDOWN
+    getLiveYouMarker: () => liveYouMarker
   });
   let _nav3dImpl = (window.IndoorStepNav3D && typeof window.IndoorStepNav3D.init === "function")
     ? window.IndoorStepNav3D.init({ ..._nav3dInitDeps() })
@@ -77837,6 +78190,32 @@ return maplibregl$1;
         }
       }
       if ($("wf-sf-badge")) $("wf-sf-badge").hidden = !Boolean(state.stepFree);
+      // Hide Floors multi-floor stack toggle on single-floor routes so camera controls stay clean
+      const wfFlSet = new Set();
+      (stops || []).forEach(p => { if (p && p.floor) wfFlSet.add(String(p.floor).toUpperCase()); });
+      (steps || []).forEach(st => {
+        if (st && st.floor) wfFlSet.add(String(st.floor).toUpperCase());
+        if (st && st.destFloor) wfFlSet.add(String(st.destFloor).toUpperCase());
+      });
+      const modePillWrap = document.querySelector(".wf-3d-hud-tr");
+      if (modePillWrap) modePillWrap.classList.toggle("is-single-floor", wfFlSet.size <= 1);
+      // Spotlight the 1 to 2 named storefronts beside the active turn in 3D canvas view
+      const turnLmList = [];
+      const addTurnLm = raw => {
+        if (!raw) return;
+        const cleaned = String(raw).replace(/^(?:Pass|Near|Beside|At|By|Toward)\s+/i, "").trim();
+        if (!cleaned || cleaned.length < 2) return;
+        cleaned.split(/\s*(?:&|,|\band\b|\/)\s*/i).forEach(part => {
+          const p = part.trim();
+          if (p.length >= 2 && !turnLmList.includes(p)) turnLmList.push(p);
+        });
+      };
+      if (step){
+        addTurnLm(step.landmarkCue);
+        if (step.toPt) addTurnLm(cleanLandmarkName(step.toPt, ""));
+      }
+      if (nextStepPreview && nextStepPreview.toPt) addTurnLm(cleanLandmarkName(nextStepPreview.toPt, ""));
+      wf3d.activeTurnLandmarks = turnLmList.slice(0, 4);
       syncWfStepFreeBadge(steps);
       syncWf3dRecenterUI();
       syncWf3dDropPill(step);
@@ -78340,9 +78719,32 @@ return maplibregl$1;
     else if (!ev.shiftKey && at === last){ ev.preventDefault(); first.focus(); }
   });
 
-  function openWayfindModal(){
+  let _wfNav3dOpenPending = false;
+  function setNav3dTriggerBusy(busy){
+    ["dp-start", "dp-preview-walk", "act-walk-3d"].forEach(id => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.classList.toggle("is-loading", Boolean(busy));
+      if (busy) btn.setAttribute("aria-busy", "true");
+      else btn.removeAttribute("aria-busy");
+    });
+  }
+  function openWayfindModal(opts){
+    const wfOpts = opts || {};
     if (!_nav3dImpl && window.__ISTEP_CHUNKS__ && window.__ISTEP_CHUNKS__.nav3d){
-      ensureNav3dLoaded().then(ok => { if (ok) openWayfindModal(); });
+      if (_wfNav3dOpenPending) return;
+      _wfNav3dOpenPending = true;
+      setNav3dTriggerBusy(true);
+      ensureNav3dLoaded()
+        .then(ok => {
+          _wfNav3dOpenPending = false;
+          setNav3dTriggerBusy(false);
+          if (ok) openWayfindModal(wfOpts);
+        })
+        .catch(() => {
+          _wfNav3dOpenPending = false;
+          setNav3dTriggerBusy(false);
+        });
       return;
     }
     if (typeof syncVisualViewportVars === "function") syncVisualViewportVars();
@@ -78563,14 +78965,9 @@ return maplibregl$1;
     }
 
     // 1-time dismissible "No-GPS Indoor Mode" micro-coach on first indoor navigation
+    // Keep active navigation HUD calm: suppress one-time no-GPS coach overlay for default visitors
     const noGpsCoach = $("wf-nogps-coach");
-    if (noGpsCoach){
-      let coachSeen = false;
-      try { coachSeen = localStorage.getItem("indoorstep_nogps_coach_v1") === "1"; } catch (_) {}
-      const isIndoorRoute = Boolean(wfPk || stops.some(s => s && s.floor));
-      const isKiosk = document.body.classList.contains("is-kiosk");
-      noGpsCoach.hidden = !(isIndoorRoute && !isKiosk && !coachSeen);
-    }
+    if (noGpsCoach) noGpsCoach.hidden = true;
 
     // Remember if Directions panel was open when launching 3D Guide fresh, so closing 3D Guide never loses it
     const wasWfOpen = Boolean($("wayfind-modal") && $("wayfind-modal").classList.contains("show"));
@@ -78647,10 +79044,80 @@ return maplibregl$1;
     if (typeof maybeShowPwaFullscreenBanner === "function") maybeShowPwaFullscreenBanner("route");
     if (isWfMapLibreMode()) syncWf2dNavCamera(state.wfActiveStepIdx >= steps.length ? null : activeStep);
     requestAnimationFrame(syncWfHudLayout);
+    if (wfOpts.autoPreviewWalk && steps.length >= 1){
+      setTimeout(() => {
+        if ($("wayfind-modal") && $("wayfind-modal").classList.contains("show")) startWfWalkPreview();
+      }, 240);
+    } else {
+      stopWfWalkPreview();
+    }
   }
+
+  // Animated 3D Preview Walk fly-through (glides step-by-step across the route, switching floors smoothly)
+  let _wfWalkPreviewTimer = null;
+  function syncWfWalkPreviewBtn(){
+    const btn = $("wf-walk-preview-btn");
+    if (!btn) return;
+    const playing = Boolean(state.wfWalkPreviewActive);
+    const tSafe = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
+    btn.classList.toggle("is-playing", playing);
+    btn.setAttribute("aria-pressed", playing ? "true" : "false");
+    const lbl = btn.querySelector("span");
+    if (lbl) lbl.textContent = playing ? tSafe("wf_stop_preview", "Stop") : tSafe("wf_preview_walk", "Preview");
+    const svg = btn.querySelector("svg");
+    if (svg){
+      svg.innerHTML = playing
+        ? '<rect x="6" y="6" width="12" height="12" rx="1.5"/>'
+        : '<polygon points="6 4 20 12 6 20 6 4"/>';
+    }
+  }
+  function stopWfWalkPreview(opts){
+    const o = opts || {};
+    if (_wfWalkPreviewTimer){
+      clearTimeout(_wfWalkPreviewTimer);
+      _wfWalkPreviewTimer = null;
+    }
+    const wasPlaying = Boolean(state.wfWalkPreviewActive);
+    state.wfWalkPreviewActive = false;
+    syncWfWalkPreviewBtn();
+    if (wasPlaying && o.restoreLive && $("wayfind-modal") && $("wayfind-modal").classList.contains("show")){
+      state.wfPreviewStepIdx = -1;
+      renderWayfindStep(true);
+    }
+  }
+  function startWfWalkPreview(){
+    const steps = state.wfSteps || [];
+    if (!steps.length || !$("wayfind-modal") || !$("wayfind-modal").classList.contains("show")) return;
+    stopWfWalkPreview();
+    state.wfWalkPreviewActive = true;
+    syncWfWalkPreviewBtn();
+    const stepMs = Math.max(1150, Math.min(1850, Math.round(7800 / Math.max(2, steps.length))));
+    let idx = 0;
+    const advance = () => {
+      if (!state.wfWalkPreviewActive || !$("wayfind-modal") || !$("wayfind-modal").classList.contains("show")){
+        stopWfWalkPreview();
+        return;
+      }
+      if (idx >= steps.length){
+        stopWfWalkPreview({ restoreLive: true });
+        setWfStepStatus("3D walk preview complete", "ok");
+        return;
+      }
+      state.wfPreviewStepIdx = idx;
+      renderWayfindStep(true);
+      idx++;
+      _wfWalkPreviewTimer = setTimeout(advance, idx >= steps.length ? Math.min(1500, stepMs) : stepMs);
+    };
+    advance();
+  }
+  if ($("wf-walk-preview-btn")) $("wf-walk-preview-btn").addEventListener("click", () => {
+    if (state.wfWalkPreviewActive) stopWfWalkPreview({ restoreLive: true });
+    else startWfWalkPreview();
+  });
 
   // Google-Maps Stepper Controls (Prev / Next / Back to Live / Clickable Step List)
   if ($("wf-step-prev")) $("wf-step-prev").addEventListener("click", () => {
+    stopWfWalkPreview();
     const steps = state.wfSteps || [];
     if (!steps.length) return;
     if (state.wfPreviewStepIdx < 0 && state.wfActiveStepIdx >= steps.length){
@@ -78663,6 +79130,7 @@ return maplibregl$1;
     renderWayfindStep(true);
   });
   if ($("wf-step-next")) $("wf-step-next").addEventListener("click", () => {
+    stopWfWalkPreview();
     const steps = state.wfSteps || [];
     if (!steps.length) return;
     if (state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx === steps.length - 1){
@@ -78675,6 +79143,7 @@ return maplibregl$1;
     renderWayfindStep(true);
   });
   if ($("wf-back-live")) $("wf-back-live").addEventListener("click", () => {
+    stopWfWalkPreview();
     state.wfPreviewStepIdx = -1;
     renderWayfindStep(true);
   });
@@ -78683,6 +79152,7 @@ return maplibregl$1;
     if (!seg) return;
     const idx = parseInt(seg.dataset.wfDot, 10);
     if (!isFinite(idx) || idx < 0) return;
+    stopWfWalkPreview();
     state.wfPreviewStepIdx = (idx === state.wfActiveStepIdx) ? -1 : idx;
     if (window.innerWidth <= 919 && $("wf-more") && $("wf-more").open){
       $("wf-more").open = false;
@@ -78873,6 +79343,7 @@ return maplibregl$1;
   const WF_VOICE_SVG_OFF = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
   function closeWayfindModal(opts){
     const o = opts || {};
+    stopWfWalkPreview();
     const steps = state.wfSteps || [];
     const syncStepIdx = state.wfPreviewStepIdx >= 0
       ? state.wfPreviewStepIdx
@@ -79018,6 +79489,7 @@ return maplibregl$1;
     }
   });
   if ($("wf-checkin-next")) $("wf-checkin-next").addEventListener("click", () => {
+    stopWfWalkPreview();
     const ch = getActiveRouteChain();
     const steps = state.wfSteps || [];
     if (state.wfActiveStepIdx >= steps.length){
@@ -79292,9 +79764,18 @@ return maplibregl$1;
     openWayfindModal();
     setWfStepStatus("✓ Re-anchored at " + item.name + ": route updated");
   });
-  // Horizontal swipe left/right on 3D Guide step banner for one-handed step preview
+  // Horizontal swipe left/right on 3D Guide step banner for one-handed step progression
   if ($("wf-banner")){
-    let swX = 0, swY = 0;
+    let swX = 0, swY = 0, swAnimTimer = null;
+    const flashBannerSwipe = cls => {
+      const b = $("wf-banner");
+      if (!b) return;
+      b.classList.remove("wf-swipe-l", "wf-swipe-r");
+      void b.offsetWidth;
+      b.classList.add(cls);
+      if (swAnimTimer) clearTimeout(swAnimTimer);
+      swAnimTimer = setTimeout(() => b.classList.remove("wf-swipe-l", "wf-swipe-r"), 240);
+    };
     $("wf-banner").addEventListener("touchstart", ev => {
       if (!ev.touches || ev.touches.length !== 1) return;
       swX = ev.touches[0].clientX;
@@ -79305,8 +79786,14 @@ return maplibregl$1;
       const dx = ev.changedTouches[0].clientX - swX;
       const dy = ev.changedTouches[0].clientY - swY;
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4){
-        if (dx < 0 && $("wf-step-next") && !$("wf-step-next").disabled) $("wf-step-next").click();
-        else if (dx > 0 && $("wf-step-prev") && !$("wf-step-prev").disabled) $("wf-step-prev").click();
+        stopWfWalkPreview();
+        if (dx < 0 && $("wf-step-next") && !$("wf-step-next").disabled){
+          flashBannerSwipe("wf-swipe-l");
+          $("wf-step-next").click();
+        } else if (dx > 0 && $("wf-step-prev") && !$("wf-step-prev").disabled){
+          flashBannerSwipe("wf-swipe-r");
+          $("wf-step-prev").click();
+        }
       }
     }, { passive: true });
   }
@@ -79858,6 +80345,7 @@ return maplibregl$1;
     detectEmergencyQueryClient: (...a) => detectEmergencyQueryClient(...a),
     disambiguateVenueRoomHint: (...a) => disambiguateVenueRoomHint(...a),
     drawRadar: (...a) => drawRadar(...a),
+    ensureNav3dLoaded: (...a) => ensureNav3dLoaded(...a),
     ensurePackGraphLoaded: (...a) => ensurePackGraphLoaded(...a),
     findIndoorRoomById: (...a) => findIndoorRoomById(...a),
     findOutdoorSegments: (...a) => findOutdoorSegments(...a),
@@ -79932,7 +80420,6 @@ return maplibregl$1;
     stripLegacyStepPrefix: (...a) => stripLegacyStepPrefix(...a),
     syncAutoUnitsForLocation: (...a) => syncAutoUnitsForLocation(...a),
     syncCompassOrientationListener: (...a) => syncCompassOrientationListener(...a),
-    syncDirectionsDeadlineUI: (...a) => syncDirectionsDeadlineUI(...a),
     syncFloorRailArrows: (...a) => syncFloorRailArrows(...a),
     syncIndoorMapView: (...a) => syncIndoorMapView(...a),
     syncStepFreeToggles: (...a) => syncStepFreeToggles(...a),
@@ -80600,6 +81087,7 @@ return maplibregl$1;
     if (!cat || !best){
       bar.classList.remove("show");
       document.body.classList.remove("has-nearest-cat");
+      syncFloatingBannerPriority();
       return;
     }
     const sc = SCOPE_QUICK_CATS.find(x => x.cat === cat);
@@ -80617,6 +81105,7 @@ return maplibregl$1;
     if ($("ncb-sub")) $("ncb-sub").textContent = [distTxt, flTxt, bestOpenEv ? bestOpenEv.label : ""].filter(Boolean).join(" · ");
     bar.classList.add("show");
     document.body.classList.add("has-nearest-cat");
+    syncFloatingBannerPriority();
   }
   if ($("ncb-go")) $("ncb-go").addEventListener("click", () => {
     const best = state.poiNearestSpot;
@@ -81580,8 +82069,9 @@ return maplibregl$1;
       const activeInp = state.dirFocusField === "from" ? $("dp-from-in") : $("dp-to-in");
       const typedVal = activeInp ? activeInp.value : "";
       if (ev.target.closest("[data-dp-exit-loc]")){
+        // Switching Directions scope to Everywhere widens search without exiting the active 3D venue!
+        state.dirIncludeOutside = true;
         if (state.dirPickOpen || typedVal.trim()){
-          state.dirIncludeOutside = true;
           syncDirScopeBar({ qTrim: typedVal.trim() });
           if (activeInp){
             activeInp.value = typedVal;
@@ -81593,7 +82083,8 @@ return maplibregl$1;
           openDirPicker(state.dirFocusField || "to", typedVal);
           return;
         }
-        exitActiveLocationScope();
+        syncDirScopeBar({ qTrim: "" });
+        openDirPicker(state.dirFocusField || "to", "");
         return;
       }
       if (ev.target.closest("[data-dp-lock-loc]")){
@@ -83666,7 +84157,7 @@ return maplibregl$1;
   (function initFirstWelcomeBar(){
     const bar = $("first-welcome-bar");
     if (!bar) return;
-    const hideBar = () => bar.classList.remove("show");
+    const hideBar = () => { bar.classList.remove("show"); syncFloatingBannerPriority(); };
     if ($("fwb-dismiss")) $("fwb-dismiss").addEventListener("click", hideBar);
     if ($("fwb-gps")) $("fwb-gps").addEventListener("click", () => { hideBar(); if ($("btn-gps")) $("btn-gps").click(); });
     if ($("fwb-airport")) $("fwb-airport").addEventListener("click", () => { hideBar(); launchAirportIndoorDemo(); });
@@ -83686,7 +84177,7 @@ return maplibregl$1;
       qs.get("dir") === "1" || qs.get("nav") === "1" || qs.get("pin") || qs.get("cat") || qs.get("q") ||
       (location.hash && location.hash.length > 2)
     );
-    if (!hasIntent) bar.classList.add("show");
+    if (!hasIntent){ bar.classList.add("show"); syncFloatingBannerPriority(); }
   })();
 
   // 3. External Blue-Dot Indoor Positioning System (IPS) Bridge
@@ -83910,6 +84401,7 @@ return maplibregl$1;
     } else {
       pill.classList.remove("show");
     }
+    syncFloatingBannerPriority();
   }
   function openCarSaverModal(opts){
     const ui = initSecondaryUiIfReady();
@@ -84357,10 +84849,12 @@ return maplibregl$1;
     if ($("pfb-go")) $("pfb-go").textContent = isIos ? "How?" : "Install";
     ban.classList.add("show");
     ban.setAttribute("aria-hidden", "false");
+    syncFloatingBannerPriority();
   }
   if ($("pfb-dismiss")) $("pfb-dismiss").addEventListener("click", () => {
     const ban = $("pwa-fs-banner");
     if (ban){ ban.classList.remove("show"); ban.setAttribute("aria-hidden", "true"); }
+    syncFloatingBannerPriority();
     try { localStorage.setItem(PWA_BANNER_DISMISS_KEY, "1"); } catch (_) {}
   });
   if ($("pfb-go")) $("pfb-go").addEventListener("click", async () => {
@@ -84427,7 +84921,7 @@ return maplibregl$1;
   }
   function startBootIpGeoLookup(){
     if (!isPlainFreshAppBoot()) return Promise.resolve(null);
-    // 1. Instant 0 ms restore from sessionStorage (same session) or last saved area when offline
+    // 1. Instant 0 ms restore from sessionStorage (same session) or last saved city in localStorage (24 h TTL)
     try {
       const ssRaw = sessionStorage.getItem(IP_GEO_SS_KEY);
       if (ssRaw){
@@ -84438,17 +84932,21 @@ return maplibregl$1;
         }
       }
     } catch (e) {}
-    if (navigator.onLine === false || (location.protocol !== "http:" && location.protocol !== "https:")){
-      try {
-        const lsRaw = localStorage.getItem(LAST_AREA_LS_KEY);
-        if (lsRaw){
-          const prev = JSON.parse(lsRaw);
-          if (prev && isFinite(prev.lat) && isFinite(prev.lon)) applyBootIpGeo(prev, false);
+    let restoredFromLs = false;
+    try {
+      const lsRaw = localStorage.getItem(LAST_AREA_LS_KEY);
+      if (lsRaw){
+        const prev = JSON.parse(lsRaw);
+        const ageMs = Date.now() - (prev && prev.at || 0);
+        if (prev && isFinite(prev.lat) && isFinite(prev.lon) && (navigator.onLine === false || ageMs < 24 * 60 * 60 * 1000)){
+          restoredFromLs = applyBootIpGeo(prev, false);
         }
-      } catch (e) {}
+      }
+    } catch (e) {}
+    if (navigator.onLine === false || (location.protocol !== "http:" && location.protocol !== "https:")){
       return Promise.resolve(null);
     }
-    // 2. Non-blocking server-side IP-to-city lookup (runs in parallel with MapLibre script load!)
+    // 2. Non-blocking server-side IP-to-city lookup (runs in parallel with MapLibre script load; silently refreshes cache when restored from localStorage)
     const ctrl = typeof AbortController === "function" ? new AbortController() : null;
     const t = ctrl ? setTimeout(() => ctrl.abort(), 1800) : null;
     return fetch(appApiUrl("/v1/geolocate-ip"), { cache: "default", signal: ctrl ? ctrl.signal : undefined })
@@ -84458,7 +84956,7 @@ return maplibregl$1;
           const rec = { lat: Number(g.lat), lon: Number(g.lon), city: g.city || "", countryCode: g.countryCode || "", at: Date.now() };
           try { sessionStorage.setItem(IP_GEO_SS_KEY, JSON.stringify(rec)); } catch (e) {}
           try { localStorage.setItem(LAST_AREA_LS_KEY, JSON.stringify(rec)); } catch (e) {}
-          return rec;
+          return restoredFromLs ? null : rec;
         }
         return null;
       })
@@ -84498,10 +84996,10 @@ return maplibregl$1;
       : await loadScriptWithFallback("./vendor/maplibre-gl.js", "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js");
     mapBootInFlight = false;
     clearTimeout(bootTimer);
-    // Give fast IP lookup up to 450 ms extra so the map boots directly on the visitor's city with zero Paris flash!
+    // Give brand-new visitors up to 200 ms for IP city lookup so MapLibre starts fast (repeat visitors restore in 0 ms from localStorage)
     let appliedBeforeInit = state.bootedFromIpGeo;
     if (!appliedBeforeInit && isPlainFreshAppBoot()){
-      const fastGeo = await Promise.race([ipGeoPromise, new Promise(r => setTimeout(() => r(null), 450))]);
+      const fastGeo = await Promise.race([ipGeoPromise, new Promise(r => setTimeout(() => r(null), 200))]);
       if (fastGeo) appliedBeforeInit = applyBootIpGeo(fastGeo, false);
     }
     if (ok && window.maplibregl) await initMap();
@@ -84659,24 +85157,13 @@ return maplibregl$1;
     if (repBtn) openFeedbackModal({ spotLabel: state.note || state.spot || activeCode() });
   });
 
-  // --- #4. TARGET-TIME COUNTDOWN (disabled to keep Directions uncluttered) ---
-  const ENABLE_TARGET_TIME_COUNTDOWN = false;
-  function syncDirectionsDeadlineUI(){
-    if (!ENABLE_TARGET_TIME_COUNTDOWN){
-      state.dirDeadlineHHMM = "";
-      state.dirDeadlineOpen = false;
-      if ($("dp-deadline-row")) $("dp-deadline-row").hidden = true;
-      return;
-    }
+  // Silent automatic runtime memory trim when app is backgrounded (replaces manual RAM button)
+  if (typeof document !== "undefined"){
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && typeof trimRuntimeMemory === "function") trimRuntimeMemory(true);
+    });
   }
-
-  // (#5 Zero-GPS Step-Counter PDR moved to lazy web/app-nav-3d.js)
-  // (#6 Animated 3D Route Fly-Through & Tappable Floor Slabs moved to web/app-nav-3d.js)
-  // --- #7. ZERO-LOGIN EPHEMERAL 60-MIN "MEET IN THE MIDDLE" (lazy-loaded in web/app-secondary-ui.js) ---
-  if ($("pc-meet-live-btn")) $("pc-meet-live-btn").addEventListener("click", async () => {
-    const ui = await ensureSecondaryUiReady();
-    if (ui) ui.createLiveMeetRoom();
-  });
+  // Inbound ?meet= links still resolve cleanly via lazy secondary UI
   (function checkBootLiveMeet(){
     try {
       const qs = new URLSearchParams(location.search);

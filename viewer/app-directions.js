@@ -15,7 +15,7 @@
       appApiUrl, applyOptimalAreaRoute, buildActiveCombinedRoute, buildConciergeRequestPayload,
       buildGoogleMapsNavSteps, getRouteOptionMetrics, buildRoutePointList, calcSearchDistMeters, cleanLandmarkName,
       clearSavedTarget, closeHistoryDrawer, closePinCard, commitRouteStops,
-      detectEmergencyQueryClient, disambiguateVenueRoomHint, drawRadar, ensurePackGraphLoaded,
+      detectEmergencyQueryClient, disambiguateVenueRoomHint, drawRadar, ensureNav3dLoaded, ensurePackGraphLoaded,
       findIndoorRoomById, findOutdoorSegments, findPackMemberMeta, findPackSpotMetaForRoom, findWingForPoint,
       fitRouteBounds, footSegKey, formatDisplayWing, formatSearchDist,
       getActiveFeaturedSpot, getActiveIndoorPack, getActiveRouteChain, getActiveScopedPack,
@@ -34,7 +34,7 @@
       resolveRoomIndoorStep, resolveStopDisplayNote, scheduleNavHistorySync, scoreSearchMatch,
       selectDirectionRouteOption, sendVenueTelemetry, setDestinationFromItem, setIndoorFloor, shortFloorPill, shortFloorTag,
       shortVenueLabel, stitchOutdoorFootRoutesForChain, stripLegacyStepPrefix,
-      syncAutoUnitsForLocation, syncCompassOrientationListener, syncDirectionsDeadlineUI,
+      syncAutoUnitsForLocation, syncCompassOrientationListener,
       syncFloorRailArrows, syncIndoorMapView, syncStepFreeToggles, updateMapOverlays
     } = deps;
 
@@ -940,15 +940,19 @@
       return;
     }
     const trInside = (typeof tr === "function" && tr("lbl_inside") !== "lbl_inside") ? tr("lbl_inside") : "Inside";
-    const trSearchOut = (typeof tr === "function" && tr("btn_search_outside") !== "btn_search_outside") ? tr("btn_search_outside") : "Search outside";
-    const trScopeHere = (typeof tr === "function" && tr("btn_scope_here") !== "btn_scope_here") ? tr("btn_scope_here") : "Scope here";
-    const typedLen = typeof o.qTrim === "string" ? o.qTrim.length : 0;
-    const hideDupExitBtn = Boolean(state.dirPickOpen && !state.dirIncludeOutside && typedLen >= 2);
-    dpScope.className = "dp-scope-bar show" + (state.dirIncludeOutside ? " is-global" : "");
-    dpScope.innerHTML = state.dirIncludeOutside
-      ? '<span class="dp-scope-l">&#x1F310; Searching outside <strong>' + escapeHtml(shortVenueLabel(activePack)) + '</strong></span><button type="button" class="dp-scope-btn" data-dp-lock-loc="1">' + escapeHtml(trScopeHere) + '</button>'
-      : ('<span class="dp-scope-l"><span class="scope-pill-dot"></span>' + escapeHtml(trInside) + ' <strong>' + escapeHtml(shortVenueLabel(activePack)) + '</strong></span>' +
-          (hideDupExitBtn ? '' : '<button type="button" class="dp-scope-btn" data-dp-exit-loc="1">' + escapeHtml(trSearchOut) + '</button>'));
+    const trEverywhere = (typeof tr === "function" && tr("btn_search_outside") !== "btn_search_outside") ? tr("btn_search_outside") : "Everywhere";
+    const venueShort = shortVenueLabel(activePack);
+    const isOut = Boolean(state.dirIncludeOutside);
+    dpScope.className = "dp-scope-bar show" + (isOut ? " is-global" : "");
+    dpScope.innerHTML =
+      '<div class="dp-scope-seg" role="tablist" aria-label="Search area">' +
+        '<button type="button" class="dp-scope-tab' + (isOut ? '' : ' active') + '" role="tab" aria-selected="' + (isOut ? 'false' : 'true') + '" data-dp-lock-loc="1">' +
+          '<span class="scope-pill-dot" aria-hidden="true"></span><span>' + escapeHtml(trInside + " " + venueShort) + '</span>' +
+        '</button>' +
+        '<button type="button" class="dp-scope-tab' + (isOut ? ' active' : '') + '" role="tab" aria-selected="' + (isOut ? 'true' : 'false') + '" data-dp-exit-loc="1">' +
+          '<span aria-hidden="true">&#x1F310;</span><span>' + escapeHtml(trEverywhere) + '</span>' +
+        '</button>' +
+      '</div>';
   }
   function syncDirAcMaxHeight(){
     const ac = $("dp-ac");
@@ -1815,16 +1819,6 @@
         ? '<span>' + escapeHtml(trRoute("No step-free lift route")) + '</span>'
         : (uiIcon("walk", 13) + ' <bdi dir="ltr">' + escapeHtml(distTxt) + " &middot; " + mins + " min &middot; " + arrClock + "</bdi>");
     }
-    if (typeof syncDirectionsDeadlineUI === "function"){
-      syncDirectionsDeadlineUI({
-        distanceM: totalMeters,
-        steps,
-        startFloor: (pts[0] && pts[0].floor) || "U0",
-        endFloor: (pts[pts.length - 1] && pts[pts.length - 1].floor) || "U0",
-        lat: (endP && endP.lat) || state.lat,
-        lon: (endP && endP.lon) || state.lon
-      }, !sfBrokenDirect && steps.length > 0);
-    }
     if ($("dp-toggle-steps")){
       const tSafeS = (k, fb) => (typeof tr === "function" && tr(k) !== k) ? tr(k) : fb;
       $("dp-toggle-steps").dataset.stepCount = String(steps.length);
@@ -2168,6 +2162,12 @@
       $("dp-start").disabled = blockStart;
       $("dp-start").style.opacity = blockStart ? "0.48" : "";
       $("dp-start").title = blockStart ? "No step-free lift route available. Switch to Fastest to navigate" : "Start Turn-by-Turn Navigation (2D & 3D)";
+      if ($("dp-preview-walk")){
+        const hidePrev = blockStart || !steps.length;
+        $("dp-preview-walk").disabled = hidePrev;
+        $("dp-preview-walk").hidden = !steps.length;
+        $("dp-preview-walk").style.opacity = blockStart ? "0.48" : "";
+      }
     }
     if (footEl) footEl.style.display = "flex";
     const dpSlCta = $("dp-shortlink-cta");
@@ -2436,8 +2436,15 @@
     const isMobPicker = window.innerWidth < 920;
     const rawList = gatherDirCandidates(qTrim, field);
     const list = (isMobPicker && !qTrim) ? rawList.slice(0, 6) : rawList.slice();
-    const allowOutsideGeo = Boolean((!scopedPack || state.dirIncludeOutside) && qTrim.length >= 2);
+    const indoorMatchCount = list.length;
+    // Smooth auto-blend: when typing >= 3 chars inside a venue with < 3 indoor matches, automatically fetch nearby streets/stations too!
+    const autoBlendOutside = Boolean(
+      scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount < 3 &&
+      navigator.onLine !== false && !(typeof detectEmergencyQueryClient === "function" && detectEmergencyQueryClient(qTrim))
+    );
+    const allowOutsideGeo = Boolean(((!scopedPack || state.dirIncludeOutside) && qTrim.length >= 2) || autoBlendOutside);
     const geoKey = allowOutsideGeo ? makeDirGeoKey(qTrim) : "";
+    let blendedOutsideCount = 0;
     if (allowOutsideGeo && dirGeoCache.has(geoKey)){
       const geoHits = dirGeoCache.get(geoKey) || [];
       const seenGeo = new Set(list.map(x => String(x.name || "").trim().toLowerCase()));
@@ -2445,7 +2452,8 @@
         const k = String(gh.name || "").trim().toLowerCase();
         if (!k || seenGeo.has(k)) continue;
         seenGeo.add(k);
-        list.push(gh);
+        list.push(autoBlendOutside ? Object.assign({}, gh, { _isOutsideBlend: true }) : gh);
+        blendedOutsideCount++;
       }
     } else if (allowOutsideGeo && !o.skipGeoTrigger && qTrim.length >= 3){
       scheduleDirLiveGeocode(field, qTrim, { immediate: Boolean(o.immediateGeo) });
@@ -2517,18 +2525,28 @@
         ac._qsItems = [];
       }
     }
-    const isOutQuery = Boolean(scopedPack && !state.dirIncludeOutside && list.length === 0 && looksOutdoorPlaceQuery(qTrim));
-    const unifiedOutsideBtn = (scopedPack && !state.dirIncludeOutside && qTrim.length >= 2)
-      ? ('<button type="button" class="dp-ac-row is-escape" data-dp-outside-search="1"><span><strong>' + uiIcon("globe", 13) + ' Search outside ' + escapeHtml(shortVenueLabel(scopedPack)) + ' for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</strong><span class="dp-ac-sub">Streets, stations, addresses &amp; other places</span></span><span class="dp-ac-tag">OUTSIDE</span></button>')
+    const isOutQuery = Boolean(scopedPack && !state.dirIncludeOutside && indoorMatchCount === 0 && blendedOutsideCount === 0 && looksOutdoorPlaceQuery(qTrim));
+    const unifiedOutsideBtn = (scopedPack && !state.dirIncludeOutside && qTrim.length >= 2 && blendedOutsideCount === 0)
+      ? ('<button type="button" class="dp-ac-row is-escape" data-dp-outside-search="1"><span><strong>' + uiIcon("globe", 13) + ' Search everywhere for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</strong><span class="dp-ac-sub">Streets, stations, addresses &amp; other places</span></span><span class="dp-ac-tag">OUTSIDE</span></button>')
       : "";
     if (isOutQuery && unifiedOutsideBtn){
       rows.push(unifiedOutsideBtn);
-    } else if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && list.length === 0 && navigator.onLine !== false){
+    } else if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount === 0 && blendedOutsideCount === 0 && navigator.onLine !== false){
       rows.push('<button type="button" class="dp-ac-row is-concierge" data-dp-concierge="' + escapeHtml(qTrim) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(qTrim) + '&rdquo;<span class="dp-ac-sub">Find matching shop, service, or facility inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></span><span class="dp-ac-tag">AI</span></button>');
-    } else if (!list.length && qTrim && scopedPack && !state.dirIncludeOutside){
+    } else if (!list.length && qTrim && scopedPack && !state.dirIncludeOutside && dirGeoLoadingKey !== geoKey){
       rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No direct match for &ldquo;' + escapeHtml(qTrim) + '&rdquo; inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
     }
+    const showGroupHeaders = Boolean(scopedPack && qTrim && blendedOutsideCount > 0);
+    let drewIndoorHdr = false, drewOutsideHdr = false;
     list.forEach((it, idx) => {
+      const isOutRow = Boolean(it._isOutsideBlend || it.kind === "geo");
+      if (showGroupHeaders && !isOutRow && !drewIndoorHdr){
+        drewIndoorHdr = true;
+        rows.push('<div class="dp-ac-sec-hdr"><span class="scope-pill-dot" aria-hidden="true"></span><span>Inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
+      } else if (showGroupHeaders && isOutRow && !drewOutsideHdr){
+        drewOutsideHdr = true;
+        rows.push('<div class="dp-ac-sec-hdr"><span aria-hidden="true">&#x1F310;</span><span>Nearby &amp; Streets</span></div>');
+      }
       const hTag = it.hoursHtml ? (" " + it.hoursHtml) : "";
       const leadIc = it.kind === "geo" ? "&#x1F4CD; " : "";
       rows.push(
@@ -2540,11 +2558,13 @@
     });
     if (allowOutsideGeo && dirGeoLoadingKey === geoKey){
       rows.push(
-        '<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>&#x1F310; Searching outside for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>' +
-        '<div class="ac-shimmer-list" aria-hidden="true">' +
-          '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
-          '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:58%"></span><span class="ac-shimmer-bar is-sm" style="width:36%"></span></span></div>' +
-        '</div>'
+        list.length > 0
+          ? '<div class="dp-ac-row" style="cursor:default;color:var(--muted);font-size:12px"><span>&#x1F310; Checking nearby streets for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>'
+          : ('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>&#x1F310; Searching nearby streets for &ldquo;' + escapeHtml(qTrim) + '&rdquo;&hellip;</span></div>' +
+            '<div class="ac-shimmer-list" aria-hidden="true">' +
+              '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar"></span><span class="ac-shimmer-bar is-sm"></span></span></div>' +
+              '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:58%"></span><span class="ac-shimmer-bar is-sm" style="width:36%"></span></span></div>' +
+            '</div>')
       );
     } else if (allowOutsideGeo && !list.length && qTrim.length >= 2 && dirGeoCache.has(geoKey)){
       rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No matching place found for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</span></div>');
@@ -3317,13 +3337,31 @@
     }
     renderDirectionsPanel();
   });
-  if ($("dp-start")) $("dp-start").addEventListener("click", () => {
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
-      DeviceOrientationEvent.requestPermission().catch(() => {});
-    }
-    const ch = getActiveRouteChain();
-    if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))) openWayfindModal();
-  });
+  const warmNav3dOnIntent = () => {
+    if (typeof ensureNav3dLoaded === "function") ensureNav3dLoaded().catch(() => {});
+  };
+  if ($("dp-start")){
+    $("dp-start").addEventListener("pointerdown", warmNav3dOnIntent, { passive: true });
+    $("dp-start").addEventListener("click", () => {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      const ch = getActiveRouteChain();
+      if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))) openWayfindModal();
+    });
+  }
+  if ($("dp-preview-walk")){
+    $("dp-preview-walk").addEventListener("pointerdown", warmNav3dOnIntent, { passive: true });
+    $("dp-preview-walk").addEventListener("click", () => {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
+      const ch = getActiveRouteChain();
+      if (state.savedTarget && (state.lastScan || (ch && ch.stops.length >= 2))){
+        openWayfindModal({ autoPreviewWalk: true });
+      }
+    });
+  }
   if ($("dp-share")) $("dp-share").addEventListener("click", () => {
     openShareModal("link", { route: Boolean(buildActiveCombinedRoute()) });
   });

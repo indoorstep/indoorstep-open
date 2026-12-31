@@ -18,8 +18,8 @@
       footSegKey, isOutdoorSegment,
       cleanLandmarkName, isInternalCorridorStop, parseFloorNumeric,
       prettyFloorName, shortFloorPill,
-      renderWayfindStep, updateWayfindCompass, toggleWfReanchor,
-      VUX, getLiveYouMarker, enableTargetTimeCountdown
+      renderWayfindStep, updateWayfindCompass, toggleWfReanchor, stopWfWalkPreview,
+      VUX, getLiveYouMarker
     } = deps;
 
   // INTERACTIVE 3D PROJECTED DIRECTION VISUALIZER (ZERO-DEPENDENCY, 100% OFFLINE)
@@ -44,6 +44,7 @@
     targetPanY: 0,
     targetPanZ: 0,
     inspectFloor: null,
+    activeTurnLandmarks: [],
     slabHitAreas: [],
     pdrActive: false,
     pdrMeters: 0,
@@ -2459,43 +2460,76 @@
       ctx.restore();
     }
 
-    // 8. Subtle Nearby Shop Labels etched onto single-floor / POV slabs ONLY (multi-floor 3D Overview stays ultra-clean with architectural outlines + YOU/Lift/Target pills!)
-    if (!isPersonalScene && (isFps || renderFlList.length <= 1) && sc.floorLandmarks && sc.floorLandmarks.get){
-      const youScrPt = orig ? proj(orig.wx, orig.wy, orig.wz) : null;
-      const labelFlList = focusFromFl === focusToFl ? [focusFromFl] : [focusFromFl, focusToFl];
-      let drawnShops = 0;
-      const maxShopLabels = W < 540 ? 3 : 5;
-      ctx.save();
-      ctx.font = (isDark3d ? "500 10.5px" : "500 10px") + " 'Roboto','Geist','Lato',sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let li = 0; li < labelFlList.length && drawnShops < maxShopLabels; li++){
-        const lFl = labelFlList[li];
-        const lms = sc.floorLandmarks.get(lFl);
-        const ly3d = sc.flYMap.get(lFl);
-        if (!Array.isArray(lms) || !isFinite(ly3d)) continue;
-        for (let k = 0; k < lms.length && drawnShops < maxShopLabels; k++){
-          const lm = lms[k];
-          const sp = proj(lm.wx, ly3d + 0.008, lm.wz);
-          if (!sp) continue;
-          if (youScrPt && Math.hypot(sp.sx - youScrPt.sx, sp.sy - youScrPt.sy) < 42) continue;
-          const tw = ctx.measureText(lm.name).width + 8;
-          const lx = sp.sx - tw * 0.5;
-          const ly = sp.sy;
-          if (lx < 16 || (lx + tw) > (W - rightSafePad - 8) || ly < (topSafeY + 10) || ly > (botSafeY - 12)) continue;
-          const hits = placedLabels.some(o => lx < (o.x + o.w + 6) && (lx + tw + 6) > o.x && Math.abs(ly - o.y) < 18);
-          if (hits) continue;
-          placedLabels.push({ x: lx, y: ly, w: tw });
-          ctx.lineWidth = isDark3d ? 3.2 : 2.8;
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = isDark3d ? "rgba(7,13,25,0.94)" : "rgba(248,250,252,0.94)";
-          ctx.strokeText(lm.name, sp.sx, ly);
-          ctx.fillStyle = isDark3d ? "rgba(241,245,249,0.92)" : "rgba(15,23,42,0.86)";
-          ctx.fillText(lm.name, sp.sx, ly);
-          drawnShops++;
+    // 8. Turn-Landmark Spotlight Pills + Muted Nearby Shop Labels
+    // Always highlight the 1 to 2 named storefronts beside the active turn; keep unrelated background labels muted on single-floor/POV views
+    if (!isPersonalScene && sc.floorLandmarks && sc.floorLandmarks.get){
+      const turnLmsRaw = Array.isArray(wf3d.activeTurnLandmarks) ? wf3d.activeTurnLandmarks : [];
+      const turnTokens = turnLmsRaw.map(s => String(s || "").trim().toLowerCase()).filter(s => s.length >= 2);
+      const isTurnMatch = nm => {
+        if (!nm || !turnTokens.length) return false;
+        const low = String(nm).trim().toLowerCase();
+        return turnTokens.some(t => low === t || (t.length >= 3 && (low.includes(t) || t.includes(low))));
+      };
+      const allowBgShops = Boolean(isFps || renderFlList.length <= 1);
+      if (allowBgShops || turnTokens.length > 0){
+        const youScrPt = orig ? proj(orig.wx, orig.wy, orig.wz) : null;
+        const labelFlList = focusFromFl === focusToFl ? [focusFromFl] : [focusFromFl, focusToFl];
+        let drawnShops = 0;
+        let drawnTurnLms = 0;
+        const maxShopLabels = W < 540 ? 3 : 5;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let li = 0; li < labelFlList.length && drawnShops < maxShopLabels; li++){
+          const lFl = labelFlList[li];
+          const lmsRaw = sc.floorLandmarks.get(lFl);
+          const ly3d = sc.flYMap.get(lFl);
+          if (!Array.isArray(lmsRaw) || !isFinite(ly3d)) continue;
+          // Prioritize active turn landmarks before background storefronts
+          const lms = lmsRaw.slice().sort((a, b) => (isTurnMatch(b.name) ? 1 : 0) - (isTurnMatch(a.name) ? 1 : 0));
+          for (let k = 0; k < lms.length && drawnShops < maxShopLabels; k++){
+            const lm = lms[k];
+            const isTurn = isTurnMatch(lm.name) && drawnTurnLms < 2;
+            if (!isTurn && !allowBgShops) continue;
+            const sp = proj(lm.wx, ly3d + 0.008, lm.wz);
+            if (!sp) continue;
+            if (youScrPt && Math.hypot(sp.sx - youScrPt.sx, sp.sy - youScrPt.sy) < (isTurn ? 34 : 42)) continue;
+            ctx.font = isTurn
+              ? "700 10.5px 'Roboto','Geist','Lato',sans-serif"
+              : ((isDark3d ? "500 10px" : "500 9.5px") + " 'Roboto','Geist','Lato',sans-serif");
+            const tw = ctx.measureText(lm.name).width + (isTurn ? 16 : 8);
+            const lx = sp.sx - tw * 0.5;
+            const ly = sp.sy;
+            if (lx < 14 || (lx + tw) > (W - rightSafePad - 8) || ly < (topSafeY + 10) || ly > (botSafeY - 12)) continue;
+            const hits = placedLabels.some(o => lx < (o.x + o.w + 6) && (lx + tw + 6) > o.x && Math.abs(ly - o.y) < (isTurn ? 20 : 18));
+            if (hits) continue;
+            placedLabels.push({ x: lx, y: ly, w: tw });
+            if (isTurn){
+              const ph = 18;
+              ctx.fillStyle = isDark3d ? "rgba(30,41,59,0.94)" : "rgba(255,251,235,0.96)";
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(lx, ly - ph * 0.5, tw, ph, 9);
+              else ctx.rect(lx, ly - ph * 0.5, tw, ph);
+              ctx.fill();
+              ctx.strokeStyle = isDark3d ? "rgba(251,191,36,0.88)" : "rgba(217,119,6,0.82)";
+              ctx.lineWidth = 1.3;
+              ctx.stroke();
+              ctx.fillStyle = isDark3d ? "#FEF3C7" : "#92400E";
+              ctx.fillText(lm.name, sp.sx, ly);
+              drawnTurnLms++;
+            } else {
+              ctx.lineWidth = isDark3d ? 3.0 : 2.6;
+              ctx.lineJoin = "round";
+              ctx.strokeStyle = isDark3d ? "rgba(7,13,25,0.88)" : "rgba(248,250,252,0.88)";
+              ctx.strokeText(lm.name, sp.sx, ly);
+              ctx.fillStyle = isDark3d ? "rgba(203,213,225,0.68)" : "rgba(51,65,85,0.62)";
+              ctx.fillText(lm.name, sp.sx, ly);
+            }
+            drawnShops++;
+          }
         }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     const nextGen = wf3d.loopGen;
@@ -2558,6 +2592,7 @@
     map._wf2dListenersBound = true;
     const markMoved = (ev) => {
       if (isWfMapLibreMode() && $("wayfind-modal") && $("wayfind-modal").classList.contains("show") && ev && ev.originalEvent){
+        if (typeof stopWfWalkPreview === "function") stopWfWalkPreview();
         wf3d.map2dMoved = true;
         syncWf3dRecenterUI();
       }
@@ -3046,6 +3081,8 @@
       wf3dHintTimer = setTimeout(() => { hint.classList.remove("show"); }, 2200);
       return;
     }
+    const allowAutoHint = document.body.classList.contains("is-owner-tools") || new URLSearchParams(location.search).has("demo");
+    if (!allowAutoHint){ hint.classList.remove("show"); return; }
     let alreadyKnows = false;
     try { alreadyKnows = sessionStorage.getItem("istep_3d_orbited") === "1"; } catch (e) {}
     if (alreadyKnows || wf3d.userOrbited){
@@ -3078,9 +3115,23 @@
     const is2d = wf3d.mode === "map2d";
     const isPovMap = isWfMapLibrePov();
     const isMapPassThrough = is2d || isPovMap;
-    if ($("wayfind-modal")){
-      $("wayfind-modal").classList.toggle("is-nav-2d", isMapPassThrough);
-      $("wayfind-modal").classList.toggle("is-nav-pov", isPovMap);
+    const wfModalEl = $("wayfind-modal");
+    const shouldCrossFade = Boolean(wfModalEl && wfModalEl.classList.contains("show") && prevWasMapPassThrough !== isMapPassThrough);
+    if (shouldCrossFade){
+      wfModalEl.classList.add("wf-mode-fade");
+      if (wf3d._modeFadeTimer) clearTimeout(wf3d._modeFadeTimer);
+    }
+    if (wfModalEl){
+      wfModalEl.classList.toggle("is-nav-2d", isMapPassThrough);
+      wfModalEl.classList.toggle("is-nav-pov", isPovMap);
+    }
+    if (shouldCrossFade){
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if ($("wayfind-modal")) $("wayfind-modal").classList.remove("wf-mode-fade");
+      }));
+      wf3d._modeFadeTimer = setTimeout(() => {
+        if ($("wayfind-modal")) $("wayfind-modal").classList.remove("wf-mode-fade");
+      }, 260);
     }
     if ($("wf-card")) $("wf-card").classList.toggle("is-nav-2d", isMapPassThrough);
     document.body.classList.toggle("has-wayfind-2d", isMapPassThrough);
@@ -3090,7 +3141,7 @@
     if ($("wf-3d-mode-lbl")) {
       const mKey = is2d ? "wf_mode_2d" : (wf3d.mode === "fps" ? "wf_mode_pov" : "wf_mode_3d");
       const mLbl = (I18N && typeof I18N.t === "function") ? I18N.t(mKey) : "";
-      $("wf-3d-mode-lbl").textContent = (mLbl && mLbl !== mKey) ? mLbl : (is2d ? "2D" : (wf3d.mode === "fps" ? "POV" : "3D"));
+      $("wf-3d-mode-lbl").textContent = (mLbl && mLbl !== mKey) ? mLbl : (is2d ? "Map" : (wf3d.mode === "fps" ? "Walk" : "Floors"));
     }
     if (isMapPassThrough){
       stopWf3dLoop();
@@ -3233,6 +3284,7 @@
     };
     c3d.addEventListener("contextmenu", ev => { ev.preventDefault(); });
     c3d.addEventListener("pointerdown", ev => {
+      if (typeof stopWfWalkPreview === "function") stopWfWalkPreview();
       activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (activePointers.size === 1){
         const wantsPan = (ev.button === 2 || ev.button === 1 || ev.shiftKey) && wf3d.mode !== "map2d";
@@ -3438,48 +3490,24 @@
     const txt = $("wf-pdr-txt");
     const mobMotion = isMobileMotionCapable();
     if (!mobMotion && wf3d.pdrActive) wf3d.pdrActive = false;
+    const pdrAllowed = Boolean(mobMotion && document.body.classList.contains("is-owner-tools"));
+    if (!pdrAllowed && wf3d.pdrActive) wf3d.pdrActive = false;
     if (btn){
-      btn.hidden = !mobMotion;
-      btn.classList.toggle("active", Boolean(wf3d.pdrActive && mobMotion));
-      btn.setAttribute("aria-pressed", (wf3d.pdrActive && mobMotion) ? "true" : "false");
+      btn.hidden = !pdrAllowed;
+      btn.classList.toggle("active", Boolean(wf3d.pdrActive && pdrAllowed));
+      btn.setAttribute("aria-pressed", (wf3d.pdrActive && pdrAllowed) ? "true" : "false");
     }
     const steps = state.wfSteps || [];
     const liveStep = steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
     const isArr = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
     if (hud){
-      hud.hidden = !Boolean(mobMotion && wf3d.pdrActive && !isArr);
+      hud.hidden = !Boolean(pdrAllowed && wf3d.pdrActive && !isArr);
       if (!hud.hidden && txt){
         const stepM = Math.max(0, Number((liveStep && liveStep.meters) || 0));
         const remM = Math.max(0, Math.round(stepM - (wf3d.pdrMeters || 0)));
         txt.textContent = (stepM >= 6 && remM <= 2)
           ? ("👣 Reached turn · Tap Next →")
           : ("👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : ""));
-      }
-    }
-    if (typeof enableTargetTimeCountdown === "function" && enableTargetTimeCountdown() && $("wf-trip-rem") && state.dirDeadlineHHMM && !isArr){
-      const CURB_DL = window.IndoorStepCurbside;
-      if (CURB_DL && typeof CURB_DL.evaluateTargetTimeCountdown === "function"){
-        const remSteps = steps.slice(state.wfActiveStepIdx || 0);
-        const remDistM = remSteps.reduce((a, s) => a + (s.meters || 0), 0);
-        const ev = CURB_DL.evaluateTargetTimeCountdown(state.dirDeadlineHHMM, { distanceM: remDistM, steps: remSteps });
-        if (ev){
-          const remEl = $("wf-trip-rem");
-          const shortTag = ev.status === "on_track"
-            ? ("✓ Leave in " + ev.leaveInMin + "m")
-            : (ev.status === "leave_now" ? ("⚡ Leave now · " + ev.targetLabel) : ("⚠ Tight · " + ev.targetLabel));
-          const distSpan = remEl.querySelector(".wf-eta-dist");
-          if (distSpan){
-            const existingTag = distSpan.querySelector(".wf-dl-tag");
-            if (existingTag) existingTag.remove();
-            const sp = document.createElement("span");
-            sp.className = "wf-dl-tag";
-            sp.textContent = " · " + shortTag;
-            distSpan.appendChild(sp);
-          } else {
-            const curTxt = (remEl.textContent || "").replace(/\s*·\s*(?:✓|⚡|⚠)\s.*$/, "");
-            remEl.textContent = (curTxt ? (curTxt + " · ") : "") + shortTag;
-          }
-        }
       }
     }
   }

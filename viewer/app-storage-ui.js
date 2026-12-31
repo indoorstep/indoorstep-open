@@ -300,10 +300,6 @@
       closeSettingsModal();
       openOfflineModal();
     });
-    if ($("btn-trim-ram")) $("btn-trim-ram").addEventListener("click", () => {
-      trimRuntimeMemory(false);
-      refreshSettingsCacheSummary();
-    });
     if ($("btn-clr-unpinned-venues")) $("btn-clr-unpinned-venues").addEventListener("click", async () => {
       if (!PACKS || !PACKS.clearUnpinnedStoredPacks) return;
       const removed = await PACKS.clearUnpinnedStoredPacks();

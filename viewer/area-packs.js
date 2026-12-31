@@ -2495,7 +2495,7 @@
             }
           }
           m.insideRetailWall = false;
-          if (m.kind === "entrance" || m.kind === "exit" || m.kind === "gate") {
+          if (m.kind === "entrance" || m.kind === "exit" || m.kind === "gate" || m.kind === "doorway" || m.kind === "door") {
             const flEntriesE = buildingEntriesByFl.get(m.floor) || [];
             const isBareEntLbl = !PUBLIC_ENT_LBL_RE.test(String((m.node && m.node.label) || ""));
             for (const be of flEntriesE) {
@@ -3659,7 +3659,7 @@
             // (a2) Re-front shops trapped on a back exterior-wall service corridor (or carrying an unnecessary back-wall edge alongside a front concourse edge!)
             //      when a real front public concourse (facing opposing interior shops across the corridor) passes unobstructed right outside their storefront!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (!rMeta.roomPoly || (rMeta.node && rMeta.node.blocked === true)) continue;
               const rTierF = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               const curCorrNbrs = (wAdj.get(rMeta.id) || []).map(nb => nodeMetaMap.get(nb.to)).filter(m => m && m.kind === "corridor");
@@ -3900,7 +3900,7 @@
               // can be 45-90 m wide so their center sits 25-45 m from their marked front door — NEVER punch a back-wall door!)
               const hasExplicitDoorA3 = (wAdj.get(rMeta.id) || []).some(nb => {
                 const nm = nodeMetaMap.get(nb.to);
-                return nm && (nm.kind === "entrance" || nm.kind === "exit");
+                return nm && (nm.kind === "entrance" || nm.kind === "exit" || nm.kind === "doorway" || nm.kind === "door");
               });
               if (hasExplicitDoorA3) continue;
               const corrNbrsA3 = (wAdj.get(rMeta.id) || [])
@@ -3917,7 +3917,7 @@
                 // If a room's nearest corridor edge is > 11 m (or lands outside mapped corridor polygons) while a strictly closer
                 // unobstructed node inside a mapped corridor polygon sits right outside its front door (<= 14 m), link that front door too!
                 // NEVER punch a second opposite-side backdoor (>= 115 deg from an existing clean corridor) on < 45 m retail shops!
-                if (minCorrD <= 40 && flCorrPolyList.length > 0 && !isVertKind(rMeta.kind) && rMeta.kind !== "entrance" && rMeta.kind !== "exit") {
+                if (minCorrD <= 40 && flCorrPolyList.length > 0 && !isVertKind(rMeta.kind) && rMeta.kind !== "entrance" && rMeta.kind !== "exit" && rMeta.kind !== "doorway" && rMeta.kind !== "door") {
                   let bestCloseCorr = null, bestCloseD = Math.min(14, minCorrD * 0.90);
                   for (const cn of corrNodesFl) {
                     if (!cn || (cn.node && cn.node.blocked === true)) continue;
@@ -4019,7 +4019,7 @@
                 }
                 continue;
               }
-              if (isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               const directCand = findBestFrontCorridorAttachment(rMeta, null, rTierD);
               if (directCand) {
                 const candPerimD = rMeta.roomPoly ? distPtToRingM(directCand.pt.lon, directCand.pt.lat, rMeta.roomPoly) : directCand.d;
@@ -4033,7 +4033,7 @@
             // NEVER attach back-doors to entrance/exit nodes (prevents turning a single shop door into a front-to-back shop tunnel!),
             // and NEVER assume regular <45 m retail shops that already have a <=14 m front corridor can be entered from behind!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "gate") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "gate" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (rMeta.node && rMeta.node.blocked === true) continue;
               const rTierB = normalizeAccessTier(rMeta.node && rMeta.node.accessTier);
               const isLinkRm = isLinkRoomName(rMeta.node && rMeta.node.label);
@@ -4050,7 +4050,7 @@
               const existingNbrs = new Set((wAdj.get(rMeta.id) || []).map(nb => nb.to));
               const hasExplicitDoor = Array.from(existingNbrs).some(nid => {
                 const nm = nodeMetaMap.get(nid);
-                return nm && (nm.kind === "entrance" || nm.kind === "exit");
+                return nm && (nm.kind === "entrance" || nm.kind === "exit" || nm.kind === "doorway" || nm.kind === "door");
               });
               if (hasExplicitDoor) continue;
               const frontageCands = [];
@@ -4084,7 +4084,7 @@
             // (a5) Eliminate private-shop corridor bridges (e.g. The Executive or Erha Apothecary bridging two adjacent concourse spines!)
             // Runs AFTER (b) so frontage-snapped shops also link their open-concourse neighbors directly around the shop exterior!
             for (const rMeta of walkNodes) {
-              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit") continue;
+              if (rMeta.kind === "corridor" || isVertKind(rMeta.kind) || rMeta.kind === "entrance" || rMeta.kind === "exit" || rMeta.kind === "doorway" || rMeta.kind === "door") continue;
               if (!rMeta.roomPoly || (rMeta.node && rMeta.node.blocked === true)) continue;
               if (isLinkRoomName(rMeta.node && rMeta.node.label)) continue;
               const corrNbrs = (wAdj.get(rMeta.id) || []).map(nb => nodeMetaMap.get(nb.to)).filter(m => m && m.kind === "corridor");
@@ -4546,8 +4546,8 @@
             if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if ((ma.kind === "entrance" || ma.kind === "exit") && mb.kind === "corridor") anyCleanCorrEnts.add(ma.id);
-            if ((mb.kind === "entrance" || mb.kind === "exit") && ma.kind === "corridor") anyCleanCorrEnts.add(mb.id);
+            if ((ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door") && mb.kind === "corridor") anyCleanCorrEnts.add(ma.id);
+            if ((mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door") && ma.kind === "corridor") anyCleanCorrEnts.add(mb.id);
             if (String(e.label || "") === "Walkway") continue;
             if (ma.insideRetailWall && mb.kind === "corridor") nonWalkwayCorrCnt.set(ma.id, (nonWalkwayCorrCnt.get(ma.id) || 0) + 1);
             if (mb.insideRetailWall && ma.kind === "corridor") nonWalkwayCorrCnt.set(mb.id, (nonWalkwayCorrCnt.get(mb.id) || 0) + 1);
@@ -4557,8 +4557,8 @@
             if (!e || e.blocked || e.piercesWall || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit") && anyCleanCorrEnts.has(mb.id)) roomsWithConnectedExplicitDoor.add(ma.id);
-            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit") && anyCleanCorrEnts.has(ma.id)) roomsWithConnectedExplicitDoor.add(mb.id);
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door") && anyCleanCorrEnts.has(mb.id)) roomsWithConnectedExplicitDoor.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door") && anyCleanCorrEnts.has(ma.id)) roomsWithConnectedExplicitDoor.add(mb.id);
           }
           for (let ei = gEdges.length - 1; ei >= 0; ei--) {
             const e = gEdges[ei];
@@ -4752,8 +4752,8 @@
             if (!e || e.blocked || e.piercesWall || e.cutsOutsideShell || e.outdoor) continue;
             const ma = nodeMetaMap.get(String(e.from)), mb = nodeMetaMap.get(String(e.to));
             if (!ma || !mb || ma.floor !== mb.floor) continue;
-            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) roomsWithEntH.add(ma.id);
-            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) roomsWithEntH.add(mb.id);
+            if (ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door")) roomsWithEntH.add(ma.id);
+            if (mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door")) roomsWithEntH.add(mb.id);
             if (ma.kind === "room" && mb.kind === "corridor") {
               if (!cleanCorrEdgesByRoom.has(ma.id)) cleanCorrEdgesByRoom.set(ma.id, []);
               cleanCorrEdgesByRoom.get(ma.id).push({ ei, cor: mb });
@@ -4822,8 +4822,8 @@
             cleanNbrsById.get(mb.id).add(ma.id);
             const d = distNodesM(ma, mb);
             if (!isFinite(d)) continue;
-            if (d <= 22 && ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit")) hasCleanExplicitDoorI.add(ma.id);
-            if (d <= 22 && mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit")) hasCleanExplicitDoorI.add(mb.id);
+            if (d <= 22 && ma.kind === "room" && (mb.kind === "entrance" || mb.kind === "exit" || mb.kind === "doorway" || mb.kind === "door")) hasCleanExplicitDoorI.add(ma.id);
+            if (d <= 22 && mb.kind === "room" && (ma.kind === "entrance" || ma.kind === "exit" || ma.kind === "doorway" || ma.kind === "door")) hasCleanExplicitDoorI.add(mb.id);
             if (mb.kind === "corridor" && d < (minCleanCorrById.get(ma.id) ?? Infinity)) minCleanCorrById.set(ma.id, d);
             if (ma.kind === "corridor" && d < (minCleanCorrById.get(mb.id) ?? Infinity)) minCleanCorrById.set(mb.id, d);
           }
