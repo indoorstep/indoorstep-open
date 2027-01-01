@@ -38,7 +38,7 @@
       nav_arrival: "Arrival Kit",
       nav_studio: "Studio",
       nav_about: "About ↗",
-      search_ph: "Search places, malls, hospitals…",
+      search_ph: "Search places, malls, shops…",
       btn_go: "Go",
       mode_radar: "Offline Radar",
       mode_street: "Street Map",

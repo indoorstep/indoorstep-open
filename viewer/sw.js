@@ -7,7 +7,7 @@
  *   - Preserves user-downloaded offline street packs ("indoorstep-offline-streets-v1") across SW upgrades
  *   - Intercepts POST /share-target so shared QR screenshots / .isdir packs open straight in app.html
  */
-const CACHE = "indoorstep-v4.6.149-dbfad716";
+const CACHE = "indoorstep-v4.6.149-8a490ba9";
 const IMMUTABLE_CACHE = "indoorstep-immutable-v1";
 const TILE_CACHE = "indoorstep-tiles-v1";
 const TILE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Respect >=7 day tile caching without re-fetching every pan
@@ -71,7 +71,7 @@ const CORE_ASSETS = [
 
 // Production minified content-hashed bundles (auto-synced by scripts/build-all.js).
 // Immutable vendor/bundle/font files live in IMMUTABLE_CACHE (never purged on shell/marketing deploys!).
-const BUNDLE_ASSETS = ["./bundles/app.9fab5bfd.min.css", "./bundles/app.96c3de04.min.js"];
+const BUNDLE_ASSETS = ["./bundles/app.f27361be.min.css", "./bundles/app.c9513719.min.js"];
 const ACTIVE_LAZY_BUNDLES = ["./bundles/demos.7ad56233.min.js", "./bundles/pack-healer.7de42562.min.js", "./bundles/extras.e17feb78.min.js", "./bundles/nav-3d.c2c6714d.min.js", "./bundles/installer-verify.18c9fd17.min.js", "./bundles/i18n/es.3a27f712.min.js", "./bundles/i18n/fr.9dc388dd.min.js", "./bundles/i18n/de.0e7af416.min.js", "./bundles/i18n/pt.d7b5ef27.min.js", "./bundles/i18n/it.efe44438.min.js", "./bundles/i18n/ja.42ae62e1.min.js", "./bundles/i18n/ko.1fdaeb75.min.js", "./bundles/i18n/zh.3946cae3.min.js", "./bundles/i18n/zh-TW.2664c76a.min.js", "./bundles/i18n/ar.a754233a.min.js", "./bundles/i18n/tr.626ea7b9.min.js", "./bundles/i18n/id.c35d39ce.min.js"];
 const SHELL_INSTALL_ASSETS = BUNDLE_ASSETS.length > 0
   ? ["./app.html", "./manifest.webmanifest"]

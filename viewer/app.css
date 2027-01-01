@@ -3444,9 +3444,9 @@ html[dir="rtl"] .wf-3d-hud-tr{right:8px;left:auto;direction:ltr}
   body.has-dir-mode.has-dir-locbar:not(.has-dir-picking):not(.has-dir-steps) .map-rail{
     top:calc(268px + env(safe-area-inset-top))!important;
   }
-  /* Keep MapLibre attribution icon cleanly left of the bottom-right Snap Sign FAB (~124px wide + 12px edge) */
+  /* Tuck MapLibre attribution cleanly in the bottom-right corner below the elevated FAB stack */
   .maplibregl-ctrl-attrib.maplibregl-compact{
-    margin:0 142px calc(10px + env(safe-area-inset-bottom)) 0!important;
+    margin:0 12px calc(10px + env(safe-area-inset-bottom)) 0!important;
   }
   /* Lift attribution cleanly above outdoor Featured Venues strip (below elevated FAB stack) so zero overlap occurs */
   body:has(#featured-venues-strip.show) .maplibregl-ctrl-attrib.maplibregl-compact{

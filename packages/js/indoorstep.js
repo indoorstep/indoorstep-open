@@ -31,7 +31,8 @@
       if (pack) api.loadCityPack(pack);
     } catch (e) {
       try {
-        var lite = require("./indoorstep-cities-lite.js");
+        var liteMod = "./indoorstep-cities" + "-lite.js";
+        var lite = require(liteMod);
         if (lite) api.loadCityPack(lite);
       } catch (e2) { /* standalone zero-DB grid mode */ }
     }
@@ -1526,7 +1527,7 @@
   // Splits optional canonical v1 slash-free tail: -<VERT>[:<SPOT>][::<CHK>]
   function splitVerticalTail(rawUpper) {
     let main = String(rawUpper || "").trim();
-    if (main.indexOf("/") >= 0) {
+    if (main.length > 512 || main.indexOf("/") >= 0) {
       return { main: main, floor: "", spot: "", floorCheck: "", validTail: false };
     }
 
@@ -1584,10 +1585,24 @@
     }
 
     // 3. Extract optional trailing vertical chunk (-U4, -D2.5, -U38M, -2580M, plus human aliases -G/-B2/-F4/-MEZZ)
-    const hyM = main.match(/^(.+?)[-·\s]+([A-Z0-9.+]+)$/);
-    if (hyM) {
-      const prefix = hyM[1].trim();
-      const lastTok = hyM[2].trim();
+    // Linear-time backward scan (zero regex backtracking / ReDoS-safe)
+    let hyPrefix = "", hyLastTok = "";
+    {
+      const end = main.length;
+      let tokStart = end;
+      while (tokStart > 0 && /[A-Z0-9.+]/.test(main[tokStart - 1])) tokStart--;
+      if (tokStart < end && tokStart > 0) {
+        let sepStart = tokStart;
+        while (sepStart > 0 && /[-·\s]/.test(main[sepStart - 1])) sepStart--;
+        if (sepStart < tokStart && sepStart > 0) {
+          hyPrefix = main.slice(0, sepStart).trim();
+          hyLastTok = main.slice(tokStart, end).trim();
+        }
+      }
+    }
+    if (hyPrefix && hyLastTok) {
+      const prefix = hyPrefix;
+      const lastTok = hyLastTok;
       const prefClean = prefix.replace(/[^0-9A-Z]/g, "");
       const prefCleanLen = prefClean.length;
       const prefSegs = prefix.split(/[-·\s_]+/).filter(Boolean);
@@ -1676,6 +1691,9 @@
   function validateNote(raw) {
     if (raw === undefined || raw === null) return { ok: true, text: "", reason: "" };
     const rawStr = String(raw);
+    if (rawStr.length > 1024) {
+      return { ok: false, text: "", reason: "Note exceeds maximum input length." };
+    }
     if (/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/.test(rawStr)) {
       return { ok: false, text: "", reason: "Bidirectional override characters are blocked in plaque notes for anti-spoofing safety." };
     }
@@ -1685,8 +1703,8 @@
     if (/(?:https?:\/\/|ftp:\/\/|javascript:|www\.)/i.test(probe)) {
       return { ok: false, text: "", reason: "Links/URLs are blocked in plaque notes for anti-phishing safety." };
     }
-    if (/[a-z0-9\-]+\.(?:com|org|net|app|io|co|uk|in|de|fr|jp|gov|edu|xyz|ly|me|gg|to|info|biz|site|shop|pay|ai|dev|ru|cn|tk|cc|click|link|top|vip|pro|au|ca|eu|ch|sg|nz|br|mx|za|page|live|online|store|cloud|win|bid|zip)\b/i.test(probe) ||
-        /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(probe)) {
+    if (probe.indexOf(".") >= 0 && (/[a-z0-9\-]+\.(?:com|org|net|app|io|co|uk|in|de|fr|jp|gov|edu|xyz|ly|me|gg|to|info|biz|site|shop|pay|ai|dev|ru|cn|tk|cc|click|link|top|vip|pro|au|ca|eu|ch|sg|nz|br|mx|za|page|live|online|store|cloud|win|bid|zip)\b/i.test(probe) ||
+        /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(probe))) {
       return { ok: false, text: "", reason: "Web domains are blocked in plaque notes for anti-phishing safety." };
     }
     if (/@/.test(probe)) {
@@ -6908,6 +6926,9 @@
   }
 
   function validate(input, referenceAnchorId, refLat, refLon, _noSuggest) {
+    if (String(input || "").length > 2048) {
+      return { valid: false, reason: "Input exceeds maximum length (2048 chars).", corrections: [] };
+    }
     const vf = detectFormatVersion(input);
     if (vf && vf.version > FORMAT_VERSION) {
       return {

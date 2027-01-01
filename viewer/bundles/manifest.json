@@ -1,10 +1,10 @@
 {
   "version": 2,
   "minifier": "esbuild@0.28.2",
-  "cssFile": "bundles/app.9fab5bfd.min.css",
-  "jsFile": "bundles/app.96c3de04.min.js",
-  "cssHash": "9fab5bfd",
-  "jsHash": "96c3de04",
+  "cssFile": "bundles/app.f27361be.min.css",
+  "jsFile": "bundles/app.c9513719.min.js",
+  "cssHash": "f27361be",
+  "jsHash": "c9513719",
   "chunksHash": "2c5803fb",
   "chunks": {
     "i18n": {
@@ -46,14 +46,14 @@
     "bundles/i18n/tr.626ea7b9.min.js",
     "bundles/i18n/id.c35d39ce.min.js"
   ],
-  "rawCssBytes": 607367,
-  "minCssBytes": 556694,
-  "brCssBytes": 72129,
-  "gzCssBytes": 94535,
-  "rawJsBytes": 2516517,
-  "minJsBytes": 1380240,
-  "brJsBytes": 352231,
-  "gzJsBytes": 446908,
+  "rawCssBytes": 607924,
+  "minCssBytes": 556973,
+  "brCssBytes": 72242,
+  "gzCssBytes": 94599,
+  "rawJsBytes": 2516463,
+  "minJsBytes": 1379914,
+  "brJsBytes": 351993,
+  "gzJsBytes": 446942,
   "budgets": {
     "maxCoreCssBrBytes": 76800,
     "maxCoreJsBrBytes": 373760,
@@ -63,11 +63,11 @@
   "topCoreJsModules": [
     {
       "file": "app-main.js",
-      "rawBytes": 1307204
+      "rawBytes": 1306861
     },
     {
       "file": "indoorstep.js",
-      "rawBytes": 445007
+      "rawBytes": 445911
     },
     {
       "file": "app-directions.js",

@@ -99,7 +99,7 @@ try {
       }
       console.log("IndoorStep:  " + f.indoorstep.code + "  (" + f.indoorstep.summary + ")");
       console.log("10m / 100m:  " + f.indoorstep.building10m + "  |  " + f.indoorstep.privacy100m);
-      console.log("WGS84 GPS:   " + f.latLon);
+      console.log("WGS84 GPS:   " + (f.decimal || f.latLon || ""));
       console.log("DMS:         " + f.dms);
       console.log("Plus Code:   " + f.plusCode);
       console.log("Geohash:     " + f.geohash + "  |  Maidenhead: " + f.maidenhead);
