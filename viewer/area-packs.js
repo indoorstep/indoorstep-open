@@ -5229,7 +5229,19 @@
             if (!ma || !mb) continue;
             const et = String(e.type || "corridor").toLowerCase();
             const ek = String(e.kind || "").toLowerCase();
-            if (e.outdoor === true || e.cutsOutsideShell === true || et === "outdoor" || et === "street" || ek === "outdoor" || e.environment === "outdoor") {
+            const isExplicitOutdoorI2 = Boolean(e.outdoor === true || e.cutsOutsideShell === true || et === "outdoor" || et === "street" || ek === "outdoor");
+            const isDoorToInsideI2 = Boolean(
+              !isExplicitOutdoorI2 && ma.floor === "U0" && mb.floor === "U0" &&
+              ((ma.shellIdx < 0) !== (mb.shellIdx < 0)) && (isPortalMeta(ma) || isPortalMeta(mb)) &&
+              distNodesM(ma, mb) <= 45 &&
+              (() => {
+                const inM0 = ma.shellIdx >= 0 ? ma : mb, outM0 = ma.shellIdx >= 0 ? mb : ma, sh0 = flShellsU0[inM0.shellIdx];
+                return Boolean(isPortalMeta(outM0) && sh0 && distPtToRingM(outM0.lon, outM0.lat, sh0) <= 10 && !isSurfExtMeta(inM0) && !/campus\s+footpath|outdoor\s+walkway/i.test(String((inM0.node && inM0.node.label) || "")));
+              })()
+            );
+            if (isDoorToInsideI2) {
+              e.environment = "indoor";
+            } else if (isExplicitOutdoorI2 || e.environment === "outdoor") {
               e.environment = "outdoor";
             } else if (ma.floor !== mb.floor || ma.floor !== "U0" || et === "skybridge" || ek === "skybridge" || et === "lift" || et === "escalator" || et === "stairs") {
               e.environment = "indoor";
@@ -5261,7 +5273,7 @@
                   const inM = ma.shellIdx >= 0 ? ma : mb;
                   const outM = ma.shellIdx >= 0 ? mb : ma;
                   const inSh = flShellsU0[inM.shellIdx];
-                  const doorTouchesShell = Boolean(isPortalMeta(outM) && inSh && distPtToRingM(outM.lon, outM.lat, inSh) <= 10 && !isSurfExtMeta(inM) && inM.kind !== "corridor");
+                  const doorTouchesShell = Boolean(isPortalMeta(outM) && inSh && distPtToRingM(outM.lon, outM.lat, inSh) <= 10 && !isSurfExtMeta(inM) && !/campus\s+footpath|outdoor\s+walkway/i.test(String((inM.node && inM.node.label) || "")));
                   e.environment = doorTouchesShell && dM <= 45 ? "indoor" : (dM <= 15 ? "portal" : "outdoor");
                 } else {
                   e.environment = dM <= 25 ? "indoor" : "outdoor";
@@ -5981,13 +5993,17 @@
     const P = {
       // Junctions (identical XY on U0 & U1)
       northCourt: [51.43988, 0.27142],
+      ghNorth:    [51.439615, 0.270733],
       ghMid:      [51.43934, 0.27008],
+      villageJct: [51.43992, 0.26888],
       ghSouth:    [51.43912, 0.26956],
       westCourt:  [51.43888, 0.26902],
       twWest:     [51.43825, 0.27003],
       plazaJct:   [51.43809, 0.27078],
       twEast:     [51.43808, 0.27202],
       eastCourt:  [51.43836, 0.27298],
+      rgNorth:    [51.43952, 0.27190],
+      wgJct:      [51.43940, 0.27360],
       rgMid:      [51.43912, 0.27232],
       plazaMid:   [51.43764, 0.27077],
       plazaSouth: [51.43696, 0.27082],
@@ -6005,21 +6021,21 @@
     const L_SPOTS = [
       { id: "bw_l_ent_tw",  code: encLL(51.43734, 0.27079, "U0", "ENT-TW"),   label: "Thames Walk Main Entrance",  wing: W_TW, cat: "entrance",          jct: "plazaMid",   lat: 51.43734, lon: 0.27079, w: 20, d: 12, deg: 0,   h: 3.4, acc: sfOk },
       { id: "bw_l_pay_tw",  code: encLL(51.43742, 0.27095, "U0", "PAY-TW"),   label: "Parking Pay Station (Thames)", wing: W_TW, cat: "service",         jct: "plazaMid",   lat: 51.43742, lon: 0.27095, w: 10, d: 8,  deg: 0,   h: 2.6, acc: sfOk },
-      { id: "bw_l_ent_wg",  code: encLL(51.43922, 0.27386, "U0", "ENT-WG"),   label: "Wintergarden East Entrance", wing: W_RG, cat: "entrance",          jct: "rgMid",      lat: 51.43922, lon: 0.27386, w: 22, d: 14, deg: 40,  h: 3.4, acc: sfOk },
-      { id: "bw_l_ent_vl",  code: encLL(51.43988, 0.26878, "U0", "ENT-VIL"),  label: "The Village & Bus Entrance", wing: W_GH, cat: "entrance",          jct: "ghMid",      lat: 51.43988, lon: 0.26878, w: 20, d: 14, deg: -32, h: 3.4, acc: sfOk },
+      { id: "bw_l_ent_wg",  code: encLL(51.43922, 0.27386, "U0", "ENT-WG"),   label: "Wintergarden East Entrance", wing: W_RG, cat: "entrance",          jct: "wgJct",      lat: 51.43922, lon: 0.27386, w: 22, d: 14, deg: 40,  h: 3.4, acc: sfOk },
+      { id: "bw_l_ent_vl",  code: encLL(51.43988, 0.26878, "U0", "ENT-VIL"),  label: "The Village & Bus Entrance", wing: W_GH, cat: "entrance",          jct: "villageJct",      lat: 51.43988, lon: 0.26878, w: 20, d: 14, deg: -32, h: 3.4, acc: sfOk },
       { id: "bw_l_jl",      code: encLL(51.44054, 0.27164, "U0", "JL-LWR"),   label: "John Lewis & Waitrose (L)",  wing: W_GH, cat: "anchor",            jct: "northCourt", lat: 51.44054, lon: 0.27164, poly: POLY_JOHN_LEWIS, h: 4.8, acc: sfOk },
       { id: "bw_l_ms",      code: encLL(51.43837, 0.27422, "U0", "MS-LWR"),   label: "Marks & Spencer (Lower)",    wing: W_RG, cat: "anchor",            jct: "eastCourt",  lat: 51.43837, lon: 0.27422, poly: POLY_MS,         h: 4.8, acc: sfOk },
       { id: "bw_l_hof",     code: encLL(51.43898, 0.26795, "U0", "HOF-LWR"),  label: "House of Fraser (Lower)",    wing: W_GH, cat: "anchor",            jct: "westCourt",  lat: 51.43898, lon: 0.26795, poly: POLY_WEST_ANCH,  h: 4.8, acc: sfOk },
-      { id: "bw_l_zara",    code: encLL(51.43951, 0.27081, "U0", "ZARA-L"),   label: "Zara (Lower Guildhall)",     wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43951, lon: 0.27081, w: 34, d: 24, deg: -32, h: 3.8, acc: sfOk },
-      { id: "bw_l_reiss",   code: encLL(51.43979, 0.27075, "U0", "REISS"),    label: "Reiss",                      wing: W_GH, cat: "shop",              jct: "northCourt", lat: 51.43979, lon: 0.27075, w: 20, d: 14, deg: -32, h: 3.4, acc: sfOk },
+      { id: "bw_l_zara",    code: encLL(51.43951, 0.27081, "U0", "ZARA-L"),   label: "Zara (Lower Guildhall)",     wing: W_GH, cat: "shop",              jct: "ghNorth",      lat: 51.43951, lon: 0.27081, w: 34, d: 24, deg: -32, h: 3.8, acc: sfOk },
+      { id: "bw_l_reiss",   code: encLL(51.43979, 0.27075, "U0", "REISS"),    label: "Reiss",                      wing: W_GH, cat: "shop",              jct: "ghNorth", lat: 51.43979, lon: 0.27075, w: 20, d: 14, deg: -32, h: 3.4, acc: sfOk },
       { id: "bw_l_massimo", code: encLL(51.43914, 0.26984, "U0", "MASSIMO"),  label: "Massimo Dutti",              wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43914, lon: 0.26984, w: 24, d: 16, deg: -32, h: 3.5, acc: sfOk },
       { id: "bw_l_spacenk", code: encLL(51.43900, 0.26947, "U0", "SPACENK"),  label: "Space NK & Rituals",         wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43900, lon: 0.26947, w: 20, d: 14, deg: -32, h: 3.4, acc: sfOk },
-      { id: "bw_l_zizzi",   code: encLL(51.43997, 0.26899, "U0", "ZIZZI"),    label: "Zizzi (The Village)",        wing: W_GH, cat: "dining",            jct: "ghMid",      lat: 51.43997, lon: 0.26899, w: 28, d: 18, deg: -10, h: 3.5, acc: sfOk },
+      { id: "bw_l_zizzi",   code: encLL(51.43997, 0.26899, "U0", "ZIZZI"),    label: "Zizzi (The Village)",        wing: W_GH, cat: "dining",            jct: "villageJct",      lat: 51.43997, lon: 0.26899, w: 28, d: 18, deg: -10, h: 3.5, acc: sfOk },
       { id: "bw_l_uniqlo",  code: encLL(51.43890, 0.27234, "U0", "UNIQLO"),   label: "Uniqlo",                     wing: W_RG, cat: "shop",              jct: "rgMid",      lat: 51.43890, lon: 0.27234, w: 30, d: 20, deg: 42,  h: 3.8, acc: sfOk },
-      { id: "bw_l_sephora", code: encLL(51.43940, 0.27220, "U0", "SEPHORA"),  label: "Sephora",                    wing: W_RG, cat: "shop",              jct: "rgMid",      lat: 51.43940, lon: 0.27220, w: 26, d: 18, deg: 42,  h: 3.6, acc: sfOk },
-      { id: "bw_l_bershka", code: encLL(51.43920, 0.27203, "U0", "BERSHKA"),  label: "Bershka & Pull&Bear",        wing: W_RG, cat: "shop",              jct: "rgMid",      lat: 51.43920, lon: 0.27203, w: 26, d: 16, deg: 42,  h: 3.6, acc: sfOk },
-      { id: "bw_l_pret",    code: encLL(51.43963, 0.27198, "U0", "PRET"),     label: "Pret A Manger",              wing: W_RG, cat: "cafe",              jct: "northCourt", lat: 51.43963, lon: 0.27198, w: 18, d: 14, deg: 42,  h: 3.2, acc: sfOk },
-      { id: "bw_l_mcd",     code: encLL(51.43954, 0.27356, "U0", "WGFDCRT"),  label: "Wintergarden Food Court",    wing: W_RG, cat: "dining",            jct: "rgMid",      lat: 51.43954, lon: 0.27356, w: 38, d: 24, deg: 32,  h: 3.6, acc: sfOk },
+      { id: "bw_l_sephora", code: encLL(51.43940, 0.27220, "U0", "SEPHORA"),  label: "Sephora",                    wing: W_RG, cat: "shop",              jct: "rgNorth",      lat: 51.43940, lon: 0.27220, w: 26, d: 18, deg: 42,  h: 3.6, acc: sfOk },
+      { id: "bw_l_bershka", code: encLL(51.43920, 0.27203, "U0", "BERSHKA"),  label: "Bershka & Pull&Bear",        wing: W_RG, cat: "shop",              jct: "rgNorth",      lat: 51.43920, lon: 0.27203, w: 26, d: 16, deg: 42,  h: 3.6, acc: sfOk },
+      { id: "bw_l_pret",    code: encLL(51.43963, 0.27198, "U0", "PRET"),     label: "Pret A Manger",              wing: W_RG, cat: "cafe",              jct: "rgNorth", lat: 51.43963, lon: 0.27198, w: 18, d: 14, deg: 42,  h: 3.2, acc: sfOk },
+      { id: "bw_l_mcd",     code: encLL(51.43954, 0.27356, "U0", "WGFDCRT"),  label: "Wintergarden Food Court",    wing: W_RG, cat: "dining",            jct: "wgJct",      lat: 51.43954, lon: 0.27356, w: 38, d: 24, deg: 32,  h: 3.6, acc: sfOk },
       { id: "bw_l_jd",      code: encLL(51.43847, 0.26985, "U0", "JDSPORT"),  label: "JD Sports Flagship",         wing: W_TW, cat: "shop",              jct: "twWest",     lat: 51.43847, lon: 0.26985, w: 34, d: 22, deg: -16, h: 3.8, acc: sfOk },
       { id: "bw_l_hm",      code: encLL(51.43828, 0.27096, "U0", "HM-LWR"),   label: "H&M (Lower Thames Walk)",    wing: W_TW, cat: "shop",              jct: "plazaJct",   lat: 51.43828, lon: 0.27096, w: 34, d: 22, deg: -4,  h: 3.8, acc: sfOk },
       { id: "bw_l_next",    code: encLL(51.43792, 0.26978, "U0", "NEXT-L"),   label: "Next (Lower)",               wing: W_TW, cat: "shop",              jct: "twWest",     lat: 51.43792, lon: 0.26978, w: 38, d: 28, deg: -18, h: 4.0, acc: sfOk },
@@ -6038,6 +6054,8 @@
       { id: "bw_l_lgh",     code: encLL(P.liftGh[0],    P.liftGh[1],    "U0", "LIFT-GH"), label: "Guildhall West Lift (Lower)",wing: W_GH, cat: "lift",   jct: "ghMid",      lat: P.liftGh[0],    lon: P.liftGh[1],    w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
       { id: "bw_l_lrg",     code: encLL(P.liftRg[0],    P.liftRg[1],    "U0", "LIFT-RG"), label: "Rose Gallery Lift (Lower)",  wing: W_RG, cat: "lift",   jct: "rgMid",      lat: P.liftRg[0],    lon: P.liftRg[1],    w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
       { id: "bw_l_least",   code: encLL(P.liftEast[0],  P.liftEast[1],  "U0", "LIFT-MS"), label: "M&S East Lift (Lower)",      wing: W_RG, cat: "lift",   jct: "eastCourt",  lat: P.liftEast[0],  lon: P.liftEast[1],  w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
+      { id: "bw_l_lplaza",  code: encLL(P.escPlaza[0],  P.escPlaza[1] + 0.00007, "U0", "LIFT-PLZ"), label: "Thames Walk Plaza Lift (Lower)", wing: W_TW, cat: "lift", jct: "plazaJct", lat: P.escPlaza[0], lon: P.escPlaza[1] + 0.00007, w: 11, d: 11, deg: 0, h: 4.2, acc: sfLift },
+      { id: "bw_l_lcinema", code: encLL(51.43694, 0.27082, "U0", "LIFT-CIN"), label: "Cinema Foyer Lift (Lower)", wing: W_PL, cat: "lift", jct: "plazaSouth", lat: 51.43694, lon: 0.27082, w: 11, d: 11, deg: 0, h: 4.2, acc: sfLift },
       { id: "bw_l_esc_pl",  code: encLL(P.escPlaza[0],  P.escPlaza[1],  "U0", "ESC-PLZ"), label: "Plaza Escalators (Lower)",   wing: W_TW, cat: "escalator", jct: "plazaJct",   lat: P.escPlaza[0],  lon: P.escPlaza[1],  w: 14, d: 10, deg: 0,  h: 3.5, acc: stEsc }
     ];
 
@@ -6048,15 +6066,15 @@
       { id: "bw_u_hof",     code: encLL(51.43898, 0.26795, "U1", "HOF-UPR"),  label: "House of Fraser (Upper)",    wing: W_GH, cat: "anchor",            jct: "westCourt",  lat: 51.43898, lon: 0.26795, poly: POLY_WEST_ANCH,  h: 4.8, acc: sfOk },
       { id: "bw_u_primark", code: encLL(51.43838, 0.26882, "U1", "PRIMARK"),  label: "Primark Flagship (Upper)",   wing: W_TW, cat: "anchor",            jct: "westCourt",  lat: 51.43838, lon: 0.26882, w: 46, d: 30, deg: -24, h: 4.4, acc: sfOk },
       { id: "bw_u_apple",   code: encLL(51.43898, 0.26968, "U1", "APPLE"),    label: "Apple Store",                wing: W_GH, cat: "shop",              jct: "ghSouth",    lat: 51.43898, lon: 0.26968, w: 26, d: 18, deg: -32, h: 3.9, acc: sfOk },
-      { id: "bw_u_zara",    code: encLL(51.43951, 0.27081, "U1", "ZARA-U"),   label: "Zara (Upper Guildhall)",     wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43951, lon: 0.27081, w: 34, d: 24, deg: -32, h: 3.8, acc: sfOk },
+      { id: "bw_u_zara",    code: encLL(51.43951, 0.27081, "U1", "ZARA-U"),   label: "Zara (Upper Guildhall)",     wing: W_GH, cat: "shop",              jct: "ghNorth",      lat: 51.43951, lon: 0.27081, w: 34, d: 24, deg: -32, h: 3.8, acc: sfOk },
       { id: "bw_u_waterst", code: encLL(51.43960, 0.26971, "U1", "WTRSTN"),   label: "Waterstones & Dyson",        wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43960, lon: 0.26971, w: 26, d: 16, deg: -32, h: 3.6, acc: sfOk },
       { id: "bw_u_hollist", code: encLL(51.43916, 0.27011, "U1", "HOLLIST"),  label: "Hollister & Mango",          wing: W_GH, cat: "shop",              jct: "ghMid",      lat: 51.43916, lon: 0.27011, w: 24, d: 16, deg: -32, h: 3.6, acc: sfOk },
       { id: "bw_u_sbux_gh", code: encLL(51.43922, 0.27026, "U1", "SBUX-GH"),  label: "Starbucks (Upper Guildhall)",wing: W_GH, cat: "cafe",              jct: "ghMid",      lat: 51.43922, lon: 0.27026, w: 16, d: 12, deg: -32, h: 3.2, acc: sfOk },
-      { id: "bw_u_flan",    code: encLL(51.43944, 0.27164, "U1", "FLANNEL"),  label: "Flannels & River Island",    wing: W_RG, cat: "shop",              jct: "northCourt", lat: 51.43944, lon: 0.27164, w: 32, d: 20, deg: 42,  h: 3.8, acc: sfOk },
+      { id: "bw_u_flan",    code: encLL(51.43944, 0.27164, "U1", "FLANNEL"),  label: "Flannels & River Island",    wing: W_RG, cat: "shop",              jct: "rgNorth", lat: 51.43944, lon: 0.27164, w: 32, d: 20, deg: 42,  h: 3.8, acc: sfOk },
       { id: "bw_u_fatface", code: encLL(51.43916, 0.27194, "U1", "FATFACE"),  label: "Fat Face & The Entertainer", wing: W_RG, cat: "shop",              jct: "rgMid",      lat: 51.43916, lon: 0.27194, w: 26, d: 18, deg: 42,  h: 3.6, acc: sfOk },
       { id: "bw_u_hmv",     code: encLL(51.43894, 0.27216, "U1", "HMV-UPR"),  label: "HMV & Snow+Rock",            wing: W_RG, cat: "shop",              jct: "rgMid",      lat: 51.43894, lon: 0.27216, w: 26, d: 16, deg: 42,  h: 3.6, acc: sfOk },
       { id: "bw_u_sbux_rg", code: encLL(51.43951, 0.27226, "U1", "SBUX-RG"),  label: "Starbucks (Rose Gallery)",   wing: W_RG, cat: "cafe",              jct: "rgMid",      lat: 51.43951, lon: 0.27226, w: 16, d: 12, deg: 42,  h: 3.2, acc: sfOk },
-      { id: "bw_u_newlook", code: encLL(51.43862, 0.26978, "U1", "NEWLOOK"),  label: "New Look",                   wing: W_TW, cat: "shop",              jct: "twWest",     lat: 51.43862, lon: 0.26978, w: 28, d: 18, deg: -16, h: 3.6, acc: sfOk },
+      { id: "bw_u_newlook", code: encLL(51.43862, 0.26978, "U1", "NEWLOOK"),  label: "New Look",                   wing: W_TW, cat: "shop",              jct: "ghSouth",     lat: 51.43862, lon: 0.26978, w: 28, d: 18, deg: -16, h: 3.6, acc: sfOk },
       { id: "bw_u_hm",      code: encLL(51.43828, 0.27096, "U1", "HM-UPR"),   label: "H&M (Upper Thames Walk)",    wing: W_TW, cat: "shop",              jct: "plazaJct",   lat: 51.43828, lon: 0.27096, w: 34, d: 22, deg: -4,  h: 3.8, acc: sfOk },
       { id: "bw_u_next",    code: encLL(51.43792, 0.26978, "U1", "NEXT-U"),   label: "Next (Upper)",               wing: W_TW, cat: "shop",              jct: "twWest",     lat: 51.43792, lon: 0.26978, w: 38, d: 28, deg: -18, h: 4.0, acc: sfOk },
       { id: "bw_u_lego",    code: encLL(51.43829, 0.27161, "U1", "LEGO"),     label: "The LEGO Store",             wing: W_TW, cat: "shop",              jct: "twEast",     lat: 51.43829, lon: 0.27161, w: 22, d: 16, deg: 4,   h: 3.8, acc: sfOk },
@@ -6072,6 +6090,8 @@
       { id: "bw_u_lgh",     code: encLL(P.liftGh[0],    P.liftGh[1],    "U1", "LIFT-GH"), label: "Guildhall West Lift (Upper)",wing: W_GH, cat: "lift",   jct: "ghMid",      lat: P.liftGh[0],    lon: P.liftGh[1],    w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
       { id: "bw_u_lrg",     code: encLL(P.liftRg[0],    P.liftRg[1],    "U1", "LIFT-RG"), label: "Rose Gallery Lift (Upper)",  wing: W_RG, cat: "lift",   jct: "rgMid",      lat: P.liftRg[0],    lon: P.liftRg[1],    w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
       { id: "bw_u_least",   code: encLL(P.liftEast[0],  P.liftEast[1],  "U1", "LIFT-MS"), label: "M&S East Lift (Upper)",      wing: W_RG, cat: "lift",   jct: "eastCourt",  lat: P.liftEast[0],  lon: P.liftEast[1],  w: 11, d: 11, deg: 0,  h: 4.2, acc: sfLift },
+      { id: "bw_u_lplaza",  code: encLL(P.escPlaza[0],  P.escPlaza[1] + 0.00007, "U1", "LIFT-PLZ"), label: "Thames Walk Plaza Lift (Upper)", wing: W_TW, cat: "lift", jct: "plazaJct", lat: P.escPlaza[0], lon: P.escPlaza[1] + 0.00007, w: 11, d: 11, deg: 0, h: 4.2, acc: sfLift },
+      { id: "bw_u_lcinema", code: encLL(51.43694, 0.27082, "U1", "LIFT-CIN"), label: "Cinema Foyer Lift (Upper)", wing: W_PL, cat: "lift", jct: "plazaSouth", lat: 51.43694, lon: 0.27082, w: 11, d: 11, deg: 0, h: 4.2, acc: sfLift },
       { id: "bw_u_esc_pl",  code: encLL(P.escPlaza[0],  P.escPlaza[1],  "U1", "ESC-PLZ"), label: "Plaza Escalators (Upper)",   wing: W_TW, cat: "escalator", jct: "plazaJct",   lat: P.escPlaza[0],  lon: P.escPlaza[1],  w: 14, d: 10, deg: 0,  h: 3.5, acc: stEsc }
     ];
 
@@ -6105,16 +6125,16 @@
     // Build complete walkable 2-floor triangular mall ring + Plaza routing graph
     const gNodes = [];
     const gEdges = [];
-    const JCT_KEYS = ["northCourt", "ghMid", "ghSouth", "westCourt", "twWest", "plazaJct", "twEast", "eastCourt", "rgMid", "plazaMid", "plazaSouth"];
+    const JCT_KEYS = ["northCourt", "ghNorth", "ghMid", "villageJct", "ghSouth", "westCourt", "twWest", "plazaJct", "twEast", "eastCourt", "rgNorth", "rgMid", "wgJct", "plazaMid", "plazaSouth"];
     const JCT_LABELS = {
-      northCourt: "John Lewis Court", ghMid: "Guildhall Mall", ghSouth: "Guildhall West Mall", westCourt: "House of Fraser Court",
+      northCourt: "John Lewis Court", ghNorth: "Guildhall North Mall", ghMid: "Guildhall Mall", villageJct: "The Village Walkway", ghSouth: "Guildhall West Mall", westCourt: "House of Fraser Court",
       twWest: "Thames Walk West", plazaJct: "Thames Walk & Plaza", twEast: "Thames Walk East",
-      eastCourt: "M&S East Court", rgMid: "Rose Gallery Mall", plazaMid: "The Plaza Dining", plazaSouth: "Showcase Cinema Concourse"
+      eastCourt: "M&S East Court", rgNorth: "Rose Gallery North", rgMid: "Rose Gallery Mall", wgJct: "Wintergarden Walkway", plazaMid: "The Plaza Dining", plazaSouth: "Showcase Cinema Concourse"
     };
     const RING_EDGES = [
-      ["northCourt", "ghMid"], ["ghMid", "ghSouth"], ["ghSouth", "westCourt"], ["westCourt", "twWest"],
+      ["northCourt", "ghNorth"], ["ghNorth", "ghMid"], ["ghMid", "villageJct"], ["ghMid", "ghSouth"], ["ghSouth", "westCourt"], ["westCourt", "twWest"], ["ghSouth", "twWest"],
       ["twWest", "plazaJct"], ["plazaJct", "twEast"], ["twEast", "eastCourt"],
-      ["eastCourt", "rgMid"], ["rgMid", "northCourt"],
+      ["eastCourt", "rgMid"], ["rgMid", "wgJct"], ["rgMid", "rgNorth"], ["rgNorth", "northCourt"],
       ["plazaJct", "plazaMid"], ["plazaMid", "plazaSouth"]
     ];
 
@@ -6153,6 +6173,8 @@
       ["bw_l_lgh",    "bw_u_lgh",    "lift",   "Guildhall West Lift",  true,  "passenger_lift"],
       ["bw_l_lrg",    "bw_u_lrg",    "lift",   "Rose Gallery Lift",    true,  "passenger_lift"],
       ["bw_l_least",  "bw_u_least",  "lift",   "M&S East Lift",        true,  "passenger_lift"],
+      ["bw_l_lplaza", "bw_u_lplaza", "lift",   "Thames Walk Plaza Lift", true, "passenger_lift"],
+      ["bw_l_lcinema","bw_u_lcinema","lift",   "Cinema Foyer Lift",      true, "passenger_lift"],
       ["bw_l_esc_pl", "bw_u_esc_pl", "escalator", "Central Escalators",   false, "escalator"]
     ].forEach(([a, b, type, label, sf, kind]) => {
       gEdges.push({ from: a, to: b, type, label, stepFree: sf, kind, accessTier: "public" });

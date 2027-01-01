@@ -57,12 +57,13 @@
   function canGpsOverwriteOrigin(curOrigin, gpsLat, gpsLon, activeRefPt, opts) {
     const o = opts || {};
     if (!isFinite(gpsLat) || !isFinite(gpsLon)) return false;
+    // Hard Invariant #1: Explicit user origins (deeplink, manual, QR/NFC, photo, car_park) are NEVER overwritten by background GPS!
+    if (isExplicitOrigin(curOrigin)) return false;
     const allowOriginWrite = Boolean(
       !curOrigin ||
       curOrigin.visitedVia === "gps" ||
       curOrigin._autoEntrance ||
-      o.dirFromAssumed === true ||
-      !isExplicitOrigin(curOrigin)
+      o.dirFromAssumed === true
     );
     if (!allowOriginWrite) return false;
     const maxDistM = (isFinite(o.maxDistM) && o.maxDistM > 0) ? o.maxDistM : DEFAULT_MAX_GPS_ANCHOR_DIST_M;
@@ -83,6 +84,7 @@
     if (tripOrigin && lastScan && lastScan.code !== tripOrigin.code) {
       const via = String(lastScan.visitedVia || "").trim().toLowerCase();
       if (via === "manual" || via === "deeplink") return tripOrigin;
+      if (via === "gps" && isExplicitOrigin(tripOrigin)) return tripOrigin;
       if (via === "gps" && isFinite(lastScan.lat) && isFinite(lastScan.lon) && isFinite(tripOrigin.lat) && isFinite(tripOrigin.lon)) {
         if (haversineMeters(lastScan.lat, lastScan.lon, tripOrigin.lat, tripOrigin.lon) > maxGpsDriftM) {
           return tripOrigin;

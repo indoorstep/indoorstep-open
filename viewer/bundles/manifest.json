@@ -1,11 +1,11 @@
 {
   "version": 2,
   "minifier": "esbuild@0.28.2",
-  "cssFile": "bundles/app.d8514460.min.css",
-  "jsFile": "bundles/app.cf36aca5.min.js",
-  "cssHash": "d8514460",
-  "jsHash": "cf36aca5",
-  "chunksHash": "fbc137b0",
+  "cssFile": "bundles/app.9fab5bfd.min.css",
+  "jsFile": "bundles/app.96c3de04.min.js",
+  "cssHash": "9fab5bfd",
+  "jsHash": "96c3de04",
+  "chunksHash": "2c5803fb",
   "chunks": {
     "i18n": {
       "es": "bundles/i18n/es.3a27f712.min.js",
@@ -21,17 +21,17 @@
       "tr": "bundles/i18n/tr.626ea7b9.min.js",
       "id": "bundles/i18n/id.c35d39ce.min.js"
     },
-    "demos": "bundles/demos.c56de658.min.js",
-    "packHealer": "bundles/pack-healer.faab9ed4.min.js",
-    "extras": "bundles/extras.8a086aa2.min.js",
-    "nav3d": "bundles/nav-3d.a9674b3c.min.js",
+    "demos": "bundles/demos.7ad56233.min.js",
+    "packHealer": "bundles/pack-healer.7de42562.min.js",
+    "extras": "bundles/extras.e17feb78.min.js",
+    "nav3d": "bundles/nav-3d.c2c6714d.min.js",
     "installerVerify": "bundles/installer-verify.18c9fd17.min.js"
   },
   "lazyChunkFiles": [
-    "bundles/demos.c56de658.min.js",
-    "bundles/pack-healer.faab9ed4.min.js",
-    "bundles/extras.8a086aa2.min.js",
-    "bundles/nav-3d.a9674b3c.min.js",
+    "bundles/demos.7ad56233.min.js",
+    "bundles/pack-healer.7de42562.min.js",
+    "bundles/extras.e17feb78.min.js",
+    "bundles/nav-3d.c2c6714d.min.js",
     "bundles/installer-verify.18c9fd17.min.js",
     "bundles/i18n/es.3a27f712.min.js",
     "bundles/i18n/fr.9dc388dd.min.js",
@@ -46,12 +46,44 @@
     "bundles/i18n/tr.626ea7b9.min.js",
     "bundles/i18n/id.c35d39ce.min.js"
   ],
-  "rawCssBytes": 599511,
-  "minCssBytes": 549691,
-  "brCssBytes": 71269,
-  "gzCssBytes": 93118,
-  "rawJsBytes": 2478803,
-  "minJsBytes": 1361645,
-  "brJsBytes": 346084,
-  "gzJsBytes": 439379
+  "rawCssBytes": 607367,
+  "minCssBytes": 556694,
+  "brCssBytes": 72129,
+  "gzCssBytes": 94535,
+  "rawJsBytes": 2516517,
+  "minJsBytes": 1380240,
+  "brJsBytes": 352231,
+  "gzJsBytes": 446908,
+  "budgets": {
+    "maxCoreCssBrBytes": 76800,
+    "maxCoreJsBrBytes": 373760,
+    "cssWithinBudget": true,
+    "jsWithinBudget": true
+  },
+  "topCoreJsModules": [
+    {
+      "file": "app-main.js",
+      "rawBytes": 1307204
+    },
+    {
+      "file": "indoorstep.js",
+      "rawBytes": 445007
+    },
+    {
+      "file": "app-directions.js",
+      "rawBytes": 198362
+    },
+    {
+      "file": "app-indoor-map.js",
+      "rawBytes": 160986
+    },
+    {
+      "file": "area-packs.js",
+      "rawBytes": 112119
+    },
+    {
+      "file": "visitor-ux.js",
+      "rawBytes": 61548
+    }
+  ]
 }

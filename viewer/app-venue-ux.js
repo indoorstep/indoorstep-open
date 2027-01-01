@@ -105,21 +105,9 @@
   function syncFeaturedVenuesStrip(isActiveVenue) {
     const strip = $("featured-venues-strip");
     if (!strip) return;
-    let urlHasScope = false;
-    try {
-      const qs = new URLSearchParams(location.search || "");
-      urlHasScope = Boolean(qs.get("packId") || qs.get("pack") || qs.get("packurl") || qs.get("dir") === "1" || qs.get("embed") === "1" || qs.get("kiosk") === "1" || qs.get("preview"));
-    } catch (_e) {}
-    const body = document.body;
-    const blockedByUi = Boolean(
-      featuredStripDismissed ||
-      isActiveVenue ||
-      (isActiveVenue === undefined && urlHasScope) ||
-      (body && (body.classList.contains("is-embed") || body.classList.contains("is-kiosk") || body.classList.contains("has-wayfind")))
-    );
-    strip.classList.toggle("show", !blockedByUi);
-    strip.setAttribute("aria-hidden", blockedByUi ? "true" : "false");
-    if (!blockedByUi) hydrateFeaturedVenuesStrip();
+    // Keep initial /app map canvas clean (Google/Apple Maps style): Venues is 1 tap away in the top bar.
+    strip.classList.remove("show");
+    strip.setAttribute("aria-hidden", "true");
   }
 
   let _fvHydrated = false;

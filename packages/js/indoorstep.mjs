@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url);
-const IndoorStep = require("./indoorstep.js");
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
+import IndoorStep from "./indoorstep.js";
 
 export const {
   VERSION,
@@ -46,6 +44,7 @@ export const {
   validateNote,
   sanitizeNote,
   extractNoteFromUrl,
+  extractFromNoteFromUrl,
   normalizeFacing,
   extractFacingFromUrl,
   extractFixedPlaqueFromUrl,
@@ -65,6 +64,7 @@ export const {
   evaluateWalkStep,
   reverseBreadcrumbRoute,
   classifyAccessibility,
+  ROUTING_CONFIG,
   solveVenueMaze,
   computeOptimalAreaRoute,
   suggestCorrections,

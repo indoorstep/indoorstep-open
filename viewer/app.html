@@ -10,13 +10,14 @@
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preload" href="./vendor/maplibre-gl.js" as="script">
 <title>IndoorStep | AI Indoor Mapping &amp; Live Offline Map App</title>
+<link rel="canonical" href="https://indoorstep.org/app">
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
 <meta name="description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes. 100% offline with 1-tap Google &amp; Apple Maps handoff.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IndoorStep">
-<meta property="og:url" content="https://indoorstep.org/">
+<meta property="og:url" content="https://indoorstep.org/app">
 <meta property="og:title" content="IndoorStep | AI Indoor Mapping &amp; Live Offline Map App">
 <meta property="og:description" content="Explore AI-mapped 3D indoor layouts, lock exact floor &amp; corridor accuracy with QR plaques, and navigate curb-to-room delivery routes. 100% offline.">
 <meta property="og:image" content="https://indoorstep.org/assets/live-3d-hospital-demo.jpg?v=5">
@@ -52,7 +53,7 @@
             </button>
             <button class="s-scope-x" id="search-scope-x" type="button" data-scope-exit="1" title="Exit location to search everywhere" aria-label="Remove location filter">&times;</button>
           </span>
-          <input id="q-in" dir="auto" name="indoorstep_search" type="search" enterkeyhint="search" data-i18n-ph="search_ph" placeholder="Search stores, restaurants, restrooms, taxi pickup…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Search location">
+          <input id="q-in" dir="auto" name="indoorstep_search" type="search" enterkeyhint="search" data-i18n-ph="search_ph" placeholder="Search places, malls, hospitals…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Search location">
           <button class="s-clear" id="q-clear" type="button" aria-label="Clear">&times;</button>
           <button class="s-voice" id="btn-voice-q" type="button" title="Search by voice" aria-label="Search by voice"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
           <button class="mob-set-btn" id="btn-settings-mob" type="button" title="Settings" aria-label="Settings">
@@ -144,7 +145,7 @@
                 <button class="dp-mini-btn" id="dp-from-clr" type="button" title="Clear starting point" aria-label="Clear From">&times;</button>
               </div>
               <div class="dp-row" id="dp-to-row">
-                <input id="dp-to-in" dir="auto" name="indoorstep_dir_dest" type="search" inputmode="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dp-ac" placeholder="Choose destination, or tap map…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Destination">
+                <input id="dp-to-in" dir="auto" name="indoorstep_dir_dest" type="search" inputmode="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dp-ac" placeholder="Search shop, item (e.g. jeans), or exit…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="Destination">
                 <button class="dp-mini-btn" id="dp-to-clr" type="button" title="Clear destination" aria-label="Clear To">&times;</button>
               </div>
             </div>
@@ -268,10 +269,10 @@
         </div>
         <div class="venues-foot" id="venues-foot">
           <div class="venues-foot-row">
-            <button class="dp-sec-btn venues-foot-btn" id="venues-nearby-dir-btn" type="button" title="Browse nearby community spots within 5 km"><span>Nearby Spots (5 km)</span></button>
-            <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none">+ Import .isdir / URL</button>
-            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>Map a Building (AI)</span></a>
-            <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim"><span aria-hidden="true">&#x2728;</span><span>Request a Venue Map (Free Trial)</span></a>
+            <button class="dp-sec-btn venues-foot-btn" id="venues-nearby-dir-btn" type="button" title="Browse nearby community spots within 5 km" aria-label="Browse nearby community spots within 5 km"><span>Nearby Spots</span></button>
+            <button class="dp-sec-btn venues-foot-btn" id="venues-open-packs" type="button" style="display:none"><span>+ Import .isdir / URL</span></button>
+            <a class="dp-sec-btn venues-foot-btn" id="venues-ai-link" data-admin-only="inline-flex" data-ai-planner-link="1" href="https://indoorstep.org/ai-planner.html" target="_blank" rel="noopener" data-i18n="map_building_ai" title="Map a Building with AI"><span class="ui-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span><span>AI Map Builder</span></a>
+            <a class="dp-sec-btn venues-foot-btn" id="venues-request-link" data-non-admin-only="inline-flex" data-site-href="pricing.html#claim" href="/pricing#claim" title="Request a Venue Map (Free Trial)" aria-label="Request a Venue Map (Free Trial)"><span aria-hidden="true">&#x2728;</span><span>Request a Map</span></a>
             <button type="button" class="info-ic-btn" id="venues-terms-line" data-info-toggle="venues-info-drawer" aria-expanded="false" aria-label="Terms &amp; layout sources" title="Terms &amp; Safety" style="display:none">&#x24D8;</button>
           </div>
           <div class="nav-disc-body nav-disc-drawer" id="venues-info-drawer" hidden>
@@ -809,7 +810,7 @@
       <span aria-hidden="true">&middot;</span>
       <a data-site-href="privacy.html" href="privacy.html" target="_blank" rel="noopener" data-i18n="set_privacy">Privacy &amp; Licenses &nearr;</a>
     </div>
-    <div style="text-align:center;font-size:10.5px;color:var(--muted,#64748B);margin:4px 0 2px;line-height:1.4">&copy; 2025&ndash;2026 INDOTEC LIMITED (UK Co. 16181089) &middot; IndoorStep&trade; &middot; Apache-2.0 / CC0 &middot; &copy; OpenStreetMap contributors &middot; GeoNames</div>
+    <div style="text-align:center;font-size:10.5px;color:var(--muted,#64748B);margin:4px 0 2px;line-height:1.4">&copy; 2025&ndash;2026 INDOTEC LIMITED (Registered in England &amp; Wales, Co. 16181089 &middot; 71&ndash;75 Shelton Street, London WC2H 9JQ) &middot; IndoorStep&trade; &middot; Apache-2.0 / CC0 &middot; &copy; OpenStreetMap contributors &middot; GeoNames</div>
   </div>
 </div>
 
@@ -1021,6 +1022,7 @@
             <span class="wf-then-ic" id="wf-then-ic" aria-hidden="true"></span>
             <span class="wf-then-txt" id="wf-then-txt"></span>
           </div>
+          <div class="wf-lm-sync-bar" id="wf-lm-sync-bar" hidden aria-label="Tap a passing shop or landmark to sync your live dot"></div>
         </div>
         <div class="wf-route-warn" id="wf-route-warn" role="status" hidden></div>
         <div class="wf-nogps-coach" id="wf-nogps-coach" role="status" aria-live="polite" hidden>
@@ -1120,7 +1122,7 @@
           <div class="wf-pitstop-bar" id="wf-pitstop-bar" hidden></div>
           <div class="wf-opt-pills" id="wf-prev-bar">
             <label class="wf-opt-pill is-sf"><input type="checkbox" id="wf-stepfree"> <span data-i18n="wf_lifts_only">&#x267F; Avoid stairs</span></label>
-            <button class="wf-opt-pill is-pdr owner-only-row" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot as you walk indoors (no GPS)">&#x1F463; Step Pace</button>
+            <button class="wf-opt-pill is-pdr" id="wf-pdr-btn" type="button" aria-pressed="false" title="Use phone motion sensor to advance your dot smoothly as you walk indoors (no beacons)">&#x1F463; Step Pace</button>
             <button class="wf-opt-pill is-rep" id="wf-opt-report" type="button" title="Report an issue on this step">&#x2691; <span data-i18n="wf_report_step">Report step</span></button>
             <button class="wf-opt-pill is-ret" id="wf-retrace-btn" type="button" style="display:none">&#x21A9; Return</button>
             <button class="wf-opt-pill is-end" id="wf-set-as-target" type="button" data-i18n="wf_end_trip">End</button>
@@ -1672,12 +1674,9 @@
     <button type="button" class="fv-close" id="fv-strip-close" aria-label="Dismiss featured venues" title="Dismiss">&times;</button>
   </div>
   <div class="fv-chips" id="fv-chips">
-    <a class="fv-chip" href="?packId=festival-place-v8-public"><strong>Festival Place</strong><span>Basingstoke &middot; Mall</span></a>
-    <a class="fv-chip" href="?packId=royal-hampshire-county-hospital-v13-public"><strong>Royal Hampshire Hospital</strong><span>Winchester &middot; NHS</span></a>
-    <a class="fv-chip" href="?packId=the-swan-centre-v8-public"><strong>The Swan Centre</strong><span>Eastleigh &middot; Mall</span></a>
-    <a class="fv-chip" href="?packId=guy-s-hospital-v3-public"><strong>Guy&rsquo;s Hospital</strong><span>London &middot; Campus</span></a>
-    <a class="fv-chip" href="?packId=university-of-winchester-public"><strong>University of Winchester</strong><span>Winchester &middot; Campus</span></a>
-    <a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Interactive &middot; 3D</span></a>
+    <a class="fv-chip" href="?packId=sumarecon-mall-bekasi-v18-public"><strong>Summarecon Mall Bekasi</strong><span>Bekasi &middot; Mall</span></a>
+    <a class="fv-chip" href="?packId=guy-s-hospital-v4-public"><strong>Guy&rsquo;s Hospital</strong><span>London &middot; Campus</span></a>
+    <a class="fv-chip" href="?demo=mall"><strong>Bluewater 3D Demo</strong><span>Kent &middot; Mall</span></a>
   </div>
 </aside>
 <a class="embed-brand-pill" id="embed-brand-pill" href="https://indoorstep.org/pricing?ref=embed" target="_blank" rel="noopener">Powered by IndoorStep 3D &nearr;</a>

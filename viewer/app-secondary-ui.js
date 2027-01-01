@@ -726,6 +726,7 @@
           body: JSON.stringify({
             imageDataUrl: dataUrl,
             floorHint: state.indoorFloor || "",
+            vpreview: photoPayload.vpreview,
             packId: photoPayload.packId,
             pack: photoPayload.pack
           })

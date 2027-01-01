@@ -35,40 +35,41 @@
     let lastIndoorZoomLod = null;
     let activeIndoorImgUrl = "";
     let lastUploadedFloorKey = "";
+  let outdoorGridClearedForIndoor = false;
     let lastFloorFocusPackId = "";
     let lastSelectedFeatureId = null;
     let lastFeaturedFeatureId = null;
     let lastFeaturedTapKey = "";
 
-  // Serene architectural daylight palette: crisp pure-white concourses against hushed stone/ivory room tints so the route stands out unmistakably
+  // Apple/Mappedin-inspired warm architectural editorial palette: pure-white concourses against hushed warm stone/sand room tints so routes & anchors stand out unmistakably
   function buildIndoorRoomColorExpr(isDark){
-    return ["case", ["!=", ["coalesce", ["get", "zoneColor"], ""], ""], ["get", "zoneColor"], [
+    return ["case", ["!=", ["coalesce", ["get", "zoneColor"], ""], ""], ["coalesce", ["get", isDark ? "zoneWallDark" : "zoneWallLight"], ["get", "zoneColor"]], [
       "match", ["get", "category"],
       "skybridge",         isDark ? "#234E73" : "#DCEAF9",
-      "entrance",          isDark ? "#184234" : "#E1F3EB",
-      "lift",              isDark ? "#1E3A5F" : "#E3EEFC",
-      "escalator",         isDark ? "#1E3A5F" : "#E3EEFC",
-      "stairs",            isDark ? "#334155" : "#E8EDF5",
-      "ward",              isDark ? "#2C3E52" : "#EAF2FA",
-      "lab",               isDark ? "#26445F" : "#E4F0FB",
-      "lecture",           isDark ? "#3B3459" : "#EFEBF8",
-      "library",           isDark ? "#25453E" : "#E5F2EC",
-      "study",             isDark ? "#2B4050" : "#E8F0F8",
-      "pharmacy",          isDark ? "#1C504A" : "#E3F4F0",
-      "cafe",              isDark ? "#4B3522" : "#FBF2E6",
-      "dining",            isDark ? "#483024" : "#FAF0E4",
+      "entrance",          isDark ? "#184234" : "#DFF2E9",
+      "lift",              isDark ? "#1E3A5F" : "#DFECFA",
+      "escalator",         isDark ? "#1E3A5F" : "#DFECFA",
+      "stairs",            isDark ? "#334155" : "#E7ECF4",
+      "ward",              isDark ? "#2C3E52" : "#E8F1FA",
+      "lab",               isDark ? "#26445F" : "#E2EEFA",
+      "lecture",           isDark ? "#3B3459" : "#EEEAF7",
+      "library",           isDark ? "#25453E" : "#E3F2EB",
+      "study",             isDark ? "#2B4050" : "#E6EFF8",
+      "pharmacy",          isDark ? "#1C504A" : "#DFF2EA",
+      "cafe",              isDark ? "#4D3723" : "#FCEFE3",
+      "dining",            isDark ? "#4A3124" : "#FBEDE1",
       "shop",              isDark ? "#2E2A42" : "#F4F1EE",
-      "anchor",            isDark ? "#423520" : "#EFECE5",
-      "cinema",            isDark ? "#3D2B56" : "#EFEBF7",
-      "accessible_toilet", isDark ? "#1D3B52" : "#E3F1FC",
-      "toilet",            isDark ? "#24394A" : "#E7F2FB",
-      "aed",               isDark ? "#5E2630" : "#FBE7E9",
-      "parking",           isDark ? "#2C3542" : "#ECEFF3",
-      "taxi",              isDark ? "#4D3B19" : "#FBF5DE",
-      "prayer",            isDark ? "#1E4641" : "#E4F3EE",
-      "dock",              isDark ? "#4C3E2A" : "#F3ECE0",
-      "staff",             isDark ? "#572630" : "#F6E5E8",
-      isDark ? "#2A3242" : "#F3F1ED"
+      "anchor",            isDark ? "#423724" : "#E6DFD2",
+      "cinema",            isDark ? "#3D2B56" : "#EDE8F6",
+      "accessible_toilet", isDark ? "#1D3B52" : "#DFEEFC",
+      "toilet",            isDark ? "#24394A" : "#E4F0FA",
+      "aed",               isDark ? "#5E2630" : "#FBE6E8",
+      "parking",           isDark ? "#2A3340" : "#E7EBF0",
+      "taxi",              isDark ? "#4D3B19" : "#FBF4DC",
+      "prayer",            isDark ? "#1E4641" : "#E2F2EC",
+      "dock",              isDark ? "#4C3E2A" : "#F1E9DC",
+      "staff",             isDark ? "#572630" : "#F6E4E7",
+      isDark ? "#2A313D" : "#F3EFE8"
     ]];
   }
 
@@ -83,12 +84,12 @@
           const l = layers[i];
           if (!l || !l.id) continue;
           const id = l.id;
-          if (id === "esri-sat-layer" || id.startsWith("istep-")) continue;
+          if (id === "esri-sat-layer" || id.startsWith("istep-") || l.type === "fill-extrusion") continue;
           const isClutter = l.type === "symbol" || /poi|place|label|building|housenumber|transit|aeroway|park_label|water_name/i.test(id);
           if (!isClutter) continue;
           if (map.getLayer(id)){
             if (!_floorFocusSavedVis.has(id)){
-              const curVis = map.getLayoutProperty(id, "visibility");
+              const curVis = _wayfindSavedPoiVis.has(id) ? _wayfindSavedPoiVis.get(id) : map.getLayoutProperty(id, "visibility");
               _floorFocusSavedVis.set(id, curVis === "none" ? "none" : "visible");
             }
             map.setLayoutProperty(id, "visibility", "none");
@@ -253,12 +254,25 @@
     }
   }
 
+  function applyStudioLighting(map, isDark){
+    if (!map || typeof map.setLight !== "function") return;
+    try {
+      map.setLight({
+        anchor: "viewport",
+        color: isDark ? "#DCE7F7" : "#FFFBF4",
+        intensity: isDark ? 0.28 : 0.36,
+        position: [1.35, 210, 38]
+      });
+    } catch (_) {}
+  }
+
   function refreshIndoorThemePaint(){
     const map = getMap();
     if (!map || !state.mapReady) return;
     const isSat = state.layer === "sat" && !state.offlinePack;
     const isDark = isSat || document.documentElement.dataset.theme === "dark";
     const expr = buildIndoorRoomColorExpr(isDark);
+    applyStudioLighting(map, isDark);
     try {
       const actPkPaint = getActiveIndoorPack();
       const hasIndoor = Boolean(actPkPaint && !state.indoorHidden);
@@ -269,10 +283,11 @@
       // never paint an opaque 0.96 white curtain erasing the real city map & OSM building footprints underneath!
       let isCoarsePointShell = false;
       let isSparseGroundShell = false;
+      let isSparseFloorShell = false;
       if (hasIndoor && !isSat && Array.isArray(actPkPaint.indoorFloors)){
         const curFlP = actPkPaint.indoorFloors.find(f => f && String(f.floor || "").toUpperCase() === String(state.indoorFloor || "U0").toUpperCase());
         const flRoomsP = (curFlP && Array.isArray(curFlP.rooms)) ? curFlP.rooms : [];
-        let maxShellSpanM = 0, realUnitPolyCnt = 0, corrPolyCnt = 0;
+        let maxShellSpanM = 0, maxShellVerts = 0, realUnitPolyCnt = 0, corrPolyCnt = 0;
         for (let ri = 0; ri < flRoomsP.length; ri++){
           const rm = flRoomsP[ri];
           if (!rm || !Array.isArray(rm.polygon) || rm.polygon.length < 4) continue;
@@ -284,19 +299,33 @@
             if (pt[1] < y0) y0 = pt[1]; if (pt[1] > y1) y1 = pt[1];
           }
           const spanP = Math.max(CP.haversineMeters(y0, x0, y1, x0), CP.haversineMeters(y0, x0, y0, x1));
-          if (catP === "shell"){ if (spanP > maxShellSpanM) maxShellSpanM = spanP; }
+          if (catP === "shell"){ if (spanP > maxShellSpanM) maxShellSpanM = spanP; if (rm.polygon.length > maxShellVerts) maxShellVerts = rm.polygon.length; }
           else if (catP === "corridor") corrPolyCnt++;
           else if (catP !== "parking" && rm.geometrySource !== "point" && spanP > 7.5) realUnitPolyCnt++;
         }
+        const hasRealOsmShell = Boolean(actPkPaint.aiProvenance && actPkPaint.aiProvenance.satelliteSnapped && maxShellVerts >= 10);
         isCoarsePointShell = Boolean(maxShellSpanM > 260 && realUnitPolyCnt === 0 && corrPolyCnt === 0);
         // On ground floorplates without 3D indoor unit wall polygons (e.g. Heathrow T5 / Westfield U0),
-        // keep the shell fill softly tinted so underlying OSM shop names stay crisp and high-contrast!
-        isSparseGroundShell = Boolean(!isBasement && !isUpperCutaway && realUnitPolyCnt < 4 && maxShellSpanM > 90);
+        // keep synthetic shells softly tinted, while real OSM-aligned building footprints match Floor 2 warm stone!
+        isSparseGroundShell = Boolean(!hasRealOsmShell && !isBasement && !isUpperCutaway && realUnitPolyCnt < 4 && maxShellSpanM > 90);
+        // Apply the same clean translucency to upper & basement floors that lack real 3D room/corridor geometry
+        // so empty point-only levels never stamp an opaque white sheet over the surrounding city streets!
+        isSparseFloorShell = Boolean(realUnitPolyCnt < 4 && corrPolyCnt === 0 && maxShellSpanM > 70);
       }
+      const hasSolidIndoorGeometry = Boolean(actPkPaint && !state.indoorHidden && !isCoarsePointShell && !isSparseGroundShell && !isSparseFloorShell);
+      const useStudioBackdrop = Boolean(hasSolidIndoorGeometry && !isSat && !isFloorFocus);
       if (map.getLayer("istep-floor-focus-veil")){
-        map.setLayoutProperty("istep-floor-focus-veil", "visibility", isFloorFocus ? "visible" : "none");
-        map.setPaintProperty("istep-floor-focus-veil", "fill-color", isDark ? "#0B1120" : "#F8FAFC");
-        map.setPaintProperty("istep-floor-focus-veil", "fill-opacity", isSat ? 0.68 : (isDark ? 0.78 : 0.74));
+        map.setLayoutProperty("istep-floor-focus-veil", "visibility", (isFloorFocus || useStudioBackdrop) ? "visible" : "none");
+        map.setPaintProperty("istep-floor-focus-veil", "fill-color", isDark ? "#0B1120" : (useStudioBackdrop ? "#F7F5F0" : "#F8FAFC"));
+        map.setPaintProperty("istep-floor-focus-veil", "fill-opacity", isFloorFocus
+          ? (isSat ? 0.68 : (isDark ? 0.78 : 0.74))
+          : (isDark ? 0.30 : 0.22));
+      }
+      if (map.getLayer("istep-indoor-shell-shadow")){
+        const showShadow = Boolean(hasSolidIndoorGeometry && !isSat);
+        map.setLayoutProperty("istep-indoor-shell-shadow", "visibility", showShadow ? "visible" : "none");
+        map.setPaintProperty("istep-indoor-shell-shadow", "fill-color", isDark ? "rgba(0,0,0,0.42)" : "rgba(15,23,42,0.13)");
+        map.setPaintProperty("istep-indoor-shell-shadow", "fill-opacity", isFloorFocus ? 0.95 : 0.82);
       }
       setFloorFocusBasemapClutterHidden(isFloorFocus);
       if (map.getLayer("istep-indoor-shell-fill")){
@@ -306,49 +335,61 @@
           map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.12);
         } else if (isFloorFocus){
           // Crisp luminous chosen-floor architectural slab over the dimmed city veil
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isSat ? "#132238" : (isDark ? "#17263C" : "#EEF4FD"));
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", isSat ? 0.56 : (isCoarsePointShell ? 0.34 : 0.92));
+          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isSat ? "#132238" : (isDark ? "#17263C" : "#F5F2EB"));
+          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", isSat ? 0.56 : (isCoarsePointShell ? 0.34 : 0.95));
         } else if (isSat){
           // Satellite view keeps aerial roof context subtly visible underneath
           map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#0F172A");
           map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.54);
         } else if (isBasement){
-          // Basement floorplate: opaque cool slate-alabaster so ground-level OSM buildings never bleed into B1/B2
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#DFE7F0");
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
+          // Basement floorplate: translucent tint on point-only basements, opaque slate when real 3D room geometry exists
+          if (isSparseFloorShell){
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#CBD5E1");
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.24);
+          } else {
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isDark ? "#1C2430" : "#E3E9F0");
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
+          }
         } else if (isUpperCutaway){
-          // Upper floorplate: crisp opaque architectural slab cleanly masking underlying ground-level OSM clutter
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#ECEFF5");
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
+          // Upper floorplate: translucent tint on point-only upper levels (matching Ground), opaque warm stone slab when 3D rooms exist
+          if (isSparseFloorShell){
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-color", "#CBD5E1");
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.22);
+          } else {
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isDark ? "#1E252D" : "#F2EFE9");
+            map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", 0.96);
+          }
         } else {
           // Ground floorplate: translucent tint when no 3D unit walls exist (preserves sharp OSM shop names),
-          // opaque architectural canvas when full 3D room polygons are present
-          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isSparseGroundShell ? "#CBD5E1" : "#E9EEF4");
+          // warm architectural stone canvas when full 3D room polygons are present
+          map.setPaintProperty("istep-indoor-shell-fill", "fill-color", isSparseGroundShell ? (isDark ? "#1E293B" : "#CBD5E1") : (isDark ? "#1C232A" : "#F6F3EC"));
           map.setPaintProperty("istep-indoor-shell-fill", "fill-opacity", isSparseGroundShell ? 0.22 : 0.96);
         }
       }
       if (map.getLayer("istep-indoor-shell-line")){
         if (isFloorFocus){
           map.setPaintProperty("istep-indoor-shell-line", "line-color", isDark ? "#60A5FA" : "#2563EB");
-          map.setPaintProperty("istep-indoor-shell-line", "line-width", 2.1);
+          map.setPaintProperty("istep-indoor-shell-line", "line-width", 2.2);
+          map.setPaintProperty("istep-indoor-shell-line", "line-opacity", 1);
           map.setPaintProperty("istep-indoor-shell-line", "line-dasharray", [1, 0]);
         } else {
-          map.setPaintProperty("istep-indoor-shell-line", "line-color", isSat ? "#94A3B8" : (isBasement ? "#7B8BA0" : "#94A3B8"));
-          map.setPaintProperty("istep-indoor-shell-line", "line-width", 1.6);
-          map.setPaintProperty("istep-indoor-shell-line", "line-dasharray", [1, 0]);
+          map.setPaintProperty("istep-indoor-shell-line", "line-color", isSat ? "#94A3B8" : (isDark ? "#475569" : (isBasement ? "#7B8BA0" : (hasSolidIndoorGeometry ? "#B2ACA2" : "#94A3B8"))));
+          map.setPaintProperty("istep-indoor-shell-line", "line-width", hasSolidIndoorGeometry ? 1.85 : 1.25);
+          map.setPaintProperty("istep-indoor-shell-line", "line-opacity", hasSolidIndoorGeometry ? 0.95 : 0.55);
+          map.setPaintProperty("istep-indoor-shell-line", "line-dasharray", hasSolidIndoorGeometry ? [1, 0] : [4, 3]);
         }
       }
       if (map.getLayer("istep-indoor-corr-fill")){
-        // Bright pure-white architectural concourses on street map; dark slate only over satellite imagery
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isSat ? "#263344" : "#FFFFFF");
-        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.82 : 0.98);
+        // Bright pure-white architectural concourses on light street map; dark slate in Dark Mode & Satellite
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-color", isDark ? "#263344" : "#FFFFFF");
+        map.setPaintProperty("istep-indoor-corr-fill", "fill-opacity", isSat ? 0.82 : (isDark ? 0.94 : 0.98));
       }
       if (map.getLayer("istep-indoor-corr-line")){
         // Keep vectorized corridor polygon outlines hidden so simplified concourse chords never slice through shops
         map.setLayoutProperty("istep-indoor-corr-line", "visibility", "none");
       }
-      const mapRoomExpr = buildIndoorRoomColorExpr(isSat);
-      const featFillTint = (isSat || isDark) ? "#5C451C" : "#FEF7DC";
+      const mapRoomExpr = buildIndoorRoomColorExpr(isDark);
+      const featFillTint = isDark ? "#5C451C" : "#FEF7DC";
       const mapRoom2dExpr = [
         "case",
         ["boolean", ["feature-state", "featured"], false],
@@ -382,7 +423,7 @@
           "#1D63ED",
           ["boolean", ["feature-state", "featured"], false],
           "#D97706",
-          isSat ? "#CBD5E1" : "#D6D3CD"
+          isDark ? "#475569" : (isSat ? "#CBD5E1" : "#D6D3CD")
         ]);
         map.setPaintProperty("istep-indoor-rooms-line", "line-width", [
           "case",
@@ -390,9 +431,9 @@
           2.6,
           ["boolean", ["feature-state", "featured"], false],
           2.2,
-          1.15
+          1.2
         ]);
-        map.setPaintProperty("istep-indoor-rooms-line", "line-opacity", 0.92);
+        map.setPaintProperty("istep-indoor-rooms-line", "line-opacity", 0.94);
       }
       const isWayfindActive = document.body.classList.contains("has-wayfind");
       const isCleanRouteFocus = Boolean((state.activePanel === "directions" || isWayfindActive) && state.savedTarget && (state.lastScan || (getActiveRouteChain() && getActiveRouteChain().stops.length >= 2)));
@@ -404,7 +445,7 @@
           "#C93B2B",
           ["boolean", ["feature-state", "featured"], false],
           "#D97706",
-          isSat ? "#0F172A" : "#FFFFFF"
+          isDark ? "#0F172A" : "#FFFFFF"
         ]);
         map.setPaintProperty("istep-indoor-poi-dots", "circle-stroke-width", [
           "case",
@@ -427,7 +468,7 @@
       }
       setWayfindBasemapPoisMuted(Boolean((isWayfindActive || isCleanRouteFocus) && !state.floorFocus && getActiveIndoorPack() && !state.indoorHidden && !isActiveWayfindOutdoorStep()));
       if (map.getLayer("istep-route-alt-casing")){
-        map.setPaintProperty("istep-route-alt-casing", "line-color", isSat ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.92)");
+        map.setPaintProperty("istep-route-alt-casing", "line-color", isDark ? "rgba(15,23,42,0.82)" : "rgba(255,255,255,0.92)");
       }
       if (map.getLayer("istep-route-alt-line")){
         map.setPaintProperty("istep-route-alt-line", "line-color", isSat ? "#94A3B8" : "#8B9CB3");
@@ -441,12 +482,36 @@
         map.setPaintProperty("istep-route-other", "line-opacity", isCleanRouteFocus ? 0.36 : 0.56);
       }
       if (map.getLayer("istep-route-other-casing")){
-        map.setPaintProperty("istep-route-other-casing", "line-color", isCleanRouteFocus ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.52)");
+        map.setPaintProperty("istep-route-other-casing", "line-color", (isDark || isSat) ? "rgba(11,18,32,0.52)" : (isCleanRouteFocus ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.52)"));
       }
-      const extBldgColor = (isDark || isSat) ? "#26303D" : "#D8D3C8";
+      if (map.getLayer("istep-route-glow")){
+        map.setPaintProperty("istep-route-glow", "line-color", (isDark || isSat) ? "rgba(10,132,255,0.34)" : "rgba(15,23,42,0.18)");
+      }
+      if (map.getLayer("istep-route-casing")){
+        map.setPaintProperty("istep-route-casing", "line-color", (isDark || isSat) ? "#0B1220" : "#FFFFFF");
+      }
+      if (map.getLayer("istep-route-line")){
+        map.setPaintProperty("istep-route-line", "line-color", (isDark || isSat) ? "#0A84FF" : "#007AFF");
+        map.setPaintProperty("istep-route-line", "line-gradient", (isDark || isSat)
+          ? ["interpolate", ["linear"], ["line-progress"], 0, "#38BDF8", 0.5, "#0A84FF", 1, "#2563EB"]
+          : ["interpolate", ["linear"], ["line-progress"], 0, "#38BDF8", 0.5, "#007AFF", 1, "#0055D4"]);
+      }
+      if (map.getLayer("istep-indoor-room-labels")){
+        map.setPaintProperty("istep-indoor-room-labels", "text-color", (isDark || isSat) ? "#F1F5F9" : "#1E293B");
+        map.setPaintProperty("istep-indoor-room-labels", "text-halo-color", (isDark || isSat) ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)");
+      }
+      const extBldgColor = (isDark || isSat) ? "#263142" : "#D8D3C8";
+      if (map.getLayer("istep-grid-line")) map.setPaintProperty("istep-grid-line", "line-color", (isDark || isSat) ? "rgba(255,255,255,0.28)" : "rgba(24,26,23,0.18)");
+      if (map.getLayer("istep-uk-os-2d-buildings")){
+        map.setPaintProperty("istep-uk-os-2d-buildings", "fill-color", (isDark || isSat) ? "#222B39" : "#E2DDD4");
+        map.setPaintProperty("istep-uk-os-2d-buildings", "fill-outline-color", (isDark || isSat) ? "#313F54" : "#CCC5B8");
+        map.setPaintProperty("istep-uk-os-2d-buildings", "fill-opacity", (isDark || isSat) ? 0.86 : 0.9);
+      }
+      if (map.getLayer("istep-uk-os-3d-buildings")) map.setPaintProperty("istep-uk-os-3d-buildings", "fill-extrusion-color", extBldgColor);
       if (map.getLayer("istep-osm-3d-buildings")) map.setPaintProperty("istep-osm-3d-buildings", "fill-extrusion-color", extBldgColor);
       if (map.getLayer("istep-overture-3d-buildings")) map.setPaintProperty("istep-overture-3d-buildings", "fill-extrusion-color", extBldgColor);
       if (map.getLayer("istep-overture-3d-parts")) map.setPaintProperty("istep-overture-3d-parts", "fill-extrusion-color", extBldgColor);
+      if (map.getLayer("building-3d")) map.setPaintProperty("building-3d", "fill-extrusion-color", extBldgColor);
     } catch (e) {}
   }
 
@@ -517,25 +582,6 @@
     indoorRoomMarkerPool.clear();
     indoorRoomMarkers.forEach(m => { try { m.remove(); } catch (e) {} });
     indoorRoomMarkers = [];
-  }
-
-  function isAxisAlignedSyntheticRect(poly){
-    if (!Array.isArray(poly) || poly.length !== 5) return false;
-    const [p0, p1, p2, p3, p4] = poly;
-    if (!p0 || !p1 || !p2 || !p3 || !p4) return false;
-    const eps = 1e-6;
-    const closed = Math.abs(p0[0] - p4[0]) < eps && Math.abs(p0[1] - p4[1]) < eps;
-    const hEdge = Math.abs(p0[1] - p1[1]) < eps && Math.abs(p2[1] - p3[1]) < eps;
-    const vEdge = Math.abs(p1[0] - p2[0]) < eps && Math.abs(p3[0] - p0[0]) < eps;
-    return closed && hEdge && vEdge;
-  }
-  function isPointOnlyRoomVisual(rm, pack){
-    if (!rm || rm.category === "shell" || rm.category === "corridor") return false;
-    if (rm.geometrySource === "vectorized_floorplan" || rm.geometrySource === "interactive_map_json") return false;
-    if (rm.geometrySource === "point") return true;
-    // Also clean up legacy AI-generated packs that stamped axis-aligned synthetic squares on OSM point nodes
-    if (pack && isUnofficialAiPack(pack) && isAxisAlignedSyntheticRect(rm.polygon)) return true;
-    return false;
   }
 
   let indoorMarkerRefreshTimer = null;
@@ -636,6 +682,7 @@
       ? Math.max(58, Math.round(perfBudget.spatialCellPx * 1.25))
       : perfBudget.spatialCellPx;
 
+    const isUnofficialAi = Boolean(activePack && isUnofficialAiPack(activePack));
     const sel = (isPersonalLandmarkPack && floorObj.rooms.length <= 20)
       ? {
           zoomTier: 3,
@@ -666,7 +713,7 @@
           poiFilterCat: state.poiFilterCat || "",
           roomMatchesPoi: roomMatchesPoiCat,
           isUtil: (rm) => !(floorObj && floorObj.isLandmarkOverview) && Boolean(UTILITY_ICON_CATS.has(rm.category) && POI_META[rm.category]),
-          isUnofficialAi: Boolean(activePack && isUnofficialAiPack(activePack)),
+          isUnofficialAi,
           isPitch3D: Boolean(typeof map.getPitch === "function" && map.getPitch() >= 25),
           isRouteFocus: isCleanRouteFocus,
           majorLandmarksOnly: useMajorLandmarksOnly
@@ -1121,6 +1168,12 @@
         clsStr = cls.join(" ");
         hostClsStr = hCls.join(" ");
       } else if (isRoomMicro && !isSel && !isPoiHit){
+        const gpuLabelsVisible = Boolean(
+          map.getLayer("istep-indoor-room-labels") &&
+          map.getLayoutProperty("istep-indoor-room-labels", "visibility") !== "none"
+        );
+        const hasRealUnitPolyRm = Boolean(LOD && typeof LOD.hasRealUnitPolygon === "function" ? LOD.hasRealUnitPolygon(rm, isUnofficialAi) : (Array.isArray(rm.polygon) && rm.polygon.length >= 4 && rm.geometrySource !== "point"));
+        if (!isOutageRm && hasRealUnitPolyRm && zoom >= 17.8 && zoom < 19.0 && gpuLabelsVisible) continue;
         const cls = ["istep-rm-micro"];
         if (isOutageRm) cls.push("is-outage");
         if (isQuiet) cls.push("is-route-quiet");
@@ -1262,10 +1315,20 @@
 
   function findIndoorRoomById(roomId){
     const pack = getActiveIndoorPack();
-    if (!pack || !roomId) return null;
-    for (const fl of pack.indoorFloors){
-      const rm = (fl.rooms || []).find(r => r && r.id === roomId);
-      if (rm) return { room: rm, floorObj: fl, pack };
+    if (!pack || !roomId || !Array.isArray(pack.indoorFloors)) return null;
+    const idStr = String(roomId);
+    const activeFlKey = String(state.indoorFloor || "").toUpperCase();
+    const orderedFloors = pack.indoorFloors.slice().sort((a, b) => {
+      const aAct = (a && String(a.floor || "").toUpperCase() === activeFlKey) ? 1 : 0;
+      const bAct = (b && String(b.floor || "").toUpperCase() === activeFlKey) ? 1 : 0;
+      return bAct - aAct;
+    });
+    for (const fl of orderedFloors){
+      const list = (fl && fl.rooms) || [];
+      for (let i = 0; i < list.length; i++){
+        const r = list[i];
+        if (r && String(r.id || ("rm_" + i)) === idStr) return { room: r, floorObj: fl, pack };
+      }
     }
     return null;
   }
@@ -1900,6 +1963,8 @@
     const o = opts || {};
     const wasOpen = Boolean(state.pinCardOpen);
     state.pinCardOpen = false;
+    const hadSelRoom = Boolean(wasOpen && state.selectedIndoorRoom && !o.keepSelectedRoom);
+    if (hadSelRoom) state.selectedIndoorRoom = null;
     if ($("main-sheet")) $("main-sheet").classList.remove("open");
     document.body.classList.remove("has-pin-card");
     if ($("pc-spot-bar") && (!($("pc-spot-quick") && String($("pc-spot-quick").value || "").trim()))){
@@ -1916,6 +1981,7 @@
       return;
     }
     renderTargetBar();
+    if (hadSelRoom) syncIndoorMapView();
     if (typeof syncDesktopPhoneQr === "function") syncDesktopPhoneQr();
     if (wasOpen && !o.fromHistory && typeof scheduleNavHistorySync === "function"){
       scheduleNavHistorySync(o.pushHistory ? "push" : "replace");
@@ -1937,6 +2003,7 @@
     document.body.classList.toggle("has-indoor-hud", show);
     if (typeof syncActiveVenueBadge === "function") syncActiveVenueBadge(pack && !state.indoorHidden ? pack : null);
     if (!show){
+      if (map && state.mapReady) setFloorFocusBasemapClutterHidden(false);
       if (state.view3D) ensureOutdoor3dBuildingsLayer();
       setBasemap3dBuildingsHidden(!state.view3D);
       if (map && state.mapReady && map.getLayer("istep-osm-3d-buildings")){
@@ -1947,11 +2014,25 @@
       clearIndoorRoomMarkers();
       clearIndoorImageOverlay();
       lastUploadedFloorKey = "";
+      lastSelectedFeatureId = null;
+      lastFeaturedFeatureId = null;
+      outdoorGridClearedForIndoor = false;
       if (map && state.mapReady){
         if (map.getLayer("istep-floor-focus-veil")){
           map.setLayoutProperty("istep-floor-focus-veil", "visibility", "none");
         }
-        setFloorFocusBasemapClutterHidden(false);
+        if (map.getLayer("istep-indoor-shell-shadow")){
+          map.setLayoutProperty("istep-indoor-shell-shadow", "visibility", "none");
+        }
+        if (map.getLayer("istep-indoor-room-labels")){
+          map.setLayoutProperty("istep-indoor-room-labels", "visibility", "none");
+        }
+        if (typeof map.removeFeatureState === "function"){
+          try {
+            if (map.getSource("istep-indoor-rooms")) map.removeFeatureState({ source: "istep-indoor-rooms" });
+            if (map.getSource("istep-indoor-pois")) map.removeFeatureState({ source: "istep-indoor-pois" });
+          } catch (_) {}
+        }
         const empty = { type: "FeatureCollection", features: [] };
         ["istep-indoor-shell", "istep-indoor-corridors", "istep-indoor-rooms", "istep-indoor-pois"].forEach(id => {
           const src = map.getSource(id);
@@ -1978,48 +2059,18 @@
     }
 
     // Cached floor GeoJSON + zero-copy setFeatureState selection (no full-floor re-upload on room tap!)
-    const floorCacheKey = [pack.id || "pk", pack.updatedAt || "", floorObj.floor, (floorObj.rooms || []).length, isUnofficialAiPack(pack) ? 1 : 0].join("|");
+    let totalHydratedRooms = 0;
+    for (let fi = 0; fi < floors.length; fi++) totalHydratedRooms += (floors[fi] && Array.isArray(floors[fi].rooms)) ? floors[fi].rooms.length : 0;
+    const floorCacheKey = [pack.id || "pk", pack.updatedAt || "", floorObj.floor, (floorObj.rooms || []).length, totalHydratedRooms, isUnofficialAiPack(pack) ? 1 : 0].join("|");
     let bundle = floorGeoCache.get(floorCacheKey);
     if (!bundle){
       if (LOD && LOD.buildFloorGeoJsonBundle){
-        bundle = LOD.buildFloorGeoJsonBundle(floorObj, { isUnofficialAi: isUnofficialAiPack(pack) });
+        bundle = LOD.buildFloorGeoJsonBundle(floorObj, { isUnofficialAi: isUnofficialAiPack(pack), allFloors: pack.indoorFloors });
       } else {
-        const shellFeats = [], corrFeats = [], roomFeats = [];
-        for (const rm of (floorObj.rooms || [])){
-          if (!rm || !Array.isArray(rm.polygon) || rm.polygon.length < 4 || isPointOnlyRoomVisual(rm, pack)) continue;
-          const isSurfaceParking = String(rm.category || "").toLowerCase() === "parking" && !/\b(?:multi[-\s]?stor(?:e)?y|garage|deck|tower|underground|basement|covered|parkade|structured|mscp)\b/i.test(String(rm.name || ""));
-          const effH = isSurfaceParking ? 0.15 : (isFinite(rm.height) ? rm.height : 3.2);
-          const feat = { type: "Feature", id: rm.id, properties: { id: rm.id, name: rm.name || "", category: rm.category || "room", height: effH, selected: 0 }, geometry: { type: "Polygon", coordinates: [rm.polygon] } };
-          if (rm.category === "shell") shellFeats.push(feat);
-          else if (rm.category === "corridor") {
-            let cX0 = Infinity, cX1 = -Infinity, cY0 = Infinity, cY1 = -Infinity, cA = 0;
-            const cLat0 = rm.polygon[0][1] || 0;
-            const mLo = 111320 * (Math.cos(cLat0 * Math.PI / 180) || 1);
-            for (let ci = 0, cj = rm.polygon.length - 1; ci < rm.polygon.length; cj = ci++){
-              const p = rm.polygon[ci], q = rm.polygon[cj];
-              if (p[0] < cX0) cX0 = p[0]; if (p[0] > cX1) cX1 = p[0];
-              if (p[1] < cY0) cY0 = p[1]; if (p[1] > cY1) cY1 = p[1];
-              cA += (q[0] * mLo) * (p[1] * 111320) - (p[0] * mLo) * (q[1] * 111320);
-            }
-            const cW = (cX1 - cX0) * mLo, cH = (cY1 - cY0) * 111320, cArea = Math.abs(cA) * 0.5;
-            const isSlab = (cW > 100 && cH > 100 && cArea > 20000) || (cW > 80 && cH > 80 && cArea > 9000 && (cW * cH > 1) && (cArea / (cW * cH)) > 0.34) || (cW > 65 && cH > 65 && cArea > 4500 && (cW * cH > 1) && (cArea / (cW * cH)) > 0.45);
-            if (!isSlab) corrFeats.push(feat);
-          }
-          else roomFeats.push(feat);
-        }
-        bundle = {
-          shellFC: { type: "FeatureCollection", features: shellFeats },
-          corrFC: { type: "FeatureCollection", features: corrFeats },
-          roomFC: { type: "FeatureCollection", features: roomFeats },
-          poiFC: { type: "FeatureCollection", features: [] },
-          roomPolyCount: roomFeats.length,
-          poiPointCount: 0
-        };
+        const emptyF = { type: "FeatureCollection", features: [] };
+        bundle = { shellFC: emptyF, corrFC: emptyF, roomFC: emptyF, poiFC: emptyF, roomPolyCount: 0, poiPointCount: 0 };
       }
-      if (floorGeoCache.size >= 6){
-        const oldest = floorGeoCache.keys().next().value;
-        if (oldest) floorGeoCache.delete(oldest);
-      }
+      if (floorGeoCache.size >= 16) floorGeoCache.clear();
       floorGeoCache.set(floorCacheKey, bundle);
     }
 
@@ -2038,8 +2089,9 @@
       if (map && state.mapReady && map.getLayer("istep-osm-3d-buildings")){
         map.setLayoutProperty("istep-osm-3d-buildings", "visibility", "none");
       }
-      // Immediately clear raw 3.33m coordinate grid & outdoor cell square while indoor floorplan is active
-      if (map && state.mapReady){
+      // Immediately clear raw 3.33m coordinate grid & outdoor cell square once when entering indoor mode
+      if (map && state.mapReady && !outdoorGridClearedForIndoor){
+        outdoorGridClearedForIndoor = true;
         const emptyFc = { type: "FeatureCollection", features: [] };
         const gSrcClear = map.getSource("istep-grid");
         const sqSrcClear = map.getSource("istep-square");
@@ -2048,7 +2100,19 @@
       }
     }
 
+    // Defensive self-heal: if a basemap style swap cleared custom runtime sources, recreate them before uploading GeoJSON
+    if (map && state.mapReady && !map.getSource("istep-indoor-rooms")){
+      ensureIndoorStepLayers();
+      lastUploadedFloorKey = "";
+    }
+    const floorDidSwitch = Boolean(lastUploadedFloorKey && lastUploadedFloorKey !== floorCacheKey);
     if (lastUploadedFloorKey !== floorCacheKey){
+      if (typeof map.removeFeatureState === "function"){
+        try {
+          if (map.getSource("istep-indoor-rooms")) map.removeFeatureState({ source: "istep-indoor-rooms" });
+          if (map.getSource("istep-indoor-pois")) map.removeFeatureState({ source: "istep-indoor-pois" });
+        } catch (_) {}
+      }
       const sShell = map.getSource("istep-indoor-shell");
       const sCorr  = map.getSource("istep-indoor-corridors");
       const sRooms = map.getSource("istep-indoor-rooms");
@@ -2060,6 +2124,12 @@
       lastUploadedFloorKey = floorCacheKey;
       lastSelectedFeatureId = null;
       lastFeaturedFeatureId = null;
+      if (floorDidSwitch && bundle.roomPolyCount > 0 && state.indoor3D && map.getLayer("istep-indoor-rooms-3d")){
+        try {
+          map.setPaintProperty("istep-indoor-rooms-3d", "fill-extrusion-opacity", 0.28);
+          requestAnimationFrame(() => { try { refreshIndoorThemePaint(); } catch (_) {} });
+        } catch (_) {}
+      }
     }
 
     // O(1) GPU feature-state selection & subtle Featured Shop Spotlight halo
@@ -2114,9 +2184,16 @@
     const wfNav2dNow = Boolean(wfOpenNow && typeof isWfMapLibreMode === "function" && isWfMapLibreMode() && !wfNavPovNow);
     const want3dLayer = wfNavPovNow ? true : (wfNav2dNow ? false : Boolean(state.indoor3D));
     const use3dLayer = Boolean(want3dLayer && bundle.roomPolyCount <= perfBudget.max3dPolygons);
+    const hideGpuRoomLabels = Boolean(
+      state.floorFocus ||
+      wfOpenNow ||
+      Boolean(state.poiFilterCat) ||
+      ((state.activePanel === "directions") && state.savedTarget && (state.lastScan || (getActiveRouteChain() && getActiveRouteChain().stops.length >= 2)))
+    );
     if (map.getLayer("istep-indoor-rooms-3d")) map.setLayoutProperty("istep-indoor-rooms-3d", "visibility", use3dLayer ? "visible" : "none");
     if (map.getLayer("istep-indoor-rooms-2d")) map.setLayoutProperty("istep-indoor-rooms-2d", "visibility", use3dLayer ? "none" : "visible");
     if (map.getLayer("istep-indoor-rooms-line")) map.setLayoutProperty("istep-indoor-rooms-line", "visibility", use3dLayer ? "none" : "visible");
+    if (map.getLayer("istep-indoor-room-labels")) map.setLayoutProperty("istep-indoor-room-labels", "visibility", hideGpuRoomLabels ? "none" : "visible");
     if (map.getLayer("istep-indoor-corr-line")) map.setLayoutProperty("istep-indoor-corr-line", "visibility", "none");
     if ($("btn-indoor-3d")){
       $("btn-indoor-3d").classList.toggle("on", Boolean(state.indoor3D));
@@ -2160,48 +2237,8 @@
         '</button>';
       }).join("");
     }
-    if ($("ip-bldg")) $("ip-bldg").textContent = floorObj.building || pack.name || "Indoor Map";
-    if ($("ip-fl")) $("ip-fl").textContent = floorObj.label || ("Floor " + (floorObj.shortLabel || floorObj.floor));
     syncIndoorUnofficialNotice(pack);
 
-    const handoffBtn = $("indoor-handoff-btn");
-    if (handoffBtn){
-      const destFloorObj = destFl ? floors.find(f => f.floor === destFl) : null;
-      const hereFloorObj = hereFl ? floors.find(f => f.floor === hereFl) : null;
-      if (destFloorObj && destFloorObj.floor !== floorObj.floor){
-        const ch = getActiveRouteChain();
-        let connName = "Stairs";
-        let connIc = "🪜";
-        if (ch && Array.isArray(ch.stops)){
-          const liftStop = ch.stops.find(s => /lift|elev|ramp|escalat|stair/i.test((s.note || "") + " " + (s.spot || "") + " " + (s.edgeType || "") + " " + (s.category || "")));
-          if (liftStop){
-            const rawLbl = (liftStop.note || liftStop.spot || "").replace(/\s*\([^)]*\)/g, "").replace(/\bPassenger\s*/i, "").trim();
-            const cTxt = rawLbl + " " + (liftStop.edgeType || "") + " " + (liftStop.category || "");
-            if (/lift|elev/i.test(cTxt)){ connIc = "🛗"; connName = "Lift"; }
-            else if (/ramp/i.test(cTxt)){ connIc = "♿"; connName = "Ramp"; }
-            else if (/escalat/i.test(cTxt)){ connIc = "↕️"; connName = "Escalator"; }
-            if (rawLbl){
-              const words = rawLbl.split(/\s+/);
-              connName = words.length > 2 ? words.slice(0, 2).join(" ") : rawLbl;
-              if (connName.length > 14) connName = /lift|elev/i.test(connName) ? "Lift" : (/escalat/i.test(connName) ? "Escalator" : (/ramp/i.test(connName) ? "Ramp" : "Stairs"));
-            }
-          }
-        }
-        const dirArrow = destFloorObj.order > floorObj.order ? "↑" : "↓";
-        const flShortClean = destFloorObj.floor === "U0" ? "Ground" : (typeof shortFloorPill === "function" ? shortFloorPill(destFloorObj.floor) : ("Floor " + destFloorObj.shortLabel));
-        handoffBtn.textContent = connIc + " " + connName + " " + dirArrow + " " + flShortClean;
-        handoffBtn.dataset.jumpFloor = destFloorObj.floor;
-        handoffBtn.classList.add("show");
-      } else if (hereFloorObj && hereFloorObj.floor !== floorObj.floor){
-        const flName = hereFloorObj.shortLabel === "G" ? "Ground (G)" : ("Floor " + hereFloorObj.shortLabel);
-        handoffBtn.textContent = "← Back to " + flName + " (Start)";
-        handoffBtn.dataset.jumpFloor = hereFloorObj.floor;
-        handoffBtn.classList.add("show");
-      } else {
-        handoffBtn.classList.remove("show");
-        handoffBtn.dataset.jumpFloor = "";
-      }
-    }
 
     if (isLandmarkOverviewOnly){
       if (dock) dock.classList.remove("show");
@@ -2363,46 +2400,15 @@
   if ($("btn-north")) $("btn-north").addEventListener("click", () => {
     const map = getMap();
     if (map && state.mapReady){
-      state.view3D = false;
-      state.indoor3D = false;
-      setBasemap3dBuildingsHidden(true);
-      if (map.getLayer("istep-osm-3d-buildings")) map.setLayoutProperty("istep-osm-3d-buildings", "visibility", "none");
-      if (getActiveIndoorPack() && !state.indoorHidden) syncIndoorMapView();
-      map.easeTo({ bearing: 0, pitch: 0, duration: 360 });
-      syncView3DButton();
+      map.easeTo({ bearing: 0, duration: 360 });
     }
-  });
-  if ($("indoor-handoff-btn")) $("indoor-handoff-btn").addEventListener("click", () => {
-    const jf = $("indoor-handoff-btn").dataset.jumpFloor;
-    if (!jf) return;
-    const map = getMap();
-    if (map && state.mapReady && window.IndoorStepCommercial && typeof window.IndoorStepCommercial.animateFloorTransition3D === "function"){
-      const ch = getActiveRouteChain();
-      const shaftStop = ch && Array.isArray(ch.stops)
-        ? ch.stops.find(s => /lift|elev|ramp|escalat|stair/i.test((s.note || "") + " " + (s.spot || "") + " " + (s.edgeType || "") + " " + (s.category || "")))
-        : null;
-      const destStop = (state.savedTarget && isFinite(state.savedTarget.lon) && isFinite(state.savedTarget.lat)) ? [state.savedTarget.lon, state.savedTarget.lat] : null;
-      window.IndoorStepCommercial.animateFloorTransition3D(map, {
-        shaftCoord: shaftStop && isFinite(shaftStop.lon) && isFinite(shaftStop.lat) ? [shaftStop.lon, shaftStop.lat] : undefined,
-        destCoord: destStop || undefined,
-        keep3d: Boolean(state.indoor3D || state.view3D),
-        onSwitchFloor: () => setIndoorFloor(jf)
-      });
-      return;
-    }
-    setIndoorFloor(jf);
-  });
-  if ($("indoor-exit-btn")) $("indoor-exit-btn").addEventListener("click", () => {
-    state.floorFocus = false;
-    state.indoorHidden = true;
-    closeIndoorRoomPop();
-    updateMapOverlays(false);
-    toast("Indoor floor overlay hidden. Open Building Directory → Packs to reopen");
   });
 
   function ensureIndoorStepLayers(){
     const map = getMap();
     if (!map) return;
+    const isSat = state.layer === "sat" && !state.offlinePack;
+    const isDark = isSat || document.documentElement.dataset.theme === "dark";
     ensureRouteArrowImage();
     if (!state.offlinePack && !map.getSource("esri-sat")){
       const cfg = getMergedClientConfig();
@@ -2417,7 +2423,7 @@
     }
     if (!map.getSource("istep-grid")){
       map.addSource("istep-grid", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "istep-grid-line", type: "line", source: "istep-grid", paint: { "line-color": "rgba(24,26,23,0.18)", "line-width": 1 } });
+      map.addLayer({ id: "istep-grid-line", type: "line", source: "istep-grid", paint: { "line-color": (isDark || isSat) ? "rgba(255,255,255,0.28)" : "rgba(24,26,23,0.18)", "line-width": 1 } });
     }
     if (!map.getSource("istep-square")){
       map.addSource("istep-square", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -2433,13 +2439,12 @@
           geometry: { type: "Polygon", coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] }
         }
       });
-      const isDarkVeil = document.documentElement.dataset.theme === "dark";
       map.addLayer({
         id: "istep-floor-focus-veil",
         type: "fill",
         source: "istep-floor-focus-veil-src",
         layout: { visibility: "none" },
-        paint: { "fill-color": isDarkVeil ? "#0B1120" : "#F8FAFC", "fill-opacity": isDarkVeil ? 0.78 : 0.74 }
+        paint: { "fill-color": isDark ? "#0B1120" : "#F8FAFC", "fill-opacity": isDark ? 0.78 : 0.74 }
       });
     }
     if (!map.getSource("istep-indoor-shell")){
@@ -2447,25 +2452,35 @@
       map.addSource("istep-indoor-corridors", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map.addSource("istep-indoor-rooms", { type: "geojson", promoteId: "id", data: { type: "FeatureCollection", features: [] } });
       map.addSource("istep-indoor-pois", { type: "geojson", promoteId: "id", data: { type: "FeatureCollection", features: [] } });
-      const isDark = document.documentElement.dataset.theme === "dark";
+      map.addLayer({
+        id: "istep-indoor-shell-shadow", type: "fill", source: "istep-indoor-shell",
+        layout: { visibility: "none" },
+        paint: {
+          "fill-color": isDark ? "rgba(0,0,0,0.42)" : "rgba(15,23,42,0.13)",
+          "fill-opacity": 0.82,
+          "fill-translate": [6, 8],
+          "fill-translate-anchor": "viewport"
+        }
+      });
+      applyStudioLighting(map, isDark);
       map.addLayer({
         id: "istep-indoor-shell-fill", type: "fill", source: "istep-indoor-shell",
-        paint: { "fill-color": "#F5F6F8", "fill-opacity": 0.96 }
+        paint: { "fill-color": isDark ? "#1C232A" : "#CBD5E1", "fill-opacity": 0.22, "fill-opacity-transition": { duration: 180, delay: 0 } }
       });
       map.addLayer({
         id: "istep-indoor-shell-line", type: "line", source: "istep-indoor-shell",
-        paint: { "line-color": "#94A3B8", "line-width": 1.6 }
+        paint: { "line-color": isDark ? "#475569" : "#94A3B8", "line-width": 1.6 }
       });
       map.addLayer({
         id: "istep-indoor-corr-fill", type: "fill", source: "istep-indoor-corridors",
-        paint: { "fill-color": "#FFFFFF", "fill-opacity": 0.98 }
+        paint: { "fill-color": isDark ? "#263344" : "#FFFFFF", "fill-opacity": isSat ? 0.82 : (isDark ? 0.94 : 0.98) }
       });
       map.addLayer({
         id: "istep-indoor-corr-line", type: "line", source: "istep-indoor-corridors",
         layout: { visibility: "none" },
         paint: { "line-color": "#CBD5E1", "line-width": 1.0, "line-opacity": 0 }
       });
-      const roomColorExpr = buildIndoorRoomColorExpr(false);
+      const roomColorExpr = buildIndoorRoomColorExpr(isDark);
       const room3dColorExpr = [
         "case",
         ["any", ["boolean", ["feature-state", "selected"], false], ["==", ["get", "selected"], 1]],
@@ -2486,7 +2501,7 @@
         id: "istep-indoor-rooms-line", type: "line", source: "istep-indoor-rooms",
         layout: { visibility: state.indoor3D ? "none" : "visible" },
         paint: {
-          "line-color": ["case", ["any", ["boolean", ["feature-state", "selected"], false], ["==", ["get", "selected"], 1]], "#1D63ED", ["boolean", ["feature-state", "featured"], false], "#D97706", "#D6D3CD"],
+          "line-color": ["case", ["any", ["boolean", ["feature-state", "selected"], false], ["==", ["get", "selected"], 1]], "#1D63ED", ["boolean", ["feature-state", "featured"], false], "#D97706", isDark ? "#475569" : "#D6D3CD"],
           "line-width": ["case", ["any", ["boolean", ["feature-state", "selected"], false], ["==", ["get", "selected"], 1]], 2.6, ["boolean", ["feature-state", "featured"], false], 2.2, 1.0],
           "line-opacity": 0.84
         }
@@ -2496,9 +2511,11 @@
         layout: { visibility: state.indoor3D ? "visible" : "none" },
         paint: {
           "fill-extrusion-color": room3dColorExpr,
-          "fill-extrusion-height": ["coalesce", ["get", "height"], 3.0],
+          "fill-extrusion-height": ["max", 0.12, ["min", ["coalesce", ["to-number", ["get", "height"], 2.05], 2.05], 2.15]],
           "fill-extrusion-base": 0.08,
           "fill-extrusion-opacity": 0.95,
+          "fill-extrusion-height-transition": { duration: 240, delay: 0 },
+          "fill-extrusion-opacity-transition": { duration: 200, delay: 0 },
           "fill-extrusion-vertical-gradient": true
         }
       });
@@ -2532,6 +2549,27 @@
           "circle-opacity": 0.88
         }
       });
+      const stObj = typeof map.getStyle === "function" ? map.getStyle() : null;
+      if (stObj && stObj.glyphs){
+        map.addLayer({
+          id: "istep-indoor-room-labels", type: "symbol", source: "istep-indoor-rooms",
+          minzoom: 17.8, maxzoom: 19.0,
+          filter: ["!=", ["coalesce", ["get", "roomCode"], ""], ""],
+          layout: {
+            "text-field": ["get", "roomCode"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 17.8, 10.5, 18.9, 12.2],
+            "text-letter-spacing": 0.02,
+            "text-padding": 3
+          },
+          paint: {
+            "text-color": isDark ? "#F1F5F9" : "#1E293B",
+            "text-halo-color": isDark ? "rgba(15,23,42,0.92)" : "rgba(255,255,255,0.94)",
+            "text-halo-width": 1.6,
+            "text-halo-blur": 0.4
+          }
+        });
+      }
     }
     if (!map.getSource("istep-route")){
       map.addSource("istep-route", { type: "geojson", lineMetrics: true, data: { type: "FeatureCollection", features: [] } });
@@ -2635,22 +2673,24 @@
         id: "istep-route-glow", type: "line", source: "istep-route",
         filter: ["==", ["get", "role"], "line"],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "rgba(15,23,42,0.16)", "line-width": 11.5, "line-blur": 2.4 }
+        paint: { "line-color": isDark ? "rgba(10,132,255,0.34)" : "rgba(15,23,42,0.18)", "line-width": 13.2, "line-blur": 3.8 }
       });
       map.addLayer({
         id: "istep-route-casing", type: "line", source: "istep-route",
         filter: ["==", ["get", "role"], "line"],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#FFFFFF", "line-width": 8.8 }
+        paint: { "line-color": isDark ? "#0B1220" : "#FFFFFF", "line-width": 9.2 }
       });
       map.addLayer({
         id: "istep-route-line", type: "line", source: "istep-route",
         filter: ["==", ["get", "role"], "line"],
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#1D63ED",
-          "line-gradient": ["interpolate", ["linear"], ["line-progress"], 0, "#0EA5E9", 0.5, "#2563EB", 1, "#1D4ED8"],
-          "line-width": 5.6
+          "line-color": isDark ? "#0A84FF" : "#007AFF",
+          "line-gradient": isDark
+            ? ["interpolate", ["linear"], ["line-progress"], 0, "#38BDF8", 0.5, "#0A84FF", 1, "#2563EB"]
+            : ["interpolate", ["linear"], ["line-progress"], 0, "#38BDF8", 0.5, "#007AFF", 1, "#0055D4"],
+          "line-width": 5.8
         }
       });
       map.addLayer({
@@ -2878,7 +2918,7 @@
       toggleFloorFocus,
       scheduleIndoorMarkerRefresh,
       resetUploadedFloorKey: () => { lastUploadedFloorKey = ""; },
-      resetActiveIndoorImgUrl: () => { activeIndoorImgUrl = ""; },
+      resetActiveIndoorImgUrl: () => { activeIndoorImgUrl = ""; lastUploadedFloorKey = ""; lastSelectedFeatureId = null; lastFeaturedFeatureId = null; outdoorGridClearedForIndoor = false; },
       markIndoorRoomClick: () => { lastIndoorRoomClickAt = Date.now(); },
       getLastIndoorRoomClickAt: () => lastIndoorRoomClickAt,
       getLastIndoorZoomLod: () => lastIndoorZoomLod,

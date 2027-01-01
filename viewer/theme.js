@@ -121,7 +121,7 @@
     // Skip auto-injecting inside app.html which mounts its own dedicated top-right map pill + settings picker
     if (document.getElementById("top-lang-sel") || document.getElementById("set-lang-sel")) return;
     if (document.querySelector("[data-site-lang-picker]")) return;
-    const navIn = document.querySelector(".site-nav .nav-in");
+    const navIn = document.querySelector(".site-nav .nav-in") || document.querySelector(".v-nav .v-nav-links");
     const wrap = document.createElement("span");
     wrap.className = navIn ? "lang-wrap" : "lang-wrap lang-fab";
     const sel = document.createElement("select");
@@ -164,7 +164,7 @@
     const cta = navIn.querySelector(".nav-cta");
     if (!cta || cta.parentNode !== navIn) return;
     const pathNow = String((location && location.pathname) || "").toLowerCase();
-    const useAbs = /^\/(venues|pricing|onboarding|docs|developers|shortlink|ai-planner|runbooks|privacy|studio|tools|app)/.test(pathNow);
+    const useAbs = Boolean(location && /^https?:$/i.test(location.protocol));
     const aiHref = useAbs ? "/ai-planner" : "ai-planner.html";
     const slHref = useAbs ? "/shortlink" : "shortlink.html";
     const grp = document.createElement("div");

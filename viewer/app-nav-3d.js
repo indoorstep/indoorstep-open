@@ -9,9 +9,9 @@
 
   function initNav3D(deps) {
     const {
-      $, CP, I18N, state, tr, fmtDist, toast, setWfStepStatus,
+      $, CP, I18N, state, tr, fmtDist, toast, setWfStepStatus, escapeHtml,
       getMap, getWfDrag,
-      getActiveIndoorPack, isLandmarkOnlyPack, getFloorPlanNavGeometry,
+      getActiveIndoorPack, getDecodedPackSpots, isPointInsideBuildingRoof, isLandmarkOnlyPack, getFloorPlanNavGeometry,
       resolveAreaRecommendedParking, resolveRoomIndoorStep,
       setIndoorFloor, syncIndoorMapView, setLayer, updateMapOverlays,
       optimizeIndoorCorridorCoords, filletPolylineCorners,
@@ -19,6 +19,8 @@
       cleanLandmarkName, isInternalCorridorStop, parseFloorNumeric,
       prettyFloorName, shortFloorPill,
       renderWayfindStep, updateWayfindCompass, toggleWfReanchor, stopWfWalkPreview,
+      onPdrAutoAdvance,
+      onPdrProgress,
       VUX, getLiveYouMarker
     } = deps;
 
@@ -190,7 +192,7 @@
               if (Array.isArray(c) && isFinite(c[0]) && isFinite(c[1])){
                 expandedPts.push({
                   code: a.code + "_f" + k, lat: c[1], lon: c[0],
-                  floor: a.floor || "U0", _role: "via", _lbl: "", _isCorridor: true, _isFillet: true, _isOutdoor: true
+                  floor: "U0", _role: "via", _lbl: "", _isCorridor: true, _isFillet: true, _isOutdoor: true
                 });
               }
             }
@@ -2860,7 +2862,11 @@
       const isVert = step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp";
       setIndoorFloor(isVert ? (step.floor || step.destFloor) : (step.destFloor || step.floor));
     } else if (getActiveIndoorPack()){
-      syncIndoorMapView();
+      if (step && (step.isOutdoor || step.kind === "outdoor") && String(state.indoorFloor || "U0").toUpperCase() !== "U0"){
+        setIndoorFloor("U0");
+      } else {
+        syncIndoorMapView();
+      }
     }
     updateMapOverlays(false);
     const isMobNav = window.innerWidth < 920;
@@ -3430,14 +3436,71 @@
     setWfStepStatus("Inspecting " + prettyFloorName(hit.flCode) + " · Tap slab again to reset", "info");
   }
 
-  // ZERO-GPS STEP-COUNTER (PEDESTRIAN DEAD RECKONING) PROGRESS DOT
+  // ZERO-BEACON CORRIDOR-LOCKED LIVE BLUE DOT (GPS RANGE + PDR + COMPASS + TIME PHYSICS + LANDMARK SYNC)
   let _pdrDetector = null;
   let _pdrListenerBound = false;
-  function getWfPdrInterpolatedLatLon(){
+  let _pdrReverseStreak = 0;
+  let _pdrLastAutoAdvAt = 0;
+  let _pdrSyncedLandmark = "";
+  let _pdrSyncedAt = 0;
+  let _pdrSyncedAlongM = 0;
+  let _pdrLastProgressNotifyM = 0;
+
+  function getWfPdrState(){
+    return {
+      active: Boolean(wf3d.pdrActive),
+      meters: Number(wf3d.pdrMeters || 0),
+      steps: Number(wf3d.pdrSteps || 0),
+      syncedLandmark: _pdrSyncedLandmark,
+      syncedAt: _pdrSyncedAt,
+      syncedAlongM: _pdrSyncedAlongM,
+      reverseStreak: _pdrReverseStreak
+    };
+  }
+
+  function evaluateGpsRangeForPoly(poly){
+    if (!poly || !poly.segs || !poly.segs.length) return null;
+    if (state.userLat === null || state.userLon === null || !state.userGpsAt) return null;
+    const ageMs = Date.now() - state.userGpsAt;
+    if (ageMs > 60000) return null;
+    const rawAcc = (Number.isFinite(state.userAcc) && state.userAcc > 0) ? state.userAcc : 22;
+    if (rawAcc > 80) return null;
+    const flUp = String((poly.step && poly.step.floor) || "U0").toUpperCase();
+    const isIndoorFloor = Boolean(flUp !== "U0" || (poly.step && poly.step.kind !== "outdoor"));
+    const radiusM = Math.max(6, Math.min(80, rawAcc + (isIndoorFloor ? 6 : 0)));
+    let bestAlong = 0, bestCross = Infinity;
+    for (let i = 0; i < poly.segs.length; i++){
+      const sg = poly.segs[i];
+      const mLat = 111320;
+      const mLon = 111320 * Math.max(0.2, Math.cos(((sg.a.lat + sg.b.lat) * 0.5) * Math.PI / 180));
+      const bx = (sg.b.lon - sg.a.lon) * mLon, by = (sg.b.lat - sg.a.lat) * mLat;
+      const px = (state.userLon - sg.a.lon) * mLon, py = (state.userLat - sg.a.lat) * mLat;
+      const len2 = bx * bx + by * by;
+      const t = len2 > 0.01 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0;
+      const d = Math.hypot(px - t * bx, py - t * by);
+      if (d < bestCross){
+        bestCross = d;
+        bestAlong = sg.startM + t * sg.distM;
+      }
+    }
+    const endSeg = poly.segs[poly.segs.length - 1];
+    const distToEndM = CP.haversineMeters(state.userLat, state.userLon, endSeg.b.lat, endSeg.b.lon);
+    return {
+      ageMs,
+      rawAcc,
+      radiusM,
+      alongM: bestAlong,
+      crossM: bestCross,
+      distToEndM,
+      intersects: bestCross <= radiusM + 10
+    };
+  }
+
+  function getActiveStepPolyline(){
     const steps = state.wfSteps || [];
     const stops = state.wfStops || [];
     const liveIdx = state.wfActiveStepIdx || 0;
-    if (!wf3d.pdrActive || !(wf3d.pdrMeters > 0.5) || !steps.length || liveIdx >= steps.length) return null;
+    if (!steps.length || liveIdx >= steps.length) return null;
     const step = steps[liveIdx];
     if (!step || step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp") return null;
     const s0 = Math.max(0, Math.min(stops.length - 1, step.startStopIdx || 0));
@@ -3447,33 +3510,161 @@
       if (stops[i] && Number.isFinite(stops[i].lat) && Number.isFinite(stops[i].lon)) segPts.push(stops[i]);
     }
     if (segPts.length < 2) return null;
-    let rem = wf3d.pdrMeters;
+    let totalM = 0;
+    const segs = [];
     for (let i = 0; i < segPts.length - 1; i++){
       const a = segPts[i], b = segPts[i + 1];
-      const segM = CP.haversineMeters(a.lat, a.lon, b.lat, b.lon);
-      if (segM < 0.5) continue;
-      if (rem <= segM){
-        const f = Math.max(0, Math.min(0.96, rem / segM));
-        return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
-      }
-      rem -= segM;
+      const d = CP.haversineMeters(a.lat, a.lon, b.lat, b.lon);
+      if (d < 0.3) continue;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLon = (b.lon - a.lon) * Math.PI / 180;
+      const y = Math.sin(dLon) * Math.cos(b.lat * Math.PI / 180);
+      const x = Math.cos(a.lat * Math.PI / 180) * Math.sin(b.lat * Math.PI / 180) -
+                Math.sin(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.cos(dLon);
+      const brg = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+      segs.push({ a, b, distM: d, startM: totalM, endM: totalM + d, brg });
+      totalM += d;
     }
-    const lastA = segPts[segPts.length - 2], lastB = segPts[segPts.length - 1];
-    return { lat: lastA.lat + (lastB.lat - lastA.lat) * 0.96, lon: lastA.lon + (lastB.lon - lastA.lon) * 0.96 };
+    if (!segs.length) return null;
+    return { step, segs, totalM };
   }
+
+  function getWfPdrInterpolatedLatLon(){
+    if (!wf3d.pdrActive || !(wf3d.pdrMeters > 0.4)) return null;
+    const poly = getActiveStepPolyline();
+    if (!poly) return null;
+    const clamped = Math.max(0, Math.min(poly.totalM * 0.98, wf3d.pdrMeters));
+    for (let i = 0; i < poly.segs.length; i++){
+      const sg = poly.segs[i];
+      if (clamped <= sg.endM || i === poly.segs.length - 1){
+        const f = Math.max(0, Math.min(0.98, (clamped - sg.startM) / Math.max(0.5, sg.distM)));
+        return { lat: sg.a.lat + (sg.b.lat - sg.a.lat) * f, lon: sg.a.lon + (sg.b.lon - sg.a.lon) * f, brg: sg.brg, totalM: poly.totalM };
+      }
+    }
+    return null;
+  }
+
+  function syncWfPdrToPoint(lat, lon, label){
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+    const poly = getActiveStepPolyline();
+    if (!poly) return false;
+    // Project tapped landmark onto active corridor polyline (1D corridor lock)
+    let bestAlong = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < poly.segs.length; i++){
+      const sg = poly.segs[i];
+      const mLat = 111320;
+      const mLon = 111320 * Math.max(0.2, Math.cos(((sg.a.lat + sg.b.lat) * 0.5) * Math.PI / 180));
+      const ax = 0, ay = 0;
+      const bx = (sg.b.lon - sg.a.lon) * mLon, by = (sg.b.lat - sg.a.lat) * mLat;
+      const px = (lon - sg.a.lon) * mLon, py = (lat - sg.a.lat) * mLat;
+      const len2 = bx * bx + by * by;
+      const t = len2 > 0.01 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0;
+      const cx = ax + t * bx, cy = ay + t * by;
+      const d = Math.hypot(px - cx, py - cy);
+      if (d < bestDist){
+        bestDist = d;
+        bestAlong = sg.startM + t * sg.distM;
+      }
+    }
+    wf3d.pdrActive = true;
+    wf3d.pdrMeters = Math.max(1, Math.min(poly.totalM * 0.96, bestAlong));
+    _pdrReverseStreak = 0;
+    _pdrSyncedLandmark = String(label || "").trim();
+    _pdrSyncedAt = Date.now();
+    _pdrSyncedAlongM = wf3d.pdrMeters;
+    _pdrLastProgressNotifyM = wf3d.pdrMeters;
+    const pPt = getWfPdrInterpolatedLatLon();
+    const ym = typeof getLiveYouMarker === "function" ? getLiveYouMarker() : null;
+    if (ym && pPt) ym.setLngLat([pPt.lon, pPt.lat]);
+    syncWfPdrAndDeadlineMeta();
+    const remM = Math.max(0, Math.round(poly.totalM - wf3d.pdrMeters));
+    if (typeof setWfStepStatus === "function"){
+      setWfStepStatus("📍 Synced at " + (_pdrSyncedLandmark || "landmark") + (remM >= 4 ? (" · ~" + fmtDist(remM) + " left") : " · Turn ahead"), "ok");
+    }
+    if (typeof onPdrProgress === "function") onPdrProgress(wf3d.pdrMeters, true);
+    if (typeof updateMapOverlays === "function") updateMapOverlays(false);
+    return true;
+  }
+
   function onPdrDeviceMotion(ev){
     if (!wf3d.pdrActive || !_pdrDetector) return;
+    // Pause PDR while high-accuracy outdoor live GPS is actively guiding the dot
+    const liveSnap = state.liveGpsRouteSnap;
+    if (liveSnap && liveSnap.ok && liveSnap.snapped && !liveSnap.insideRoof && (Date.now() - (liveSnap.at || 0)) <= 12000 && Number.isFinite(state.userAcc) && state.userAcc <= 16){
+      return;
+    }
     const acc = (ev && (ev.accelerationIncludingGravity || ev.acceleration)) || null;
     if (!acc || !Number.isFinite(acc.x) || !Number.isFinite(acc.y) || !Number.isFinite(acc.z)) return;
     const r = _pdrDetector.pushSample(acc.x, acc.y, acc.z, Date.now());
     if (r && r.stepped){
-      wf3d.pdrSteps = r.steps;
-      wf3d.pdrMeters = r.meters;
+      const poly = getActiveStepPolyline();
+      const strideM = 0.72;
+      let deltaM = strideM;
+      // Compass alignment guard: if user walks ~180 deg opposite the corridor for 4+ steps, slide dot back cleanly
+      const compassFresh = Boolean(state.hasCompass && Number.isFinite(state.heading) && (!state.compassAt || (Date.now() - state.compassAt) <= 8000));
+      if (poly && compassFresh){
+        const curPos = getWfPdrInterpolatedLatLon() || { brg: poly.segs[0].brg };
+        const diff = Math.abs((((curPos.brg - state.heading) % 360) + 540) % 360 - 180);
+        if (diff >= 135){
+          _pdrReverseStreak++;
+          if (_pdrReverseStreak >= 4) deltaM = -strideM;
+          else deltaM = 0;
+        } else {
+          _pdrReverseStreak = 0;
+        }
+      } else {
+        _pdrReverseStreak = 0;
+      }
+      wf3d.pdrSteps = (wf3d.pdrSteps || 0) + 1;
+      const maxM = poly ? poly.totalM : 1000;
+      wf3d.pdrMeters = Math.max(0, Math.min(maxM, (wf3d.pdrMeters || 0) + deltaM));
       syncWfPdrAndDeadlineMeta();
       const ym = typeof getLiveYouMarker === "function" ? getLiveYouMarker() : null;
       if (ym){
         const pPt = getWfPdrInterpolatedLatLon();
-        if (pPt) ym.setLngLat([pPt.lon, pPt.lat]);
+        if (pPt){
+          ym.setLngLat([pPt.lon, pPt.lat]);
+          if (typeof updateMapHeadingCone === "function") updateMapHeadingCone();
+        }
+      }
+      if (typeof onPdrProgress === "function" && Math.abs(wf3d.pdrMeters - _pdrLastProgressNotifyM) >= 5){
+        _pdrLastProgressNotifyM = wf3d.pdrMeters;
+        onPdrProgress(wf3d.pdrMeters, false);
+      }
+      // Sensor-fused auto-advance: fuses PDR step progress with live GPS uncertainty range, compass heading & walking speed physics
+      if (poly && poly.totalM >= 12 && state.wfPreviewStepIdx < 0 && (Date.now() - _pdrLastAutoAdvAt) > 4000){
+        const remM = poly.totalM - wf3d.pdrMeters;
+        const gpsRange = evaluateGpsRangeForPoly(poly);
+        // Gate 1 (GPS Range Veto): if fresh GPS (<=45s, acc<=40m) clearly places user outside turn range, hold auto-advance!
+        const gpsVetoesArrival = Boolean(
+          gpsRange && gpsRange.ageMs <= 45000 && gpsRange.rawAcc <= 40 &&
+          gpsRange.distToEndM > (gpsRange.radiusM + 14)
+        );
+        // Gate 2 (GPS Range Boost): if fresh GPS range overlaps turn endpoint AND shows forward progress past 45% of leg, widen capture window cleanly (5.5 m -> up to 9 m)
+        const gpsConfirmsRange = Boolean(
+          gpsRange && gpsRange.ageMs <= 30000 && gpsRange.rawAcc <= 35 &&
+          gpsRange.alongM >= poly.totalM * 0.45 &&
+          gpsRange.distToEndM <= Math.min(28, gpsRange.radiusM + 6)
+        );
+        const autoAdvThreshM = gpsConfirmsRange ? (gpsRange.rawAcc <= 18 ? 9.0 : 7.5) : 5.5;
+        // Gate 3 (Time & Walking-Speed Physics + Heading Guard): prevent spurious jumps from pocket shaking or facing backward
+        const anchorAt = _pdrSyncedAt > (state.wfStepEnteredAt || 0) ? _pdrSyncedAt : (state.wfStepEnteredAt || 0);
+        const anchorDist = _pdrSyncedAt > (state.wfStepEnteredAt || 0) ? _pdrSyncedAlongM : 0;
+        const elapsedS = anchorAt ? Math.max(0, (Date.now() - anchorAt) / 1000) : 999;
+        const maxFastWalkMps = (Number.isFinite(state.userSpeed) && state.userSpeed > 1.2 && state.userSpeed < 3.6) ? (state.userSpeed * 1.25) : 2.6;
+        const physicallyPlausible = gpsConfirmsRange || (elapsedS * maxFastWalkMps + 10 >= Math.max(0, poly.totalM - anchorDist));
+        const headingBlocked = _pdrReverseStreak > 0;
+        if (!gpsVetoesArrival && !headingBlocked && physicallyPlausible && remM <= autoAdvThreshM){
+          const steps = state.wfSteps || [];
+          const liveIdx = state.wfActiveStepIdx || 0;
+          const isLastLeg = liveIdx >= steps.length - 1;
+          if (!isLastLeg && typeof onPdrAutoAdvance === "function"){
+            _pdrLastAutoAdvAt = Date.now();
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
+            onPdrAutoAdvance(poly.step);
+          }
+        }
       }
     }
   }
@@ -3489,9 +3680,9 @@
     const hud = $("wf-pdr-hud");
     const txt = $("wf-pdr-txt");
     const mobMotion = isMobileMotionCapable();
-    if (!mobMotion && wf3d.pdrActive) wf3d.pdrActive = false;
-    const pdrAllowed = Boolean(mobMotion && document.body.classList.contains("is-owner-tools"));
-    if (!pdrAllowed && wf3d.pdrActive) wf3d.pdrActive = false;
+    const pdrAllowed = Boolean(mobMotion);
+    const hasVisualSync = Boolean(wf3d.pdrActive && wf3d.pdrMeters > 0.4);
+    if (!mobMotion && wf3d.pdrActive && !_pdrSyncedLandmark) wf3d.pdrActive = false;
     if (btn){
       btn.hidden = !pdrAllowed;
       btn.classList.toggle("active", Boolean(wf3d.pdrActive && pdrAllowed));
@@ -3501,19 +3692,51 @@
     const liveStep = steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
     const isArr = steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0;
     if (hud){
-      hud.hidden = !Boolean(pdrAllowed && wf3d.pdrActive && !isArr);
+      hud.hidden = !Boolean((pdrAllowed && wf3d.pdrActive || hasVisualSync) && !isArr);
       if (!hud.hidden && txt){
         const stepM = Math.max(0, Number((liveStep && liveStep.meters) || 0));
         const remM = Math.max(0, Math.round(stepM - (wf3d.pdrMeters || 0)));
-        txt.textContent = (stepM >= 6 && remM <= 2)
-          ? ("👣 Reached turn · Tap Next →")
-          : ("👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : ""));
+        if (stepM >= 6 && remM <= 3){
+          txt.textContent = "👣 Reached turn · Tap Next →";
+        } else if (_pdrSyncedLandmark && !(wf3d.pdrSteps > 0)){
+          txt.textContent = "📍 At " + _pdrSyncedLandmark + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : "");
+        } else {
+          txt.textContent = "👣 " + (wf3d.pdrSteps || 0) + " steps" + (stepM >= 4 ? (" · ~" + fmtDist(remM) + " left") : "");
+        }
       }
     }
+  }
+  function autoStartWfPdrIfPermitted(){
+    if (_pdrListenerBound || !isMobileMotionCapable()) return false;
+    // On Android / non-iOS-prompt browsers, automatically engage corridor-locked step tracking on Start Navigation!
+    if (typeof DeviceMotionEvent.requestPermission === "function") return false;
+    if (!_pdrDetector && VUX && typeof VUX.createStepCadenceDetector === "function"){
+      _pdrDetector = VUX.createStepCadenceDetector({ strideMeters: 0.72 });
+    }
+    if (_pdrDetector) _pdrDetector.reset();
+    if (!wf3d.pdrActive || !_pdrSyncedLandmark){
+      wf3d.pdrMeters = 0;
+      wf3d.pdrSteps = 0;
+      _pdrSyncedLandmark = "";
+      _pdrSyncedAt = 0;
+      _pdrSyncedAlongM = 0;
+      _pdrLastProgressNotifyM = 0;
+    }
+    _pdrReverseStreak = 0;
+    wf3d.pdrActive = true;
+    window.addEventListener("devicemotion", onPdrDeviceMotion, { passive: true });
+    _pdrListenerBound = true;
+    syncWfPdrAndDeadlineMeta();
+    return true;
   }
   function resetWfPdrStepCounter(silent){
     wf3d.pdrMeters = 0;
     wf3d.pdrSteps = 0;
+    _pdrReverseStreak = 0;
+    _pdrSyncedLandmark = "";
+    _pdrSyncedAt = 0;
+    _pdrSyncedAlongM = 0;
+    _pdrLastProgressNotifyM = 0;
     if (_pdrDetector && typeof _pdrDetector.reset === "function") _pdrDetector.reset();
     syncWfPdrAndDeadlineMeta();
     if (typeof updateMapOverlays === "function") updateMapOverlays(false);
@@ -3523,6 +3746,11 @@
     wf3d.pdrActive = false;
     wf3d.pdrMeters = 0;
     wf3d.pdrSteps = 0;
+    _pdrReverseStreak = 0;
+    _pdrSyncedLandmark = "";
+    _pdrSyncedAt = 0;
+    _pdrSyncedAlongM = 0;
+    _pdrLastProgressNotifyM = 0;
     if (_pdrListenerBound && typeof window !== "undefined"){
       window.removeEventListener("devicemotion", onPdrDeviceMotion);
       _pdrListenerBound = false;
@@ -3534,7 +3762,7 @@
   async function toggleWfPdrStepCounter(){
     if (wf3d.pdrActive){ stopWfPdrStepCounter(false); return; }
     if (!isMobileMotionCapable()){
-      setWfStepStatus("Step Pace is only available on mobile devices with a motion sensor", "warn");
+      setWfStepStatus("Step Pace uses mobile motion sensors. Tap Passing Landmarks above to sync on desktop.", "warn");
       return;
     }
     if (typeof DeviceMotionEvent.requestPermission === "function"){
@@ -3552,17 +3780,313 @@
     if (_pdrDetector) _pdrDetector.reset();
     wf3d.pdrMeters = 0;
     wf3d.pdrSteps = 0;
+    _pdrReverseStreak = 0;
+    _pdrSyncedLandmark = "";
+    _pdrSyncedAt = 0;
+    _pdrSyncedAlongM = 0;
+    _pdrLastProgressNotifyM = 0;
     wf3d.pdrActive = true;
     if (!_pdrListenerBound){
       window.addEventListener("devicemotion", onPdrDeviceMotion, { passive: true });
       _pdrListenerBound = true;
     }
     syncWfPdrAndDeadlineMeta();
-    setWfStepStatus("👣 Step Pace active. Your blue dot advances as you walk", "ok");
+    setWfStepStatus("👣 Corridor-locked Step Pace active — your dot advances as you walk", "ok");
   }
   if ($("wf-pdr-btn")) $("wf-pdr-btn").addEventListener("click", () => { toggleWfPdrStepCounter(); });
   if ($("wf-pdr-hud")) $("wf-pdr-hud").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
   if ($("wf-pdr-reset")) $("wf-pdr-reset").addEventListener("click", (e) => { e.stopPropagation(); resetWfPdrStepCounter(false); });
+
+  let _lastWfSyncRefreshAt = 0;
+
+  function computeDerivedCorridorEnvelope(step, stops){
+    if (!step || !Array.isArray(stops)) return null;
+    const s0 = Math.max(0, Math.min(stops.length - 1, step.startStopIdx || 0));
+    const s1 = Math.max(s0, Math.min(stops.length - 1, Number.isFinite(step.endStopIdx) ? step.endStopIdx : s0));
+    const pts = [];
+    for (let i = s0; i <= s1; i++){
+      if (stops[i] && isFinite(stops[i].lat) && isFinite(stops[i].lon)) pts.push(stops[i]);
+    }
+    if (pts.length < 2) return null;
+    let totalM = 0;
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++){
+      const a = pts[i], b = pts[i + 1];
+      const segM = CP.haversineMeters(a.lat, a.lon, b.lat, b.lon);
+      if (segM < 0.3) continue;
+      const dLon = (b.lon - a.lon) * Math.PI / 180;
+      const p1 = a.lat * Math.PI / 180, p2 = b.lat * Math.PI / 180;
+      const brg = ((Math.atan2(Math.sin(dLon) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon)) * 180 / Math.PI) + 360) % 360;
+      segs.push({ a, b, distM: segM, startM: totalM, endM: totalM + segM, brg });
+      totalM += segM;
+    }
+    if (!segs.length || totalM < 4) return null;
+
+    const projectLatLon = (lat, lon) => {
+      let bestCross = Infinity, bestAlong = 0, bestBrg = segs[0].brg;
+      for (let i = 0; i < segs.length; i++){
+        const sg = segs[i];
+        const mLat = 111320;
+        const mLon = 111320 * Math.max(0.2, Math.cos(((sg.a.lat + sg.b.lat) * 0.5) * Math.PI / 180));
+        const bx = (sg.b.lon - sg.a.lon) * mLon, by = (sg.b.lat - sg.a.lat) * mLat;
+        const px = (lon - sg.a.lon) * mLon, py = (lat - sg.a.lat) * mLat;
+        const len2 = bx * bx + by * by;
+        const t = len2 > 0.01 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0;
+        const d = Math.hypot(px - t * bx, py - t * by);
+        if (d < bestCross){
+          bestCross = d;
+          bestAlong = sg.startM + t * sg.distM;
+          bestBrg = sg.brg;
+        }
+      }
+      return { alongM: bestAlong, crossM: bestCross, segBrg: bestBrg };
+    };
+
+    const now = Date.now();
+    const flUp = String(step.floor || "U0").toUpperCase();
+    const activePack = getActiveIndoorPack();
+    const isIndoorStep = Boolean(step.kind !== "outdoor" || flUp !== "U0");
+
+    // 1. Live GPS uncertainty disk projected onto corridor (uses even coarse indoor GPS up to 80 m accuracy!)
+    let gps = { valid: false };
+    if (state.userLat !== null && state.userLon !== null && state.userGpsAt && (now - state.userGpsAt) <= 60000){
+      const rawAcc = (isFinite(state.userAcc) && state.userAcc > 0) ? state.userAcc : 22;
+      if (rawAcc <= 80){
+        const insideRoof = typeof isPointInsideBuildingRoof === "function" ? isPointInsideBuildingRoof(state.userLat, state.userLon, activePack) : isIndoorStep;
+        const radiusM = Math.max(6, Math.min(82, rawAcc + (insideRoof || isIndoorStep ? 6 : 0)));
+        const proj = projectLatLon(state.userLat, state.userLon);
+        const startPt = segs[0].a;
+        const endPt = segs[segs.length - 1].b;
+        const distToStartM = CP.haversineMeters(state.userLat, state.userLon, startPt.lat, startPt.lon);
+        const distToEndM = CP.haversineMeters(state.userLat, state.userLon, endPt.lat, endPt.lon);
+        const intersects = proj.crossM <= (radiusM + 10);
+        const effR = radiusM + 6;
+        const chordHalf = intersects ? Math.sqrt(Math.max(25, effR * effR - Math.min(effR * effR * 0.9, proj.crossM * proj.crossM))) : 0;
+        gps = {
+          valid: intersects,
+          present: true,
+          rawAcc: Math.round(rawAcc),
+          radiusM: Math.round(radiusM),
+          alongM: proj.alongM,
+          crossM: proj.crossM,
+          distToStartM,
+          distToEndM,
+          minAlongM: Math.max(0, proj.alongM - chordHalf),
+          maxAlongM: Math.min(totalM, proj.alongM + chordHalf),
+          insideRoof,
+          contradicts: Boolean(!intersects && rawAcc <= 22 && proj.crossM > radiusM + 16)
+        };
+      }
+    }
+
+    // 2. Corridor-locked PDR step progress & uncertainty interval
+    const pdrRaw = getWfPdrState();
+    let pdr = { active: false, valid: false, meters: 0, steps: 0, syncedAt: 0, syncedAlongM: 0, reverseStreak: 0 };
+    if (pdrRaw && pdrRaw.active && pdrRaw.meters > 0.4){
+      const pdrR = Math.max(6, Math.min(26, 5 + pdrRaw.meters * 0.22));
+      pdr = {
+        active: true,
+        valid: true,
+        meters: pdrRaw.meters,
+        steps: pdrRaw.steps,
+        radiusM: pdrR,
+        minAlongM: Math.max(0, pdrRaw.meters - pdrR),
+        maxAlongM: Math.min(totalM, pdrRaw.meters + pdrR),
+        syncedLandmark: pdrRaw.syncedLandmark || "",
+        syncedAt: pdrRaw.syncedAt || 0,
+        syncedAlongM: pdrRaw.syncedAlongM || 0,
+        reverseStreak: pdrRaw.reverseStreak || 0
+      };
+    }
+
+    // 3. Derived walking-speed & elapsed-time envelope since step entry or last hard anchor (QR/landmark)
+    const stepAt = state.wfStepEnteredAt || 0;
+    const scanAt = (state.lastPhysicalScan && state.lastPhysicalScan.at) ? state.lastPhysicalScan.at : 0;
+    const anchorAt = Math.max(stepAt, pdr.syncedAt || 0, (scanAt > stepAt ? scanAt : 0));
+    const anchorAlongM = (pdr.syncedAt && pdr.syncedAt >= stepAt) ? pdr.syncedAlongM : 0;
+    const elapsedS = anchorAt ? Math.max(0, (now - anchorAt) / 1000) : 0;
+    const speedMps = (Number.isFinite(state.userSpeed) && state.userSpeed > 0.35 && state.userSpeed < 3.4) ? state.userSpeed : 1.25;
+    const timeExpectedAlongM = Math.min(totalM, anchorAlongM + elapsedS * speedMps);
+    const timeMaxPlausibleM = anchorAt ? Math.min(totalM, anchorAlongM + elapsedS * Math.max(2.1, speedMps * 1.6) + 14) : totalM;
+
+    // 4. Compass / GPS movement heading alignment vs active corridor bearing
+    const rawHdg = (state.hasCompass && isFinite(state.heading) && (!state.compassAt || (now - state.compassAt) <= 8000))
+      ? state.heading
+      : ((isFinite(state.gpsMoveHeading) && (now - (state.gpsMoveAt || state.userGpsAt || 0)) <= 15000) ? state.gpsMoveHeading : null);
+    let corridorBrg = segs[0].brg;
+    const refAlong = pdr.valid ? pdr.meters : (gps.valid ? gps.alongM : 0);
+    for (let i = 0; i < segs.length; i++){
+      if (refAlong <= segs[i].endM || i === segs.length - 1){ corridorBrg = segs[i].brg; break; }
+    }
+    const hdgDiff = (rawHdg !== null && corridorBrg !== null) ? Math.abs(((corridorBrg - rawHdg + 540) % 360) - 180) : null;
+    const facingBackward = Boolean((hdgDiff !== null && hdgDiff >= 125) || (pdr.reverseStreak >= 2));
+
+    // 5. Inverse-variance fused position estimate & plausible corridor range [minM, maxM]
+    let centerM = null, minM = 0, maxM = totalM;
+    const sources = [];
+    if (gps.valid && pdr.valid){
+      const wG = 1 / Math.max(36, gps.radiusM * gps.radiusM);
+      const wP = 1 / Math.max(36, pdr.radiusM * pdr.radiusM);
+      centerM = (gps.alongM * wG + pdr.meters * wP) / (wG + wP);
+      const interLo = Math.max(gps.minAlongM, pdr.minAlongM);
+      const interHi = Math.min(gps.maxAlongM, pdr.maxAlongM);
+      if (interLo <= interHi + 4){
+        minM = Math.max(0, interLo - 4);
+        maxM = Math.min(totalM, interHi + 4);
+      } else {
+        minM = Math.min(gps.minAlongM, pdr.minAlongM);
+        maxM = Math.max(gps.maxAlongM, pdr.maxAlongM);
+      }
+      sources.push("gps", "pdr");
+    } else if (gps.valid){
+      centerM = gps.alongM;
+      minM = gps.minAlongM;
+      maxM = gps.maxAlongM;
+      sources.push("gps");
+    } else if (pdr.valid){
+      centerM = pdr.meters;
+      minM = pdr.minAlongM;
+      maxM = pdr.maxAlongM;
+      sources.push("pdr");
+    } else {
+      centerM = Math.min(totalM * 0.5, timeExpectedAlongM);
+      minM = 0;
+      maxM = timeMaxPlausibleM;
+      if (elapsedS >= 4) sources.push("time");
+    }
+
+    return {
+      totalM, segs, projectLatLon,
+      gps, pdr,
+      time: { elapsedS, speedMps, expectedAlongM: timeExpectedAlongM, maxPlausibleM: timeMaxPlausibleM },
+      heading: { deg: rawHdg, deltaDeg: hdgDiff, facingBackward },
+      fused: { centerM, minM, maxM, sources }
+    };
+  }
+
+  function refreshWfSuggestedSyncBar(ctx){
+    const lmSyncBar = $("wf-lm-sync-bar");
+    if (!lmSyncBar) return;
+    const wfOpen = Boolean($("wayfind-modal") && $("wayfind-modal").classList.contains("show"));
+    if (!wfOpen && !ctx) return;
+    const steps = state.wfSteps || [];
+    const stops = (ctx && ctx.stops) || state.wfStops || [];
+    const isArrived = (ctx && typeof ctx.isArrived === "boolean")
+      ? ctx.isArrived
+      : Boolean(steps.length > 0 && state.wfActiveStepIdx >= steps.length && state.wfPreviewStepIdx < 0);
+    const isPreview = (ctx && typeof ctx.isPreview === "boolean")
+      ? ctx.isPreview
+      : Boolean(state.wfPreviewStepIdx >= 0);
+    const step = (ctx && ctx.step) || steps[Math.min(state.wfActiveStepIdx || 0, Math.max(0, steps.length - 1))] || null;
+    const destName = (ctx && ctx.destName) || (state.savedTarget ? cleanLandmarkName(state.savedTarget, "Destination") : "Destination");
+
+    const isVertStep = Boolean(step && (step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp"));
+    const isOutdoorLiveLocked = Boolean(
+      step && step.kind === "outdoor" &&
+      state.liveGpsRouteSnap && state.liveGpsRouteSnap.ok && state.liveGpsRouteSnap.snapped &&
+      Number.isFinite(state.userAcc) && state.userAcc <= 16
+    );
+    const canQuickSync = Boolean(!isArrived && !isPreview && step && !isVertStep && !isOutdoorLiveLocked && Number(step.meters || 0) >= 12);
+    if (!canQuickSync){
+      lmSyncBar.innerHTML = "";
+      lmSyncBar.hidden = true;
+      return;
+    }
+
+    const env = computeDerivedCorridorEnvelope(step, stops);
+    if (!env){
+      lmSyncBar.innerHTML = "";
+      lmSyncBar.hidden = true;
+      return;
+    }
+
+    const esc = typeof escapeHtml === "function" ? escapeHtml : (s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"));
+    const chips = [];
+    const isLastLeg = (state.wfActiveStepIdx || 0) >= steps.length - 1;
+    const endLabel = cleanLandmarkName(step.toPt, isLastLeg ? destName : "Next Turn");
+
+    // 1. Sensor-Fused Suggested Auto-Advance Chip when GPS range or fused PDR+GPS envelope overlaps step endpoint!
+    // Require genuine forward progress past corridor midpoint (never falsely flash at start of a short 15-25 m leg under ±25 m indoor GPS!)
+    const gpsCloserToEnd = Boolean(env.gps.valid && env.gps.alongM >= env.totalM * 0.52 && (env.gps.distToEndM < env.gps.distToStartM || env.gps.distToEndM <= 10));
+    const gpsTimeOk = Boolean(env.time.elapsedS >= Math.min(3, env.totalM / 4) || (env.gps.distToEndM <= 10 && env.gps.rawAcc <= 15));
+    const gpsNearEnd = Boolean(gpsCloserToEnd && gpsTimeOk && env.gps.distToEndM <= Math.min(34, env.gps.radiusM + 8) && !env.gps.contradicts);
+    const pdrNearEnd = Boolean(env.pdr.valid && (env.totalM - env.pdr.meters) <= Math.max(11, env.pdr.radiusM * 0.7));
+    const fusedNearEnd = Boolean((gpsNearEnd || pdrNearEnd) && !env.heading.facingBackward && (gpsNearEnd || env.time.maxPlausibleM >= env.totalM - 8));
+    if (fusedNearEnd && isFinite(step.endStopIdx)){
+      chips.push({
+        type: "advance",
+        html: '<button type="button" class="wf-lm-sync-chip is-adv" data-wf-autoadv-stop="' + esc(String(step.endStopIdx)) + '" data-wf-sync-lbl="' + esc(endLabel) + '">✓ Reached ' + esc(endLabel) + ' →</button>'
+      });
+    }
+
+    // 2. Passing Landmarks filtered & ranked by calculated GPS range + PDR distance + elapsed time envelope
+    const pkSync = getActiveIndoorPack();
+    const spotsSync = (pkSync && Array.isArray(pkSync.spots) && typeof getDecodedPackSpots === "function") ? getDecodedPackSpots(pkSync) : [];
+    const flKeySync = String(step.floor || "U0").toUpperCase();
+    const seenSync = new Set([destName.toLowerCase(), cleanLandmarkName(step.fromPt, "").toLowerCase(), endLabel.toLowerCase()]);
+    if (spotsSync.length){
+      const cands = [];
+      const hasRangeSignal = Boolean(env.gps.valid || env.pdr.valid);
+      for (const sp of spotsSync){
+        if (!sp || !isFinite(sp.lat) || !isFinite(sp.lon)) continue;
+        const spFl = String(sp.floor || "U0").toUpperCase();
+        if (spFl !== flKeySync) continue;
+        const nm = String(sp.label || sp.name || "").trim();
+        if (!nm || nm.length < 2 || seenSync.has(nm.toLowerCase())) continue;
+        if (/^(?:corridor|junction|node|hallway|aisle|waypoint|entrance|exit)\b/i.test(nm)) continue;
+        const proj = env.projectLatLon(sp.lat, sp.lon);
+        const frac = env.totalM > 1 ? (proj.alongM / env.totalM) : 0;
+        if (proj.crossM > 18 || frac < 0.14 || frac > 0.88) continue;
+        if (hasRangeSignal && env.fused.centerM !== null && proj.alongM < (env.fused.minM - 10)) continue;
+        const inGpsRange = Boolean(env.gps.valid && proj.alongM >= env.gps.minAlongM - 6 && proj.alongM <= env.gps.maxAlongM + 6);
+        if (!inGpsRange && env.time.elapsedS > 0 && env.time.elapsedS < 20 && proj.alongM > env.time.maxPlausibleM + 18) continue;
+        const inFusedRange = Boolean(hasRangeSignal && proj.alongM >= env.fused.minM - 5 && proj.alongM <= env.fused.maxM + 5);
+        const distFromCenter = env.fused.centerM !== null ? Math.abs(proj.alongM - env.fused.centerM) : proj.alongM;
+        const aheadBias = (env.fused.centerM !== null && proj.alongM >= env.fused.centerM - 4) ? -4 : 6;
+        const score = distFromCenter + aheadBias + (inGpsRange ? -18 : 0) + (inFusedRange ? -10 : 0) + proj.crossM * 0.35;
+        seenSync.add(nm.toLowerCase());
+        cands.push({ name: nm, lat: sp.lat, lon: sp.lon, along: proj.alongM, d: proj.crossM, inGpsRange, inFusedRange, score });
+      }
+      if (hasRangeSignal) cands.sort((a, b) => a.score - b.score);
+      else cands.sort((a, b) => a.along - b.along);
+      const maxLms = chips.length ? 1 : 2;
+      const picked = [];
+      for (const c of cands){
+        if (picked.length >= maxLms) break;
+        if (picked.some(p => Math.abs(p.along - c.along) < 10)) continue;
+        picked.push(c);
+      }
+      picked.sort((a, b) => a.along - b.along);
+      picked.forEach(lm => {
+        const syncedNow = Boolean(env.pdr.syncedLandmark && env.pdr.syncedLandmark.toLowerCase() === lm.name.toLowerCase());
+        const cls = "wf-lm-sync-chip" + (syncedNow ? " is-synced" : (lm.inGpsRange ? " is-gps-match" : ""));
+        const prefix = lm.inGpsRange ? "📡 Near " : "📍 Passing ";
+        chips.push({
+          type: "sync",
+          html: '<button type="button" class="' + cls + '" data-wf-sync-lat="' + esc(String(lm.lat)) + '" data-wf-sync-lon="' + esc(String(lm.lon)) + '" data-wf-sync-lbl="' + esc(lm.name) + '">' + prefix + esc(lm.name) + '</button>'
+        });
+      });
+    }
+
+    if (chips.length){
+      let barLbl = "Tap where you are:";
+      if (env.gps.valid && env.pdr.valid) barLbl = "GPS ±" + env.gps.rawAcc + "m + Steps:";
+      else if (env.gps.valid) barLbl = "GPS ±" + env.gps.rawAcc + "m range:";
+      else if (env.pdr.valid) barLbl = "Step Pace range:";
+      lmSyncBar.innerHTML = '<span class="wf-lm-sync-lbl">' + esc(barLbl) + '</span>' + chips.map(c => c.html).join("");
+      lmSyncBar.hidden = false;
+    } else {
+      lmSyncBar.innerHTML = "";
+      lmSyncBar.hidden = true;
+    }
+  }
+
+  function scheduleWfSuggestedSyncRefresh(immediate){
+    const now = Date.now();
+    if (!immediate && (now - _lastWfSyncRefreshAt) < 2200) return;
+    _lastWfSyncRefreshAt = now;
+    refreshWfSuggestedSyncBar(null);
+  }
 
     return {
       wf3d,
@@ -3590,6 +4114,11 @@
       setWf3dExpanded,
       handleWf3dSlabTap,
       getWfPdrInterpolatedLatLon,
+      getWfPdrState,
+      syncWfPdrToPoint,
+      refreshWfSuggestedSyncBar,
+      scheduleWfSuggestedSyncRefresh,
+      autoStartWfPdrIfPermitted,
       syncWfPdrAndDeadlineMeta,
       resetWfPdrStepCounter,
       stopWfPdrStepCounter

@@ -11,9 +11,13 @@
   "use strict";
 
   const TRUSTED_VENUES_KEY = "indoorstep_trusted_venues_v1";
+  const REMOTE_TRUST_KEY = "indoorstep_remote_trust_v1";
+  const REMOTE_TRUST_TTL_MS = 5 * 60 * 1000;
   const SIGNING_KEYS_KEY = "indoorstep_venue_signkeys_v1";
   const PLAQUE_TRUST_LINE = "LOCATION ONLY · ALWAYS INDOORSTEP.ORG · NEVER ASKS FOR PAYMENT OR LOGIN";
   const PLAQUE_CHECK_LINE = "Check that scanned code & floor match the permanent text below";
+  let _remoteSyncPromise = null;
+  let _remoteSyncedThisSession = false;
 
   // Built-in cryptographically verifiable demo venue (public key ONLY — private key never shipped)
   const BUILTIN_VENUES = [
@@ -58,8 +62,11 @@
     return out;
   }
 
+  function sanitizeKeyIdStrict(raw) {
+    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  }
   function sanitizeKeyId(raw) {
-    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "VEN1";
+    return sanitizeKeyIdStrict(raw) || "VEN1";
   }
 
   function haversineM(lat1, lon1, lat2, lon2) {
@@ -123,7 +130,98 @@
     return "CP1|" + kid + "|" + c.path + "|" + normNote + "|" + c.facing + "|" + c.hub + (flags ? ("|" + flags) : "");
   }
 
-  // ---- Local Trusted Venues & Signing Keys Store ----
+  // ---- Local + Remote Dynamic Trusted Venues & Signing Keys Store ----
+  function getRemoteTrustCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(REMOTE_TRUST_KEY) || "null");
+      if (!raw || typeof raw !== "object") return { venues: [], revokedKeyIds: [], fetchedAt: 0, updatedAt: null };
+      return {
+        venues: Array.isArray(raw.venues) ? raw.venues : [],
+        revokedKeyIds: Array.isArray(raw.revokedKeyIds) ? raw.revokedKeyIds.map(sanitizeKeyIdStrict).filter(Boolean) : [],
+        fetchedAt: Number(raw.fetchedAt || 0),
+        updatedAt: raw.updatedAt || null
+      };
+    } catch (e) {
+      return { venues: [], revokedKeyIds: [], fetchedAt: 0, updatedAt: null };
+    }
+  }
+
+  function applyRemoteTrustPayload(payload) {
+    if (!payload || typeof payload !== "object") return { ok: false, count: 0, revokedCount: 0 };
+    const cleanVenues = [];
+    const seen = new Set();
+    if (Array.isArray(payload.venues)) {
+      payload.venues.forEach(v => {
+        if (!v || !v.keyId || !v.x || !v.y) return;
+        const kid = sanitizeKeyIdStrict(v.keyId);
+        if (!kid || seen.has(kid)) return;
+        seen.add(kid);
+        // Never retain private key material ('d') in remote trust cache
+        cleanVenues.push({
+          keyId: kid,
+          venueName: String(v.venueName || kid).trim().slice(0, 64),
+          kty: "EC",
+          crv: "P-256",
+          x: String(v.x),
+          y: String(v.y),
+          strictGeofence: Boolean(v.strictGeofence),
+          bounds: (v.bounds && isFinite(v.bounds.lat) && isFinite(v.bounds.lon))
+            ? { lat: Number(v.bounds.lat), lon: Number(v.bounds.lon), radiusM: Math.max(25, Math.min(5000, Number(v.bounds.radiusM) || 200)) }
+            : null,
+          packId: v.packId || null,
+          remote: true
+        });
+      });
+    }
+    const revokedSet = new Set();
+    if (Array.isArray(payload.revokedKeyIds)) {
+      payload.revokedKeyIds.forEach(k => { const kid = sanitizeKeyIdStrict(k); if (kid) revokedSet.add(kid); });
+    }
+    const record = {
+      venues: cleanVenues,
+      revokedKeyIds: Array.from(revokedSet),
+      updatedAt: payload.updatedAt || null,
+      fetchedAt: Date.now()
+    };
+    try { localStorage.setItem(REMOTE_TRUST_KEY, JSON.stringify(record)); } catch (e) {}
+    _remoteSyncedThisSession = true;
+    return { ok: true, count: cleanVenues.length, revokedCount: record.revokedKeyIds.length };
+  }
+
+  function getRevokedKeyIds() {
+    return getRemoteTrustCache().revokedKeyIds;
+  }
+
+  async function syncRemoteTrustList(opts) {
+    const o = opts || {};
+    const cache = getRemoteTrustCache();
+    const isFresh = Boolean(cache.fetchedAt && (Date.now() - cache.fetchedAt) < REMOTE_TRUST_TTL_MS);
+    if (!o.force && isFresh) {
+      return { ok: true, cached: true, count: cache.venues.length, revokedCount: cache.revokedKeyIds.length };
+    }
+    if (typeof fetch !== "function") {
+      return { ok: false, offline: true, count: cache.venues.length, revokedCount: cache.revokedKeyIds.length };
+    }
+    const url = o.url || (typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "") ? "/v1/trust-list.json" : "");
+    if (!url) {
+      return { ok: false, offline: true, count: cache.venues.length, revokedCount: cache.revokedKeyIds.length };
+    }
+    if (_remoteSyncPromise && !o.force) return _remoteSyncPromise;
+    _remoteSyncPromise = (async () => {
+      try {
+        const r = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!r.ok) return { ok: false, status: r.status, count: cache.venues.length, revokedCount: cache.revokedKeyIds.length };
+        const data = await r.json();
+        return applyRemoteTrustPayload(data);
+      } catch (e) {
+        return { ok: false, offline: true, count: cache.venues.length, revokedCount: cache.revokedKeyIds.length };
+      } finally {
+        _remoteSyncPromise = null;
+      }
+    })();
+    return _remoteSyncPromise;
+  }
+
   function getCustomVenues() {
     try {
       const raw = JSON.parse(localStorage.getItem(TRUSTED_VENUES_KEY) || "[]");
@@ -131,12 +229,17 @@
     } catch (e) { return []; }
   }
 
-  function getTrustedVenues() {
+  function getTrustedVenues(opts) {
+    const includeRevoked = Boolean(opts && opts.includeRevoked);
+    const remote = getRemoteTrustCache();
+    const revSet = new Set(remote.revokedKeyIds || []);
     const custom = getCustomVenues();
     const byId = new Map();
-    BUILTIN_VENUES.forEach(v => byId.set(v.keyId, v));
-    custom.forEach(v => { if (v && v.keyId) byId.set(sanitizeKeyId(v.keyId), v); });
-    return Array.from(byId.values());
+    BUILTIN_VENUES.forEach(v => byId.set(v.keyId, Object.assign({ source: "builtin" }, v)));
+    (remote.venues || []).forEach(v => { if (v && v.keyId) byId.set(sanitizeKeyId(v.keyId), Object.assign({ source: "remote" }, v)); });
+    custom.forEach(v => { if (v && v.keyId) byId.set(sanitizeKeyId(v.keyId), Object.assign({ source: "local" }, v)); });
+    const list = Array.from(byId.values());
+    return includeRevoked ? list : list.filter(v => !revSet.has(sanitizeKeyId(v.keyId)));
   }
 
   function saveTrustedVenue(entry) {
@@ -292,7 +395,6 @@
   async function verifyPlaqueUrl(rawUrl, scannedCoords) {
     const comps = parsePlaqueComponents(rawUrl);
     if (!comps || !comps.path) return { status: "unsigned" };
-    const venues = getTrustedVenues();
 
     if (comps.hasSigParam) {
       if (!comps.keyId || !comps.sigB64 || comps.sigB64.length < 40) {
@@ -303,13 +405,33 @@
           reason: "Malformed plaque signature. Possible tampered sticker!"
         };
       }
-      const venue = venues.find(v => sanitizeKeyId(v.keyId) === comps.keyId);
+      // First check local/cached dynamic revocation list before trusting any key
+      let revSet = new Set(getRevokedKeyIds());
+      let allVenues = getTrustedVenues({ includeRevoked: true });
+      let venue = allVenues.find(v => sanitizeKeyId(v.keyId) === comps.keyId);
+
+      // Zero-redeploy dynamic hydration: if key is unknown OR remote cache hasn't refreshed this session, sync /v1/trust-list.json once
+      if ((!venue || !_remoteSyncedThisSession) && typeof fetch === "function" && typeof location !== "undefined" && /^https?:$/i.test(location.protocol || "")) {
+        await syncRemoteTrustList({ force: !venue });
+        revSet = new Set(getRevokedKeyIds());
+        allVenues = getTrustedVenues({ includeRevoked: true });
+        venue = allVenues.find(v => sanitizeKeyId(v.keyId) === comps.keyId);
+      }
+
+      if (revSet.has(comps.keyId)) {
+        return {
+          status: "revoked",
+          keyId: comps.keyId,
+          venueName: (venue && venue.venueName) || "",
+          reason: "Signing key " + comps.keyId + " has been revoked. Do not trust this sticker — check the permanent venue sign!"
+        };
+      }
       if (!venue) {
         return {
           status: "unknown_key",
           keyId: comps.keyId,
           venueName: "",
-          reason: "Signed by venue key " + comps.keyId + " (not yet imported into local trusted keys)."
+          reason: "Signed by venue key " + comps.keyId + " (not yet in trusted key list)."
         };
       }
       if (!hasSubtle()) {
@@ -361,6 +483,7 @@
       }
     }
 
+    const venues = getTrustedVenues();
     // Unsigned QR — check if scanned location falls inside a strict signed-plaque venue geofence!
     if (scannedCoords && isFinite(scannedCoords.lat) && isFinite(scannedCoords.lon)) {
       for (const v of venues) {
@@ -530,6 +653,10 @@
     parsePlaqueComponents,
     buildCanonicalPayload,
     getTrustedVenues,
+    getRemoteTrustCache,
+    applyRemoteTrustPayload,
+    getRevokedKeyIds,
+    syncRemoteTrustList,
     saveTrustedVenue,
     removeTrustedVenue,
     getSigningKeys,

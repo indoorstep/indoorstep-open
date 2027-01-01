@@ -1,17 +1,17 @@
 IndoorStep (https://indoorstep.org)
-Copyright 2025-2026 INDOTEC LIMITED and IndoorStep Contributors.
+Copyright 2025-2027 INDOTEC LIMITED and IndoorStep Contributors.
 
 INDOTEC LIMITED is a private company limited by shares registered in England
 and Wales (Company No. 16181089; Registered Office: 71-75 Shelton Street,
 Covent Garden, London, WC2H 9JQ, United Kingdom).
 
-This product includes software developed by INDOTEC LIMITED and contributors,
-licensed under the Apache License, Version 2.0 (see LICENSE).
+This npm package includes software developed by INDOTEC LIMITED and
+contributors, licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Specification & Conformance Vectors:
-  The IndoorStep v1.0 technical specification (spec/INDOORSTEP-SPEC-1.0.html)
-  and conformance test vectors (spec/test-vectors.json) are dedicated to the
-  public domain under CC0 1.0 Universal (see LICENSE-SPEC-CC0).
+  The IndoorStep v1.0 technical specification and conformance test vectors
+  (published in github.com/indoorstep/indoorstep-open) are dedicated to the
+  public domain under CC0 1.0 Universal.
 
 Trademark Notice:
   "IndoorStep" is a trade mark of INDOTEC LIMITED (UKIPO Trade Mark Application
@@ -19,32 +19,8 @@ Trademark Notice:
   rights to use INDOTEC LIMITED's trade marks or brand assets except for
   reasonable and customary use describing the origin of the Work.
 
-Third-Party Software, Fonts & Open-Data Attributions:
-  Full third-party license texts are included in THIRD-PARTY-LICENSES.md and
-  web/assets/fonts/OFL.txt.
-
-  - City Anchors & Search Packs (spec/registry-v1.0.json, indoorstep-cities*.js,
-    indoorstep-search-pack.js): Derived from GeoNames (https://www.geonames.org)
-    under Creative Commons Attribution 4.0 International (CC-BY 4.0).
-  - MapLibre GL JS (web/vendor/maplibre-gl.*): BSD-3-Clause
-    Copyright (c) MapLibre contributors / Mapbox.
-  - Protomaps PMTiles (web/vendor/pmtiles.js): BSD-3-Clause
-    Copyright (c) Protomaps LLC / Brandon Liu.
-  - Mozilla PDF.js (web/vendor/pdf.min.js, pdf.worker.min.js): Apache-2.0
-    Copyright Mozilla Foundation.
-  - jsQR (web/vendor/jsQR.js): Apache-2.0
-    Copyright Cosmo Wolfe.
-  - Self-Hosted Fonts (web/assets/fonts/): SIL Open Font License 1.1
-    Geist & Geist Mono (Vercel Inc.), Lato (tyPoland Lukasz Dziedzic),
-    Source Code Pro (Adobe Systems Incorporated).
-  - Map & 3D Building Data (loaded dynamically by browser / optional packs):
-    * OpenStreetMap contributors — ODbL 1.0 (https://www.openstreetmap.org/copyright)
-    * OpenFreeMap / OpenMapTiles — https://openfreemap.org
-    * Overture Maps Foundation — CDLA Permissive v2.0 / ODbL 1.0
-    * OS OpenMap - Local — Open Government Licence v3.0
-      (Contains OS data © Crown copyright and database right)
-    * openrouteservice by HeiGIT — CC-BY-SA 4.0 / ODbL 1.0
-    * Wikidata — CC0 1.0 Public Domain
-    * Postcodes.io — OS OpenData / ONS (Open Government Licence v3.0)
-    * GeoJS / MaxMind GeoLite2 — CC-BY-SA 4.0
-    * Optional Satellite Imagery — Powered by Esri / ArcGIS Location Platform
+Bundled Open-Data Attributions:
+  - City Anchors & Offline Search Packs (indoorstep-cities.js,
+    indoorstep-cities-lite.js, indoorstep-search-pack.js): Derived from
+    GeoNames (https://www.geonames.org) under Creative Commons Attribution 4.0
+    International (CC-BY 4.0).

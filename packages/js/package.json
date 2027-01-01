@@ -5,15 +5,23 @@
   "homepage": "https://indoorstep.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/indoorstep/indoorstep-open.git",
+    "url": "git+https://github.com/indoorstep/indoorstep-open.git",
     "directory": "packages/js"
+  },
+  "bugs": {
+    "url": "https://github.com/indoorstep/indoorstep-open/issues"
   },
   "author": "INDOTEC LIMITED <hello@indoorstep.org> (https://indoorstep.org)",
   "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "indoorstep",
     "geocoding",
     "location",
+    "indoor-navigation",
+    "wayfinding",
     "what3words-alternative",
     "plus-codes",
     "geohash",
@@ -28,13 +36,46 @@
   "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "import": "./indoorstep.mjs",
-      "require": "./indoorstep.js"
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./indoorstep.mjs"
+      },
+      "require": {
+        "types": "./index.d.ts",
+        "default": "./indoorstep.js"
+      }
     },
-    "./cities": "./indoorstep-cities.js",
-    "./cities-lite": "./indoorstep-cities-lite.js",
-    "./search-pack": "./indoorstep-search-pack.js"
+    "./cities": {
+      "import": {
+        "types": "./indoorstep-cities.d.mts",
+        "default": "./indoorstep-cities.mjs"
+      },
+      "require": {
+        "types": "./indoorstep-cities.d.ts",
+        "default": "./indoorstep-cities.js"
+      }
+    },
+    "./cities-lite": {
+      "import": {
+        "types": "./indoorstep-cities-lite.d.mts",
+        "default": "./indoorstep-cities-lite.mjs"
+      },
+      "require": {
+        "types": "./indoorstep-cities-lite.d.ts",
+        "default": "./indoorstep-cities-lite.js"
+      }
+    },
+    "./search-pack": {
+      "import": {
+        "types": "./indoorstep-search-pack.d.mts",
+        "default": "./indoorstep-search-pack.mjs"
+      },
+      "require": {
+        "types": "./indoorstep-search-pack.d.ts",
+        "default": "./indoorstep-search-pack.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "indoorstep": "./cli.js"
@@ -42,18 +83,47 @@
   "files": [
     "LICENSE",
     "NOTICE",
-    "indoorstep.js",
-    "indoorstep.mjs",
-    "indoorstep-cities.js",
-    "indoorstep-cities-lite.js",
-    "indoorstep-search-pack.js",
+    "README.md",
     "cli.js",
-    "index.d.ts"
+    "index.d.mts",
+    "index.d.ts",
+    "indoorstep-cities-lite.d.mts",
+    "indoorstep-cities-lite.d.ts",
+    "indoorstep-cities-lite.js",
+    "indoorstep-cities-lite.mjs",
+    "indoorstep-cities.d.mts",
+    "indoorstep-cities.d.ts",
+    "indoorstep-cities.js",
+    "indoorstep-cities.mjs",
+    "indoorstep-search-pack.d.mts",
+    "indoorstep-search-pack.d.ts",
+    "indoorstep-search-pack.js",
+    "indoorstep-search-pack.mjs",
+    "indoorstep.js",
+    "indoorstep.mjs"
   ],
   "scripts": {
     "test": "node test.js"
   },
   "engines": {
     "node": ">=16.0.0"
-  }
+  },
+  "typesVersions": {
+    "*": {
+      "cities": [
+        "indoorstep-cities.d.ts"
+      ],
+      "cities-lite": [
+        "indoorstep-cities-lite.d.ts"
+      ],
+      "search-pack": [
+        "indoorstep-search-pack.d.ts"
+      ]
+    }
+  },
+  "type": "commonjs",
+  "sideEffects": [
+    "./indoorstep.js",
+    "./indoorstep.mjs"
+  ]
 }

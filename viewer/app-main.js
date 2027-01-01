@@ -1432,7 +1432,7 @@
     if (state.layer === "radar") drawRadar();
     const wfOpen = Boolean($("wayfind-modal") && $("wayfind-modal").classList.contains("show"));
     if (wfOpen) openWayfindModal();
-    const viaTag = via === "nfc" ? "NFC Tapped" : (via === "qr" ? "QR Scanned" : (via === "gps" ? "GPS Arrived" : "Checked-in"));
+    const viaTag = via === "nfc" ? "NFC Tapped" : (via === "qr" ? "QR Scanned" : (via === "gps" ? "GPS Arrived" : (via === "pdr" ? "Step Pace" : (via === "sync-suggest" ? "Location Sync" : "Checked-in"))));
     const curNm = cleanLandmarkName(st, st.spot || st.code);
     const nxtNm = cleanLandmarkName(nextSt, nextSt.spot || nextSt.code);
     if (isFinal) {
@@ -1450,73 +1450,6 @@
     } else {
       toast(statusMsg);
     }
-  }
-
-  function toggleRouteOriginMode(){
-    const ch = getActiveRouteChain();
-    if (!ch || !state.savedTarget) return;
-    if (!Array.isArray(state.savedTarget.routeStops) || state.savedTarget.routeStops.length < 2){
-      state.savedTarget.routeStops = ch.stops.slice();
-    }
-    if (ch.originMode === "step1"){
-      state.savedTarget.originMode = "gps";
-      state.savedTarget.arrivedIdx = -1;
-      const allPre = state.savedTarget.routeStops.slice(0, -1);
-      state.savedTarget.vias = allPre;
-      state.savedTarget.via = allPre[0] || null;
-      state.viaPoint = allPre[0] || null;
-      state.lastScan = null;
-      state.prevScan = null;
-      persistTarget();
-      persistLastScan();
-      renderTargetBar();
-      updateMapOverlays(false);
-      if (state.layer === "radar") drawRadar();
-      toast("Routing from your live GPS → Step 1 (" + (allPre[0].spot || allPre[0].code) + ")");
-    } else {
-      markRouteStepArrived(0);
-    }
-  }
-
-  function buildExternalRouteUrls(){
-    const ch = getActiveRouteChain();
-    if (!ch || ch.stops.length < 2) return null;
-    const stops = ch.stops;
-    const dest = stops[stops.length - 1];
-    const dLL = dest.lat.toFixed(6) + "," + dest.lon.toFixed(6);
-
-    if (ch.originMode === "step1" && ch.arrivedIdx >= 0){
-      const from = stops[ch.arrivedIdx];
-      const remVias = stops.slice(ch.arrivedIdx + 1, -1).filter(v => v.code !== dest.code);
-      const nextStop = remVias[0] || dest;
-      const fLL = from.lat.toFixed(6) + "," + from.lon.toFixed(6);
-      const wpParam = remVias.length ? remVias.slice(0, 9).map(v => v.lat.toFixed(6) + "," + v.lon.toFixed(6)).join("|") : "";
-      let gmap = "https://www.google.com/maps/dir/?api=1&origin=" + fLL + "&destination=" + dLL;
-      if (wpParam) gmap += "&waypoints=" + encodeURIComponent(wpParam);
-      const nLL = nextStop.lat.toFixed(6) + "," + nextStop.lon.toFixed(6);
-      const gmapViaOnly = remVias.length ? ("https://www.google.com/maps/dir/?api=1&origin=" + fLL + "&destination=" + nLL) : "";
-      const amap = "https://maps.apple.com/?dirflg=d&saddr=" + fLL + "&daddr=" + nLL;
-      return {
-        gmap, gmapViaOnly, amap, amapTargetsVia: remVias.length > 0,
-        dest, via: remVias[0] || null, vias: remVias, from,
-        stops, originMode: "step1", arrivedIdx: ch.arrivedIdx, nextStop
-      };
-    }
-
-    // Live-GPS-first default (originMode === "gps"): NO &origin= so Google/Apple start from the user's current GPS!
-    const preStops = stops.slice(0, -1).filter(v => v.code !== dest.code);
-    const firstStep = preStops[0];
-    if (!firstStep) return null;
-    const vLL = firstStep.lat.toFixed(6) + "," + firstStep.lon.toFixed(6);
-    const wpParam = preStops.slice(0, 9).map(v => v.lat.toFixed(6) + "," + v.lon.toFixed(6)).join("|");
-    const gmap = "https://www.google.com/maps/dir/?api=1&destination=" + dLL + "&waypoints=" + encodeURIComponent(wpParam);
-    const gmapViaOnly = "https://www.google.com/maps/dir/?api=1&destination=" + vLL;
-    const amap = "https://maps.apple.com/?dirflg=d&daddr=" + vLL;
-    return {
-      gmap, gmapViaOnly, amap, amapTargetsVia: true,
-      dest, via: firstStep, vias: preStops, from: null,
-      stops, originMode: "gps", arrivedIdx: -1, nextStop: firstStep
-    };
   }
 
   function isCurrentPinAnchoredHere(){
@@ -2478,6 +2411,11 @@
   function isBuiltinDemoPackId(id){
     return /^(?:st-marys-paddington-indoor|oxford-science-campus-indoor|bluewater-shopping-centre-kent|hamad-airport-doha-indoor)(?:-(?:public|courier|staff))?$/i.test(String(id || ""));
   }
+  function getVenuePreviewQuerySuffix(prefix){
+    const tok = (state && state.vpreviewToken) ? String(state.vpreviewToken).trim() : "";
+    if (!tok) return "";
+    return (prefix || "&") + "vpreview=" + encodeURIComponent(tok);
+  }
   function isHostedRegistryPack(pk){
     if (!pk || !pk.id || pk._localOnly || pk._imported) return false;
     if (isBuiltinDemoPackId(pk.id)) return false;
@@ -2843,8 +2781,9 @@
     liveStatusFetchInFlight = true;
     markLivePackStatusFresh(pk.id);
     try {
-      const resp = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pk.id) + "/status"), {
+      const resp = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pk.id) + "/status" + getVenuePreviewQuerySuffix("?")), {
         cache: "no-store",
+        credentials: "same-origin",
         headers: { "Accept": "application/json" }
       });
       if (!resp.ok) return;
@@ -2890,8 +2829,8 @@
       const nextEff = resolveEffectiveOutagesClient(pk.outages);
       const nextBannerSig = makeOutageBannerSig(nextEff);
       const nextRoutingSig = makeOutageRoutingSig(nextEff);
-      if ((prevBannerSig !== nextBannerSig || prevRoutingSig !== nextRoutingSig) && PACKS && typeof PACKS.saveStoredPack === "function"){
-        try { PACKS.saveStoredPack(pk); } catch (_) {}
+      if (prevBannerSig !== nextBannerSig || prevRoutingSig !== nextRoutingSig){
+        saveStoredPackIfPublic(pk);
       }
       renderLiveSafetyBanner(pk);
       if (prevBannerSig !== nextBannerSig || prevRoutingSig !== nextRoutingSig){
@@ -3621,7 +3560,11 @@
     el.setAttribute("role", "status");
     const txt = document.createElement("span");
     txt.className = "ppb-txt";
-    txt.textContent = "🔒 Private Unlisted Draft Preview · Not publicly indexed" + expTxt;
+    txt.textContent = meta.visibility === "venue_preview"
+      ? ("🔒 Non-Public Venue Preview · Hidden from public & search engines" + expTxt)
+      : (meta.visibility === "admin_only"
+        ? ("🔒 Admin-Only Venue Map · Hidden from public" + expTxt)
+        : ("🔒 Private Unlisted Draft Preview · Not publicly indexed" + expTxt));
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ppb-close";
@@ -3632,11 +3575,26 @@
     el.appendChild(btn);
     document.body.appendChild(el);
   }
+  function isNonPublicPackClient(pk){
+    if (!pk || typeof pk !== "object") return false;
+    const vis = String(pk.visibility || "").toLowerCase();
+    if (vis === "admin_only" || vis === "venue_preview") return true;
+    // Public personal-arrival shortlink packs (area-*) are unlisted from /venues but are public visitor maps, NOT private Venue Previews!
+    if (String(pk.sector || "").toLowerCase() === "personal_arrival" && (!vis || vis === "public")) return false;
+    if (pk._nonPublicRuntime || pk.unlisted || (pk._venuePreview && pk._venuePreview.unlisted)) return true;
+    if (state.privatePreviewMeta && state.privatePreviewMeta.unlisted && state.privatePreviewMeta.packId && String(state.privatePreviewMeta.packId) === String(pk.id || "")) return true;
+    return false;
+  }
+  function saveStoredPackIfPublic(pk, opts){
+    if (!pk || !PACKS || typeof PACKS.saveStoredPack !== "function") return;
+    if (isNonPublicPackClient(pk)) return;
+    try { PACKS.saveStoredPack(pk, opts); } catch (_) {}
+  }
   function commitImportedPack(sanitizedPack, opts){
     const o = opts || {};
-    const isPrivatePreview = Boolean(o.privatePreview && o.privatePreview.unlisted);
+    const isPrivatePreview = Boolean((o.privatePreview && o.privatePreview.unlisted) || isNonPublicPackClient(sanitizedPack));
     if (!isPrivatePreview){
-      PACKS.saveStoredPack(sanitizedPack, { deferIdbWrite: true });
+      saveStoredPackIfPublic(sanitizedPack, { deferIdbWrite: true });
     }
     const hasPackCenter = Boolean(sanitizedPack && sanitizedPack.center && isFinite(sanitizedPack.center.lat) && isFinite(sanitizedPack.center.lon));
     if (!hasPackCenter) applyLocalAreaFilter(state.lat, state.lon, 5000);
@@ -4140,8 +4098,8 @@
       if (o.fromBoot) state.bootPackLoading = true;
       ensureAnchorsForPackAsync(rawPk).then(() => {
         if (o.launchSeq && o.launchSeq !== venueLaunchSeq) return;
-        if (Array.isArray(rawPk._anchors) && rawPk._anchors.length && PACKS && typeof PACKS.saveStoredPack === "function"){
-          try { PACKS.saveStoredPack(rawPk); } catch (_) {}
+        if (Array.isArray(rawPk._anchors) && rawPk._anchors.length){
+          saveStoredPackIfPublic(rawPk);
         }
         launchStoredPackById(packId, Object.assign({}, o, { _atlasChecked: true }));
       }).catch(() => {
@@ -4337,7 +4295,10 @@
               if (rf && rf.lazy){ f.lazy = true; f.roomCount = rf.roomCount || 0; }
             });
           }
-          if (PACKS.saveStoredPack) PACKS.saveStoredPack(sanH.pack, { deferIdbWrite: true });
+          if (p.visibility) sanH.pack.visibility = p.visibility;
+          if (p._nonPublicRuntime) sanH.pack._nonPublicRuntime = true;
+          if (p._venuePreview) sanH.pack._venuePreview = p._venuePreview;
+          saveStoredPackIfPublic(sanH.pack, { deferIdbWrite: true });
           p = sanH.pack;
         }
       } catch (e) {}
@@ -4478,13 +4439,29 @@
     if (!rawCode || !pack || !Array.isArray(pack.spots)) return null;
     const u = String(rawCode).trim().toUpperCase();
     if (!u) return null;
+    const hintLow = String(hintNote || "").trim().toLowerCase();
+    const hasExactHint = Boolean(hintLow && hintLow.length >= 2 && !/^(?:near\s|target$|destination$|start$|origin$)/i.test(hintLow));
+    const core0 = u.split(":")[0];
+    const flM0 = core0.match(/-([UD]\d+(?:\.\d+)?|M\d+)$/);
+    const fl0 = flM0 ? flM0[1] : "";
+    const exactByHint = () => {
+      if (!hasExactHint) return null;
+      const hits = pack.spots.filter(s => s && String(s.label || "").trim().toLowerCase() === hintLow && (!fl0 || !s.floor || String(s.floor).trim().toUpperCase() === fl0));
+      return hits.length === 1 ? hits[0] : null;
+    };
     const exact = pack.spots.find(s => {
       if (!s) return false;
       const sc = String(s.code || "").trim().toUpperCase();
       const oc = String(s.origCode || "").trim().toUpperCase();
       return sc === u || oc === u;
     });
-    if (exact) return exact;
+    if (exact){
+      if (hasExactHint && String(exact.label || "").trim().toLowerCase() !== hintLow){
+        const hSpot = exactByHint();
+        if (hSpot) return hSpot;
+      }
+      return exact;
+    }
     const core = u.split(":")[0];
     if (!core) return null;
     const rawSpotTag = u.includes(":") ? u.split(":").slice(1).join(":").trim() : "";
@@ -4527,7 +4504,7 @@
         if (mainTgt) return mainTgt;
       }
     }
-    return null;
+    return exactByHint();
   }
 
   function refreshSavedEndpointsForUpgradedPack(newPk){
@@ -4577,7 +4554,18 @@
     }
   }
 
-  let sharedRegistryPacks = [];
+  const SHARED_CATALOG_CACHE_KEY = "indoorstep_shared_catalog_v1";
+  let sharedRegistryPacks = (() => {
+    try {
+      const raw = localStorage.getItem(SHARED_CATALOG_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.packs) && (Date.now() - Number(parsed.at || 0)) < 12 * 3600 * 1000) {
+        return parsed.packs;
+      }
+    } catch (_) {}
+    return [];
+  })();
   let sharedRegistryLoaded = false;
   let sharedRegistryReconciling = false;
   let _sharedRegistryFetchedAt = 0;
@@ -4598,6 +4586,11 @@
           sharedRegistryPacks = j.packs;
           sharedRegistryLoaded = true;
           _sharedRegistryFetchedAt = Date.now();
+          try {
+            // Privacy guard: only cache public-visibility packs in localStorage so signing out of Admin never flashes Venue Preview / Admin-Only venues!
+            const publicOnlyCatalog = j.packs.filter(p => !p || !p.visibility || p.visibility === "public");
+            localStorage.setItem(SHARED_CATALOG_CACHE_KEY, JSON.stringify({ at: _sharedRegistryFetchedAt, packs: publicOnlyCatalog }));
+          } catch (_) {}
           // Auto-evict superseded local cached packs & hot-upgrade active venue if a newer default version exists!
           if (!sharedRegistryReconciling && PACKS && PACKS.loadStoredPacks && PACKS.removeStoredPack){
             sharedRegistryReconciling = true;
@@ -4625,7 +4618,7 @@
                   if (activeUpgradeTarget.updatedAt) {
                     state.indoorPack.registryUpdatedAt = activeUpgradeTarget.updatedAt;
                     state.indoorPack.updatedAt = activeUpgradeTarget.updatedAt;
-                    if (PACKS && PACKS.saveStoredPack) PACKS.saveStoredPack(state.indoorPack, { deferIdbWrite: true });
+                    saveStoredPackIfPublic(state.indoorPack, { deferIdbWrite: true });
                   }
                   refreshSavedEndpointsForUpgradedPack(state.indoorPack);
                   try {
@@ -4688,7 +4681,7 @@
     inFlightFloorFetches.add(key);
     if (state.indoorPack && state.indoorPack.id === pack.id) syncFloorBtnLoading(norm, true);
     try {
-      const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pack.id) + "?floor=" + encodeURIComponent(norm)), { headers: { Accept: "application/json" } });
+      const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pack.id) + "?floor=" + encodeURIComponent(norm) + getVenuePreviewQuerySuffix("&")), { credentials: "same-origin", headers: { Accept: "application/json" } });
       if (!r.ok) return false;
       const j = await r.json().catch(() => null);
       if (j && j.ok && j.floorData && Array.isArray(j.floorData.rooms)){
@@ -4721,7 +4714,7 @@
         floorGeoCache.delete(pack.id + "|" + (pack.updatedAt || "") + "|" + norm + "|0");
         if (typeof floorPlanNavGeomCache !== "undefined") floorPlanNavGeomCache.delete(pack.id + "|" + (pack.updatedAt || "") + "|" + norm);
         markedSpotsCache.clear();
-        if (PACKS && PACKS.saveStoredPack) PACKS.saveStoredPack(state.indoorPack && state.indoorPack.id === pack.id ? state.indoorPack : pack, { deferIdbWrite: true });
+        saveStoredPackIfPublic(state.indoorPack && state.indoorPack.id === pack.id ? state.indoorPack : pack, { deferIdbWrite: true });
         if (state.indoorPack && state.indoorPack.id === pack.id){
           indoorMap.resetUploadedFloorKey();
           syncIndoorMapView();
@@ -4764,7 +4757,7 @@
     if (inFlightGraphFetches.has(pid)) return inFlightGraphFetches.get(pid);
     const job = (async () => {
       try {
-        const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pid) + "?graph=1"), { headers: { Accept: "application/json" } });
+        const r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(pid) + "?graph=1" + getVenuePreviewQuerySuffix("&")), { credentials: "same-origin", headers: { Accept: "application/json" } });
         if (!r.ok) return false;
         const j = await r.json().catch(() => null);
         if (!j || !Array.isArray(j.venueGraphs)) return false;
@@ -4772,7 +4765,7 @@
         pack.lazyGraph = false;
         if (j.graphHealRev) pack.graphHealRev = j.graphHealRev;
         if (j.routingContract) pack.routingContract = j.routingContract;
-        if (PACKS && PACKS.saveStoredPack) PACKS.saveStoredPack(pack, { deferIdbWrite: true });
+        saveStoredPackIfPublic(pack, { deferIdbWrite: true });
         if (state.indoorPack === pack) upgradeActiveRouteForPack(pack, { preserveView: true, extra: { _afterGraphHydrate: true } });
         return true;
       } catch (_) {
@@ -4844,9 +4837,10 @@
         raw = await prefHit.promise;
       }
       if (!raw){
-        const mUrl = appApiUrl("/v1/packs/" + encodeURIComponent(packId) + "?manifest=1" + (wantDeferG ? "&deferGraph=1" : ""));
-        let r = await fetch(mUrl, { headers: { Accept: "application/json" } });
-        if (!r.ok) r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(packId)), { headers: { Accept: "application/json" } });
+        const vpTail = getVenuePreviewQuerySuffix("&");
+        const mUrl = appApiUrl("/v1/packs/" + encodeURIComponent(packId) + "?manifest=1" + (wantDeferG ? "&deferGraph=1" : "") + vpTail);
+        let r = await fetch(mUrl, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        if (!r.ok) r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(packId) + getVenuePreviewQuerySuffix("?")), { credentials: "same-origin", headers: { Accept: "application/json" } });
         if (!r.ok){
           if (await tryOfflineCachedFallback()) return true;
           toast("Could not load shared pack (HTTP " + r.status + ")");
@@ -4885,12 +4879,29 @@
           if (rf && rf.lazy){ f.lazy = true; f.roomCount = rf.roomCount || 0; }
         });
       }
+      if (raw.visibility) san.pack.visibility = raw.visibility;
+      if (raw._venuePreview) san.pack._venuePreview = raw._venuePreview;
+      const isNonPublicLoaded = isNonPublicPackClient(raw) || isNonPublicPackClient(san.pack);
+      if (isNonPublicLoaded) san.pack._nonPublicRuntime = true;
       if (raw.lazyGraph && (!Array.isArray(san.pack.venueGraphs) || !san.pack.venueGraphs.length)){
         san.pack.lazyGraph = true;
       }
-      PACKS.saveStoredPack(san.pack, { deferIdbWrite: true });
       if (opts && opts.launchSeq && opts.launchSeq !== venueLaunchSeq) return false;
-      const okLaunch = launchStoredPackById(san.pack.id, opts);
+      let okLaunch = false;
+      if (isNonPublicLoaded){
+        const privMeta = raw._venuePreview || { unlisted: true, visibility: String(san.pack.visibility || "venue_preview").toLowerCase(), packId: san.pack.id, expiresAt: null };
+        commitImportedPack(san.pack, {
+          privatePreview: privMeta,
+          focusIndoor: !(opts && opts.keepCamera),
+          silent: Boolean(opts && opts.silent),
+          fromBoot: Boolean(opts && opts.fromBoot),
+          skipConfirm: true
+        });
+        okLaunch = Boolean(state.indoorPack && state.indoorPack.id === san.pack.id);
+      } else {
+        saveStoredPackIfPublic(san.pack, { deferIdbWrite: true });
+        okLaunch = launchStoredPackById(san.pack.id, opts);
+      }
       const livePack = (state.indoorPack && state.indoorPack.id === san.pack.id) ? state.indoorPack : san.pack;
       if (okLaunch && livePack.lazyFloors){
         prefetchAdjacentLazyFloors(livePack, state.indoorFloor || "U0");
@@ -4936,7 +4947,7 @@
     };
 
     for (const bv of builtins){
-      if (String(bv.visibility || "public").toLowerCase() === "admin_only" && !isEffectiveAppAdmin()) continue;
+      if (String(bv.visibility || "public").toLowerCase() !== "public" && !isEffectiveAppAdmin()) continue;
       seenIds.add(bv.id);
       seenNames.add(normVenueNm(bv.name));
       items.push({
@@ -5279,7 +5290,16 @@
           attribution: "Contains OS data &copy; Crown copyright and database right"
         });
       }
-      const before2d = map.getLayer("building-3d") ? "building-3d" : (map.getLayer("istep-overture-3d-buildings") ? "istep-overture-3d-buildings" : (map.getLayer("istep-grid-line") ? "istep-grid-line" : undefined));
+      const isDarkNow = Boolean(document.documentElement.dataset.theme === "dark" || (state.layer === "sat" && !state.offlinePack));
+      let before2d = map.getLayer("building-3d") ? "building-3d" : (map.getLayer("istep-overture-3d-buildings") ? "istep-overture-3d-buildings" : undefined);
+      if (!before2d){
+        try {
+          const stLayers = (map.getStyle && map.getStyle() && map.getStyle().layers) || [];
+          const firstOverlayOrRoad = stLayers.find(l => l && l.id && !l.id.startsWith("istep-") && (l.type === "symbol" || /^(?:road_|bridge_|tunnel_|highway|waterway_|boundary_)/i.test(l.id)));
+          if (firstOverlayOrRoad) before2d = firstOverlayOrRoad.id;
+        } catch (_) {}
+      }
+      if (!before2d && map.getLayer("istep-grid-line")) before2d = "istep-grid-line";
       if (!map.getLayer("istep-uk-os-2d-buildings")){
         map.addLayer({
           id: "istep-uk-os-2d-buildings",
@@ -5289,9 +5309,9 @@
           minzoom: 13.5,
           layout: { visibility: (!indoorOpen && !state.view3D) ? "visible" : "none" },
           paint: {
-            "fill-color": "#E2DDD4",
-            "fill-outline-color": "#CCC5B8",
-            "fill-opacity": 0.9
+            "fill-color": isDarkNow ? "#222B39" : "#E2DDD4",
+            "fill-outline-color": isDarkNow ? "#313F54" : "#CCC5B8",
+            "fill-opacity": isDarkNow ? 0.86 : 0.9
           }
         }, before2d);
       }
@@ -5960,24 +5980,6 @@
     return /SKY|BRIDGE/i.test((pt.spot || "") + " " + (pt.note || "") + " " + (pt.code || ""));
   }
 
-  function findNearestShellWing(lat, lon, pack){
-    if (!pack || !Array.isArray(pack.indoorFloors) || !isFinite(lat) || !isFinite(lon)) return "";
-    let bestWing = "", bestD = Infinity;
-    for (const fl of pack.indoorFloors){
-      for (const rm of (fl.rooms || [])){
-        if (!rm || rm.category !== "shell" || !Array.isArray(rm.polygon) || rm.polygon.length < 4) continue;
-        let cx = 0, cy = 0, n = 0;
-        for (const p of rm.polygon){
-          if (Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])){ cx += p[0]; cy += p[1]; n++; }
-        }
-        if (!n) continue;
-        const d = CP.haversineMeters(lat, lon, cy / n, cx / n);
-        if (d < bestD){ bestD = d; bestWing = rm.wing || rm.name || rm.id || "wing"; }
-      }
-    }
-    return bestWing || pack.name || "building";
-  }
-
   function findPackMemberMeta(pt, pack){
     if (!pt || !pack) return null;
     const codeU = pt.code ? String(pt.code).trim().toUpperCase() : "";
@@ -6184,7 +6186,15 @@
     // Trust explicit edge environment stamped on healed venue-graph edges first before geometry fallbacks
     const envA = String(a.edgeEnv || "").toLowerCase();
     if (envA === "indoor" && !isExternalOutdoorSpot(a) && !isExternalOutdoorSpot(b)) return false;
-    if (envA === "outdoor") return d >= 8;
+    if (envA === "outdoor"){
+      const pChk = pack || resolveContainingPackForSegment(a, b);
+      const isDoorIn = Boolean(pChk && fa === "U0" && fb === "U0" && d <= 45 && !isExternalOutdoorSpot(a) && !isExternalOutdoorSpot(b) &&
+        (/entrance|exit|door/i.test(String(a.category || a.kind || a.note || a.label || "")) || /entrance|exit|door/i.test(String(b.category || b.kind || b.note || b.label || ""))) &&
+        (isInternalCorridorStop(a, false) || isInternalCorridorStop(b, false)) &&
+        pointsShareAnyBuildingShell(a, b, pChk, 5));
+      if (isDoorIn) return false;
+      return d >= 8;
+    }
     const effPack = pack || resolveContainingPackForSegment(a, b);
     // Tier-1 indoor venue-graph corridor hops (even before a venue pack is explicitly scoped) must NEVER be misclassified as outdoor OSRM streets!
     const isIndoorGraphCorridorHop = Boolean(
@@ -6216,13 +6226,14 @@
     }
     const wA = resolveEffectiveWingForPoint(a, pack);
     const wB = resolveEffectiveWingForPoint(b, pack);
-    // Upper-floor or basement indoor segments inside the active pack are NEVER outdoor street footpaths
-    if (wA && wB && (fa !== "U0" || fb !== "U0")) return false;
+    // Upper-floor or basement indoor segments inside the SAME building/wing (or directly linked skybridge/corridor) are NEVER outdoor street footpaths;
+    // detached buildings on different wings NEVER teleport aerially!
+    if (wA && wB && (fa !== "U0" || fb !== "U0") && (wA === wB || pointsShareAnyBuildingShell(a, b, pack, 8) || hasDirectIndoorCorridorEdge(a, b, pack))) return false;
     // Both endpoints inside the same building/wing -> indoor corridor (never hijack onto exterior highways!)
     const isMultiBldgCampusSector = /^(?:university|campus|hospital|park|events|industrial|logistics)$/i.test(String((pack && pack.sector) || ""));
     if (wA && wB && wA === wB){
       if (d >= 90 && fa === "U0" && fb === "U0" && (isExternalOutdoorSpot(a) || isExternalOutdoorSpot(b))) return true;
-      if (d >= 65 && fa === "U0" && fb === "U0" && isMultiBldgCampusSector && !pointsShareAnyBuildingShell(a, b, pack, 8)) return true;
+      if (d >= 15 && fa === "U0" && fb === "U0" && isMultiBldgCampusSector && !pointsShareAnyBuildingShell(a, b, pack, 8) && !hasDirectIndoorCorridorEdge(a, b, pack)) return true;
       return false;
     }
     if (!wA || !wB){
@@ -6575,14 +6586,14 @@
         if (!pt || !pack || !isFinite(pt.lat) || !isFinite(pt.lon) || pack.sector === "personal_arrival") return null;
         if ((typeof isLandmarkOnlyPack === "function" && isLandmarkOnlyPack(pack)) || (typeof isExternalOutdoorSpot === "function" && isExternalOutdoorSpot(pt))) return null;
         const rL = String(pt.role || "").toLowerCase(), cL = String(pt.category || "").toLowerCase(), lL = String(pt.note || pt.label || pt.spot || "").toLowerCase();
-        if (rL === "entrance" || rL === "waypoint" || cL === "entrance" || cL === "exit" || cL === "gate" || cL === "corridor" || /\b(?:entrance|exit|door|gate)\b/.test(lL)) return null;
+        if (rL === "entrance" || rL === "waypoint" || cL === "entrance" || cL === "exit" || cL === "gate" || cL === "doorway" || cL === "door" || cL === "corridor" || /\b(?:entrance|exit|door|gate)\b/.test(lL)) return null;
         if (pt.floor && String(pt.floor).toUpperCase() !== "U0") return null;
         const normS = (x) => String((x && (x.note || x.label || x.name || x.spot || "")) || "").toLowerCase().replace(/\b(?:main|north|south|east|west|front|rear|side|wing|building|house|centre|center|entrance|exit|door|gate)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
         const sPt = normS(pt);
         let best = null, bestSc = Infinity;
         const evalDoorCand = (s, sc) => {
           if (!s || !isFinite(s.lat) || !isFinite(s.lon) || (s.floor && String(s.floor).toUpperCase() !== "U0")) return;
-          if (sc !== "entrance" && sc !== "exit" && sc !== "gate") return;
+          if (sc !== "entrance" && sc !== "exit" && sc !== "gate" && sc !== "doorway" && sc !== "door") return;
           if (s.blocked || s.emergencyOnly || s.alarmed || s.publicAccess === false || String(s.accessTier || "public").toLowerCase() !== "public") return;
           const pd = String(s.portalDirection || "").toLowerCase();
           if ((mode === "enter" && (pd === "exit_only" || (sc === "exit" && pd !== "both" && pd !== "entry_only"))) || (mode === "exit" && pd === "entry_only")) return;
@@ -6854,17 +6865,30 @@
         // Never assume a Lift on untagged floor transitions (e.g. residential houses or personal arrival links) — default to Stairs!
         const badgeRole = isUnverifiedBadge ? "badge-stairs" : (isEscBadge ? "badge-escalator" : (isLiftEdge ? "badge-lift" : "badge-stairs"));
         const modePrefix = isUnverifiedBadge ? "Floor Access" : (isEscBadge ? "Escalator" : (isLiftEdge ? "Lift" : "Stairs"));
-        const jumpFl = activeIndFl ? (activeIndFl === fa ? fb : fa) : fb;
+        // Coalesce consecutive same-shaft vertical hops (e.g. G->1 + 1->3 => G->3) so map chip matches Directions step text
+        let endIdx = i + 1, fbEnd = fb;
+        while (endIdx < pts.length - 1){
+          const p1 = pts[endIdx], p2 = pts[endIdx + 1];
+          const f1 = String(p1.floor || "U0").toUpperCase(), f2 = String(p2.floor || "U0").toUpperCase();
+          if (f1 === f2 || CP.haversineMeters(p1.lat, p1.lon, p2.lat, p2.lon) >= 14) break;
+          const nt = ((p1.edgeType || p1.edgeKind || "") + " " + (p1.category || p2.category || "") + " " + (p1.spot || "") + " " + (p1.note || "") + " " + (p2.spot || "") + " " + (p2.note || "")).toLowerCase();
+          const nLift = /lift|elevator/.test(nt), nEsc = !nLift && /escalator/.test(nt);
+          if ((isLiftEdge !== nLift) || (isEscBadge !== nEsc)) break;
+          endIdx++;
+          fbEnd = f2;
+        }
+        const jumpFl = activeIndFl ? (activeIndFl === fa ? fbEnd : fa) : fbEnd;
         pushDedupBadge({
           role: badgeRole,
           lat: a.lat, lon: a.lon, floor: activeIndFl || fa,
-          onActiveFl: !activeIndFl || fa === activeIndFl || fb === activeIndFl,
+          onActiveFl: !activeIndFl || fa === activeIndFl || fbEnd === activeIndFl,
           jumpFloor: jumpFl,
-          tip: modePrefix + " · " + shortFloorTag(fa) + "→" + shortFloorTag(fb),
-          label: (a.note || a.spot || modePrefix) + " (" + shortFloorTag(fa) + " → " + shortFloorTag(fb) + ")",
+          tip: modePrefix + " · " + shortFloorTag(fa) + "→" + shortFloorTag(fbEnd),
+          label: (a.note || a.spot || modePrefix) + " (" + shortFloorTag(fa) + " → " + shortFloorTag(fbEnd) + ")",
           code: a.code,
-          neighborPts: collectLegNeighbors(i, i + 1, fa, fb)
+          neighborPts: collectLegNeighbors(i, endIdx, fa, fbEnd)
         });
+        if (endIdx > i + 1) i = endIdx - 1;
       }
       // Skybridge transition badge
       if (isSkybridgeStop(a) && i > 0){
@@ -7247,7 +7271,8 @@
       }
     }
     const ev = (typeof evaluateLiveGpsOverlay === "function") ? evaluateLiveGpsOverlay() : null;
-    const outHeading = (state.hasCompass && Number.isFinite(state.heading))
+    const compassFreshOut = Boolean(_compassOrientActive && state.hasCompass && Number.isFinite(state.heading) && state.compassAt && (Date.now() - state.compassAt) <= 8000);
+    const outHeading = compassFreshOut
       ? ((state.heading % 360) + 360) % 360
       : (Number.isFinite(state.gpsMoveHeading) && (Date.now() - (state.userGpsAt || 0)) <= 30000 ? ((state.gpsMoveHeading % 360) + 360) % 360 : null);
     if (ev && ev.mode === "outdoor-strong" && outHeading !== null){
@@ -7259,7 +7284,7 @@
         bearing: outHeading,
         routeBrg: null,
         aligned: false,
-        hasLiveCompass: Boolean(state.hasCompass),
+        hasLiveCompass: compassFreshOut,
         isNav: false,
         arrived: false,
         fromRoute: false
@@ -7283,9 +7308,14 @@
     const pts = Array.isArray(ptsOverride) ? ptsOverride : buildRoutePointList();
     const beacon = computeCurrentLocationBeacon(pts);
     liveYouBeaconCache = beacon;
+    const pdrPos = (beacon && !beacon.gpsLive && wf3d && wf3d.pdrActive && wf3d.pdrMeters > 0.5 && typeof getWfPdrInterpolatedLatLon === "function")
+      ? getWfPdrInterpolatedLatLon()
+      : null;
+    const coneLon = (pdrPos && isFinite(pdrPos.lon)) ? pdrPos.lon : (beacon ? beacon.lon : NaN);
+    const coneLat = (pdrPos && isFinite(pdrPos.lat)) ? pdrPos.lat : (beacon ? beacon.lat : NaN);
     const src = map.getSource("istep-heading-cone");
     if (src){
-      if (beacon && beacon.onActiveFl && !beacon.arrived && Number.isFinite(beacon.bearing)){
+      if (beacon && beacon.onActiveFl && !beacon.arrived && Number.isFinite(beacon.bearing) && isFinite(coneLon) && isFinite(coneLat)){
         src.setData({
           type: "FeatureCollection",
           features: [{
@@ -7294,7 +7324,7 @@
               bearing: beacon.bearing,
               icon: beacon.aligned ? "istep-heading-cone-green" : "istep-heading-cone-blue"
             },
-            geometry: { type: "Point", coordinates: [beacon.lon, beacon.lat] }
+            geometry: { type: "Point", coordinates: [coneLon, coneLat] }
           }]
         });
       } else {
@@ -7302,9 +7332,8 @@
       }
     }
     if (liveYouMarker){
-      if (beacon && beacon.onActiveFl && !beacon.arrived && isFinite(beacon.lon) && isFinite(beacon.lat)){
-        const usePdrOverBeacon = Boolean(!beacon.gpsLive && wf3d && wf3d.pdrActive && wf3d.pdrMeters > 0.5);
-        if (!usePdrOverBeacon) liveYouMarker.setLngLat([beacon.lon, beacon.lat]);
+      if (beacon && beacon.onActiveFl && !beacon.arrived && isFinite(coneLon) && isFinite(coneLat)){
+        liveYouMarker.setLngLat([coneLon, coneLat]);
       }
       const el = liveYouMarker.getElement && liveYouMarker.getElement();
       if (el && beacon){
@@ -8173,7 +8202,7 @@
       const entry = { poly: rm.polygon, bbox: [minLon, minLat, maxLon, maxLat], category: cat, id: rm.id || "" };
       if (cat === "shell") shells.push(entry);
       else if (WALKABLE_ROOM_CATS.has(cat)) corridors.push(entry);
-      else if (!NON_OBSTACLE_ROOM_CATS.has(cat) && rm.geometrySource !== "point") obstacles.push(entry);
+      else if (!NON_OBSTACLE_ROOM_CATS.has(cat) && cat !== "gallery" && !rm.passThrough && rm.geometrySource !== "point") obstacles.push(entry);
     }
     const geom = { floor: norm, corridors, obstacles, shells };
     if (floorPlanNavGeomCache.size >= 8){
@@ -8268,16 +8297,12 @@
       return false;
     };
 
-    const startPt = toXY(rawCoords[0]);
-    const endPt = toXY(rawCoords[rawCoords.length - 1]);
+    const wpPts = rawCoords.map(toXY);
     const blockingObs = [], endpointObs = [];
     for (let i = 0; i < allObs.length; i++){
       const ob = allObs[i];
-      // Only exempt an obstacle if the true start/end coordinate lies strictly INSIDE that room polygon
-      // (never exempt a neighboring shop merely because a corridor vertex sits 0.8 m outside its shopfront!).
-      const inStart = ptInPoly(startPt, ob);
-      const inEnd = ptInPoly(endPt, ob);
-      if (inStart || inEnd) endpointObs.push(ob);
+      // Exempt an obstacle only when a route waypoint lies strictly INSIDE that room polygon (start, end, or through-gallery waypoint).
+      if (wpPts.some(wp => ptInPoly(wp, ob))) endpointObs.push(ob);
       else blockingObs.push(ob);
     }
 
@@ -8584,7 +8609,7 @@
         for (let k = 1; k < strictPath.length; k++) strictLen += Math.hypot(strictPath[k].x - strictPath[k - 1].x, strictPath[k].y - strictPath[k - 1].y);
         const directLen = Math.hypot(b.x - a.x, b.y - a.y);
         // Reject absurd building-perimeter wraps (e.g. a 550 m lap around an entire mall instead of piercing a 50 m entrance plaza!)
-        if (strictLen <= Math.max(directLen * 3.0, directLen + 95)) return wrapDoorstep(strictPath);
+        if (strictLen <= Math.max(directLen * 3.0, directLen + 95) && (directLen >= 55 || strictLen <= directLen * 2.2 + 25)) return wrapDoorstep(strictPath);
       }
       return (blockingObs.length && isSegBlocked(aWork, bWork, 0.20)) ? [a, b] : wrapDoorstep([aWork, bWork]);
     };
@@ -8925,7 +8950,7 @@
     }
     if (state.mapReady){
       const gSrc = map.getSource("istep-grid");
-      if (gSrc) gSrc.setData(buildGridGeoJson());
+      if (gSrc && !(getActiveIndoorPack() && !state.indoorHidden)) gSrc.setData(buildGridGeoJson());
       const rawPts = buildRoutePointList();
       const longDistRoute = isLongDistanceRoutePts(rawPts);
       const pts = longDistRoute ? [] : rawPts;
@@ -9010,7 +9035,7 @@
             let role = onActive ? "line" : "line-other";
             if (focusStep){
               const inFocus = i >= focusStep.startStopIdx && i < focusStep.endStopIdx;
-              if (inFocus) role = "line-focus";
+              if (inFocus && onActive) role = "line-focus";
               else if (onActive) role = "line-dim";
               else role = "line-other";
             }
@@ -9055,16 +9080,20 @@
           for (let k = 0; k < guidanceFeats.length; k++) feats.push(guidanceFeats[k]);
           if (focusStep){
             if (focusStep.kind === "lift" || focusStep.kind === "stairs" || focusStep.kind === "escalator" || focusStep.kind === "ramp"){
+              const fFromFl = String(focusStep.floor || (focusStep.fromPt && focusStep.fromPt.floor) || "U0").toUpperCase();
+              const fToFl = String(focusStep.destFloor || (focusStep.toPt && focusStep.toPt.floor) || fFromFl).toUpperCase();
+              const vertOnActive = !hasIndoorFloor || fFromFl === activeFl || fToFl === activeFl;
               const pt = focusStep.toPt || focusStep.fromPt;
-              if (pt && isFinite(pt.lon) && isFinite(pt.lat)){
+              if (vertOnActive && pt && isFinite(pt.lon) && isFinite(pt.lat)){
                 feats.push({
                   type: "Feature",
                   properties: { role: "focus-point" },
                   geometry: { type: "Point", coordinates: [pt.lon, pt.lat] }
                 });
               }
-            } else {
+            } else if (focusPulseCoords.length > 0){
               // Suppress redundant orange focus-end dot wherever a transition callout badge or A/B pin already sits
+              // and never emit off-floor focus-end markers when the focused walking step is on another floor
               const hasRouteMarkerAt = (pt) => {
                 if (!pt || !isFinite(pt.lat) || !isFinite(pt.lon)) return false;
                 return markerPts.some(m => isFinite(m.lat) && isFinite(m.lon) && CP.haversineMeters(pt.lat, pt.lon, m.lat, m.lon) <= 4.5);
@@ -9115,12 +9144,9 @@
       $("radar").width = 1;
       $("radar").height = 1;
     }
-    if ($("mode-dot")) $("mode-dot").classList.toggle("off", isRadar);
-    if ($("mode-dot")) $("mode-dot").classList.toggle("local", !isRadar && !isG && !!state.offlinePack);
     if (isG){
       const ctrl = getMobileGoogleCtrl();
       const mapType = mode === "gsat" ? "hybrid" : "roadmap";
-      if ($("mode-txt")) $("mode-txt").textContent = (mode === "gsat" ? "Google Satellite" : "Google Maps") + " · " + (useImperialUnits() ? "Tap any 11 ft square" : "Tap any 3.33 m square");
       if (ctrl){
         ctrl.ensureMounted(buildMobileGoogleState("exact"), mapType).then(() => {
           ctrl.setMapType(mapType);
@@ -9132,21 +9158,20 @@
       return;
     }
     if (isRadar){
-      if ($("mode-txt")) $("mode-txt").textContent = "100% Offline Radar · 39,671 Cities";
       syncIndoorMapView();
       drawRadar();
     } else {
       const isSat = (mode === "sat" && !state.offlinePack);
+      const isDarkMode = isSat || document.documentElement.dataset.theme === "dark";
+      if (!isSat && !state.offlinePack){
+        const wantKey = getOnlineStyleKey();
+        if (wantKey && lastAppliedOnlineStyleUrl && wantKey !== lastAppliedOnlineStyleUrl){
+          applyOnlineThemeStyle();
+        }
+      }
       if (map.getLayer("esri-sat-layer")) map.setLayoutProperty("esri-sat-layer", "visibility", isSat ? "visible" : "none");
-      if (map.getLayer("istep-grid-line")) map.setPaintProperty("istep-grid-line", "line-color", isSat ? "rgba(255,255,255,0.45)" : "rgba(24,26,23,0.18)");
+      if (map.getLayer("istep-grid-line")) map.setPaintProperty("istep-grid-line", "line-color", isDarkMode ? "rgba(255,255,255,0.28)" : "rgba(24,26,23,0.18)");
       refreshIndoorThemePaint();
-      const zHint = map.getZoom() < 17.2
-        ? (useImperialUnits() ? "Zoom in for 11 ft grid" : "Zoom in for 3.33 m grid")
-        : (useImperialUnits() ? "Tap any 11 ft square" : "Tap any 3.33 m square");
-      const label = state.offlinePack
-        ? ("Offline Streets: " + state.offlinePack.name)
-        : (isSat ? "Satellite" : "OpenFreeMap Vector");
-      if ($("mode-txt")) $("mode-txt").textContent = label + " · " + zHint;
       setTimeout(() => { map.resize(); updateMapOverlays(false); }, 30);
     }
   }
@@ -9173,12 +9198,181 @@
     }
   }
 
+  let lastAppliedOnlineStyleUrl = "";
+  let _cachedLibertyStyleJson = null;
+  let _cachedDarkLibertyStyleJson = null;
+  let _libertyStyleFetchPromise = null;
+  let _onlineStyleSwitchSeq = 0;
+
   function getOnlineStyleUrl(){
     const cfg = getMergedClientConfig();
-    return (cfg.pmtilesStyleUrl && !cfg.pmtilesStyleUrl.includes("YOUR_"))
-      ? cfg.pmtilesStyleUrl
-      : "https://tiles.openfreemap.org/styles/liberty";
+    if (cfg.pmtilesStyleUrl && !cfg.pmtilesStyleUrl.includes("YOUR_")) return cfg.pmtilesStyleUrl;
+    return "https://tiles.openfreemap.org/styles/liberty";
   }
+  function getOnlineStyleKey(){
+    const baseUrl = getOnlineStyleUrl();
+    const isDark = document.documentElement.dataset.theme === "dark";
+    return baseUrl + (isDark ? "#dark" : "#light");
+  }
+  // Transform OpenFreeMap Liberty (111 rich layers: footpaths, parks, rivers, transit, POIs, 2D & 3D buildings,
+  // crisp street & neighbourhood labels) into a balanced Apple/Google-Maps-grade Dark Mode basemap.
+  function buildDarkLibertyStyle(libertyJson){
+    if (!libertyJson || typeof libertyJson !== "object" || !Array.isArray(libertyJson.layers)) return null;
+    const out = JSON.parse(JSON.stringify(libertyJson));
+    out.name = "IndoorStep Dark Liberty";
+    for (let i = 0; i < out.layers.length; i++){
+      const l = out.layers[i];
+      if (!l || !l.id) continue;
+      const id = String(l.id);
+      const p = l.paint || (l.paint = {});
+      if (l.type === "background"){
+        p["background-color"] = "#141A24";
+      } else if (id === "natural_earth"){
+        p["raster-opacity"] = ["interpolate", ["exponential", 1.5], ["zoom"], 0, 0.14, 6, 0.04];
+      } else if (id === "park"){
+        p["fill-color"] = "#192E25";
+        p["fill-opacity"] = 0.78;
+        if ("fill-outline-color" in p) p["fill-outline-color"] = "#244235";
+      } else if (id === "park_outline"){
+        p["line-color"] = "#244235";
+      } else if (id === "landcover_wood"){
+        p["fill-color"] = "#162A22";
+        p["fill-opacity"] = 0.62;
+      } else if (id === "landcover_grass" || id === "landuse_pitch" || id === "landuse_track" || id === "landuse_cemetery"){
+        p["fill-color"] = "#1C2F27";
+        p["fill-opacity"] = 0.60;
+      } else if (id === "landcover_wetland"){
+        delete p["fill-pattern"];
+        p["fill-color"] = "#162B2B";
+        p["fill-opacity"] = 0.55;
+      } else if (id === "landcover_ice"){
+        p["fill-color"] = "#1E2D3B";
+        p["fill-opacity"] = 0.55;
+      } else if (id === "landcover_sand"){
+        p["fill-color"] = "#25241E";
+      } else if (id === "landuse_residential"){
+        p["fill-color"] = "#18202D";
+      } else if (id === "landuse_hospital"){
+        p["fill-color"] = "#2A1F29";
+      } else if (id === "landuse_school"){
+        p["fill-color"] = "#202736";
+      } else if (id === "aeroway_fill"){
+        p["fill-color"] = "#1D2532";
+      } else if (id === "road_area_pattern"){
+        delete p["fill-pattern"];
+        p["fill-color"] = "#1F2937";
+        p["fill-opacity"] = 0.78;
+      } else if (id === "water"){
+        p["fill-color"] = "#10243E";
+      } else if (/^waterway_/.test(id) && l.type === "line"){
+        p["line-color"] = "#18385E";
+      } else if (id === "aeroway_runway" || id === "aeroway_taxiway"){
+        p["line-color"] = "#334155";
+      } else if (id === "building"){
+        p["fill-color"] = "#202938";
+        p["fill-outline-color"] = "#2E3B4E";
+      } else if (id === "building-3d"){
+        p["fill-extrusion-color"] = "#263142";
+      } else if (/_casing$/.test(id) && l.type === "line"){
+        p["line-color"] = /motorway|trunk|primary/.test(id) ? "#161E2C" : "#0E141E";
+      } else if (/_path_pedestrian$/.test(id) && l.type === "line"){
+        p["line-color"] = "#51637D";
+      } else if (/(?:service_track|minor|bridge_street)$/.test(id) && l.type === "line"){
+        p["line-color"] = "#2C384B";
+      } else if (/(?:secondary_tertiary|_link)$/.test(id) && !/motorway/.test(id) && l.type === "line"){
+        p["line-color"] = "#3C4B63";
+      } else if (/trunk_primary$/.test(id) && l.type === "line"){
+        p["line-color"] = "#4F6280";
+      } else if (/motorway/.test(id) && l.type === "line"){
+        p["line-color"] = "#6B543E";
+      } else if (/_rail/.test(id) && l.type === "line"){
+        p["line-color"] = "#475569";
+      } else if (/^boundary_/.test(id) && l.type === "line"){
+        p["line-color"] = id === "boundary_3" ? "#3D4C64" : "#64748B";
+      } else if (l.type === "symbol"){
+        if (id === "waterway_line_label" || /^water_name_/.test(id)){
+          p["text-color"] = "#7DD3FC";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.92)";
+          p["text-halo-width"] = 1.5;
+        } else if (id === "poi_transit"){
+          p["text-color"] = "#93C5FD";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.94)";
+          p["text-halo-width"] = 1.5;
+        } else if (/^poi_/.test(id) || id === "airport"){
+          p["text-color"] = "#CBD5E1";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.92)";
+          p["text-halo-width"] = 1.4;
+        } else if (id === "highway-name-path"){
+          p["text-color"] = "#94A3B8";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.90)";
+          p["text-halo-width"] = 1.2;
+        } else if (id === "highway-name-minor" || id === "highway-name-major"){
+          p["text-color"] = "#CBD5E1";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.94)";
+          p["text-halo-width"] = 1.5;
+        } else if (/^label_/.test(id)){
+          p["text-color"] = (id === "label_other" || id === "label_state") ? "#CBD5E1" : "#F1F5F9";
+          p["text-halo-color"] = "rgba(11, 18, 32, 0.96)";
+          p["text-halo-width"] = 1.6;
+        } else if (/road_one_way_arrow/.test(id)){
+          p["icon-opacity"] = 0.45;
+        }
+      }
+    }
+    return out;
+  }
+
+  async function resolveOnlineStyleForTheme(){
+    const baseUrl = getOnlineStyleUrl();
+    const isDark = document.documentElement.dataset.theme === "dark";
+    const isLiberty = baseUrl === "https://tiles.openfreemap.org/styles/liberty";
+    if (!isLiberty) return baseUrl;
+    if (!isDark){
+      return _cachedLibertyStyleJson ? JSON.parse(JSON.stringify(_cachedLibertyStyleJson)) : baseUrl;
+    }
+    if (_cachedDarkLibertyStyleJson) return JSON.parse(JSON.stringify(_cachedDarkLibertyStyleJson));
+    if (!_cachedLibertyStyleJson){
+      if (!_libertyStyleFetchPromise){
+        _libertyStyleFetchPromise = fetch(baseUrl, { mode: "cors", credentials: "omit" })
+          .then(r => r.ok ? r.json() : null)
+          .catch(() => null)
+          .finally(() => { _libertyStyleFetchPromise = null; });
+      }
+      const fetched = await _libertyStyleFetchPromise;
+      if (fetched && Array.isArray(fetched.layers)) _cachedLibertyStyleJson = fetched;
+    }
+    if (_cachedLibertyStyleJson){
+      _cachedDarkLibertyStyleJson = buildDarkLibertyStyle(_cachedLibertyStyleJson);
+      if (_cachedDarkLibertyStyleJson) return JSON.parse(JSON.stringify(_cachedDarkLibertyStyleJson));
+    }
+    return "https://tiles.openfreemap.org/styles/fiord";
+  }
+
+  async function applyOnlineThemeStyle(){
+    if (!map || state.offlinePack || state.layer !== "street") return;
+    const wantKey = getOnlineStyleKey();
+    if (!wantKey || wantKey === lastAppliedOnlineStyleUrl) return;
+    const seq = ++_onlineStyleSwitchSeq;
+    lastAppliedOnlineStyleUrl = wantKey;
+    try {
+      const styleSpec = await resolveOnlineStyleForTheme();
+      if (seq !== _onlineStyleSwitchSeq || !map || state.offlinePack || state.layer !== "street") return;
+      map.setStyle(styleSpec, { diff: false });
+    } catch (e) {}
+  }
+
+  function syncCompassVisibility(){
+    const bn = $("btn-north");
+    if (!bn || !map || typeof map.getBearing !== "function") return;
+    const brg = map.getBearing();
+    bn.classList.toggle("is-rotated", Math.abs(brg) > 1.5);
+    const bnSvg = bn.querySelector("svg");
+    if (bnSvg) setContinuousRotation(bnSvg, -brg);
+  }
+  window.addEventListener("indoorstep-theme-change", () => {
+    if (!map || !state.mapReady || state.offlinePack || state.layer !== "street") return;
+    applyOnlineThemeStyle();
+  });
 
   function mercatorBearingDeg(lon1, lat1, lon2, lat2){
     const rad = Math.PI / 180;
@@ -9770,7 +9964,7 @@
       if (!map){
         await initMap(style, pack);
       } else {
-        map.setStyle(style);
+        map.setStyle(style, { diff: false });
         state.mapReady = true;
         setLayer("street");
         if (jumpToPack && pack.kind === "vector-country" && Array.isArray(pack.bbox) && pack.bbox.length === 4){
@@ -9792,7 +9986,9 @@
   async function switchToLiveOnline(){
     state.offlinePack = null;
     if (map){
-      map.setStyle(getOnlineStyleUrl());
+      lastAppliedOnlineStyleUrl = getOnlineStyleKey();
+      const styleSpec = await resolveOnlineStyleForTheme();
+      map.setStyle(styleSpec, { diff: false });
       setLayer("street");
       renderUI(false);
     } else {
@@ -9882,7 +10078,8 @@
       }
     }
     state.offlinePack = initialPack;
-    const styleToUse = initialStyle || getOnlineStyleUrl();
+    const styleToUse = initialStyle || await resolveOnlineStyleForTheme();
+    if (!initialStyle) lastAppliedOnlineStyleUrl = getOnlineStyleKey();
 
     // Mobile & Low-Memory GPU hardening: cap 3x DPR to 1.5x on mobile (-44% pixels vs 2x, -75% vs 3x) or 1.25x in Low-Memory mode
     const lowMem = isLowMemMode();
@@ -9963,7 +10160,7 @@
         }
         if (map && (state.indoorPack || state.bootTargetPackId || state.bootPackLoading)){
           try {
-            map.setStyle(buildOfflineIndoorBlankStyle());
+            map.setStyle(buildOfflineIndoorBlankStyle(), { diff: false });
             return;
           } catch (_) {}
         }
@@ -10011,8 +10208,31 @@
       _wayfindSavedPoiVis.clear();
       overtureSourceReady = false;
       ensureIndoorStepLayers();
-      updateMapOverlays(false);
-      // If a single slow tile/glyph stalls map.on("load") on mobile 4G, promote cleanly once the vector style is live.
+      syncCompassVisibility();
+      // Promote mapReady immediately once the vector style is loaded so indoor floor boxes render on frame 1
+      // instead of waiting up to 2.5s for external basemap tiles/glyphs to finish downloading.
+      if (!mapLoadFinalized){
+        finalizeMapLoad();
+      } else {
+        const collapseAttrib = () => {
+          try { document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(el => el.classList.remove("maplibregl-compact-show")); } catch (_) {}
+        };
+        collapseAttrib();
+        setTimeout(collapseAttrib, 250);
+        try { if (typeof syncIndoorMapView === "function") syncIndoorMapView(); } catch (e) {}
+        try { if (typeof refreshIndoorThemePaint === "function") refreshIndoorThemePaint(); } catch (e) {}
+        try {
+          if (!state.offlinePack && navigator.onLine !== false && !(getActiveIndoorPack() && !state.indoorHidden)){
+            ensureUkOsBuildingsLayer();
+            if (state.view3D){
+              ensureOutdoor3dBuildingsLayer();
+              setBasemap3dBuildingsHidden(false);
+            }
+          }
+        } catch (e) {}
+        try { updateMapOverlays(false); } catch (e) {}
+      }
+      // Safety guard in case an async style transition still needs finalizeMapLoad()
       if (!mapLoadFinalized && !styleLoadedGuardTimer){
         styleLoadedGuardTimer = setTimeout(() => {
           styleLoadedGuardTimer = null;
@@ -10078,9 +10298,14 @@
       }
       ensureIndoorStepLayers();
       // Keep OSM attribution collapsed to a tiny bottom-right (i) button cleanly
-      try {
-        document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(el => el.classList.remove("maplibregl-compact-show"));
-      } catch(e){}
+      const collapseCompactAttrib = () => {
+        try { document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(el => el.classList.remove("maplibregl-compact-show")); } catch (e) {}
+      };
+      collapseCompactAttrib();
+      setTimeout(collapseCompactAttrib, 250);
+      if (typeof map.once === "function"){
+        map.once("idle", collapseCompactAttrib);
+      }
       syncDesktopMapPadding();
       syncView3DButton();
       if (state._pendingPackFocus && isFinite(state._pendingPackFocus.lat) && isFinite(state._pendingPackFocus.lon)){
@@ -10524,8 +10749,7 @@
       map.on("rotate", () => {
         if (typeof syncLiveYouPuckRotation === "function") syncLiveYouPuckRotation();
         scheduleRouteBadgePlacements();
-        const bnSvg = $("btn-north") && $("btn-north").querySelector("svg");
-        if (bnSvg && typeof map.getBearing === "function") setContinuousRotation(bnSvg, -map.getBearing());
+        syncCompassVisibility();
       });
       map.on("pitch", () => {
         scheduleRouteBadgePlacements();
@@ -10547,7 +10771,7 @@
           _isMapDraggingCls = false;
           document.body.classList.remove("is-map-dragging");
         }
-        const g = map.getSource("istep-grid"); if (g) g.setData(buildGridGeoJson());
+        const g = map.getSource("istep-grid"); if (g && !(getActiveIndoorPack() && !state.indoorHidden)) g.setData(buildGridGeoJson());
         if (map.getZoom() >= 5 && (!getActiveIndoorPack() || state.indoorHidden)){
           try {
             const mc = map.getCenter();
@@ -10559,6 +10783,7 @@
         if (typeof syncPoiForCurrentLocation === "function") syncPoiForCurrentLocation();
         if (typeof syncNearbyVenueDiscovery === "function" && !state.bootPackLoading && !state.bootNetworkFetchInFlight && !document.body.classList.contains("has-wayfind")) syncNearbyVenueDiscovery({ allowAutoActivate: true });
         if (typeof syncSearchThisAreaPill === "function") syncSearchThisAreaPill();
+        syncCompassVisibility();
         scheduleRouteBadgePlacements();
         scheduleIndoorMarkerRefresh();
         if (typeof scheduleNavCameraSave === "function") scheduleNavCameraSave();
@@ -10569,15 +10794,6 @@
         if (indoorMap.getLastIndoorZoomLod() !== nowZoomTier && getActiveIndoorPack() && !state.indoorHidden){
           syncIndoorMapView();
         }
-        if (state.layer !== "radar" && $("mode-txt")){
-          const zHint = map.getZoom() < 17.2
-            ? (useImperialUnits() ? "Zoom in for 11 ft grid" : "Zoom in for 3.33 m grid")
-            : (useImperialUnits() ? "Tap any 11 ft square" : "Tap any 3.33 m square");
-          const lbl = state.offlinePack
-            ? ("Offline Streets: " + state.offlinePack.name)
-            : (state.layer === "sat" ? "Satellite" : "OpenFreeMap Vector");
-          $("mode-txt").textContent = lbl + " · " + zHint;
-        }
       });
 
       setLayer("street");
@@ -10587,8 +10803,10 @@
       if (state.indoorPack && !state.indoorHidden && state.indoorPack.center){
         renderUI(false);
         setTimeout(() => {
-          if (bootStops && typeof fitRouteBounds === "function" && !$("wayfind-modal").classList.contains("show")){
-            fitRouteBounds(bootStops.map(s => [s.lon, s.lat]));
+          const dirBootActive = Boolean(document.body.classList.contains("has-dir-mode") && state.lastScan && state.savedTarget && isFinite(state.lastScan.lon) && isFinite(state.savedTarget.lon));
+          if ((bootStops || dirBootActive) && typeof fitRouteBounds === "function" && !$("wayfind-modal").classList.contains("show")){
+            const ptsBoot = bootStops ? bootStops.map(s => [s.lon, s.lat]) : [[state.lastScan.lon, state.lastScan.lat], [state.savedTarget.lon, state.savedTarget.lat]];
+            fitRouteBounds(ptsBoot);
           } else {
             const b = getPackBounds(state.indoorPack);
             const spanDeg = b ? Math.max(b.maxLon - b.minLon, b.maxLat - b.minLat) : 0;
@@ -10916,10 +11134,10 @@
     clothes: ["fashion", "clothing", "apparel", "zara", "hm", "next", "primark", "uniqlo", "riverisland", "newlook", "marks", "spencer", "tkmaxx", "mango", "pullbear", "bershka", "stradivarius", "fatface", "whitecompany", "superdry", "hollister", "gap", "levis", "jd", "jdsports", "sportsdirect", "decathlon", "urbanoutfitters", "reiss", "allsaints", "cos", "monsoon", "quiz", "subdued"],
     clothing: ["fashion", "clothes", "apparel", "zara", "hm", "next", "primark", "uniqlo", "riverisland", "newlook", "marks", "spencer", "tkmaxx", "mango", "fatface", "whitecompany", "superdry", "levis", "jd", "sportsdirect"],
     fashion: ["fashion", "clothing", "clothes", "apparel", "zara", "hm", "next", "primark", "uniqlo", "riverisland", "newlook", "marks", "spencer", "tkmaxx", "mango", "pullbear", "bershka", "fatface", "whitecompany", "superdry", "reiss", "allsaints", "cos"],
-    dress: ["zara", "hm", "next", "riverisland", "newlook", "mango", "monsoon", "quiz", "phaseeight", "hobbs", "karenmillen", "marks", "spencer", "primark", "tkmaxx", "fashion"],
-    jeans: ["levis", "zara", "hm", "next", "riverisland", "newlook", "primark", "uniqlo", "mango", "pullbear", "superdry", "tkmaxx", "fashion"],
-    jacket: ["zara", "hm", "next", "uniqlo", "superdry", "northface", "mountainwarehouse", "trespass", "decathlon", "primark", "tkmaxx", "marks", "spencer", "fashion"],
-    coat: ["zara", "hm", "next", "uniqlo", "marks", "spencer", "mango", "superdry", "northface", "primark", "tkmaxx", "fashion"],
+    dress: ["dress", "dresses", "zara", "hm", "h&m", "next", "riverisland", "newlook", "mango", "monsoon", "quiz", "phaseeight", "hobbs", "karenmillen", "marks", "spencer", "primark", "tkmaxx", "pomelo", "bershka", "stradivarius"],
+    jeans: ["jeans", "denim", "levis", "levi", "wrangler", "lee", "guess", "gap", "zara", "hm", "h&m", "uniqlo", "next", "riverisland", "newlook", "primark", "mango", "pullbear", "bershka", "stradivarius", "superdry", "tkmaxx", "cottonon", "giordano"],
+    jacket: ["jacket", "jackets", "zara", "hm", "h&m", "next", "uniqlo", "superdry", "northface", "mountainwarehouse", "trespass", "decathlon", "primark", "tkmaxx", "marks", "spencer", "pullbear", "bershka"],
+    coat: ["coat", "coats", "zara", "hm", "h&m", "next", "uniqlo", "marks", "spencer", "mango", "superdry", "northface", "primark", "tkmaxx"],
     sportswear: ["jd", "jdsports", "sportsdirect", "decathlon", "nike", "adidas", "lululemon", "gymshark", "sweatybetty", "underarmour", "footlocker", "sports"],
     "gym clothes": ["jd", "jdsports", "sportsdirect", "decathlon", "nike", "adidas", "lululemon", "sweatybetty", "primark", "hm", "sports"],
     underwear: ["marks", "spencer", "victoriassecret", "bouxavenue", "annsummers", "calzedonia", "intimissimi", "primark", "next", "hm", "uniqlo"],
@@ -10997,6 +11215,9 @@
   };
   const SEARCH_SYN_KEYS = Object.keys(SEARCH_SYNONYMS);
 
+  const MAIN_MULTILANG_QUESTION_RE = /^(?:where|what|which|how|can\s+i|do\s+you|is\s+there|are\s+there|find|nearest|closest|any|best|good|cheap|open|i\s+need|i\s+want|looking\s+for|places?\s+to|show\s+me|get\s+me|need|want|buy|get|wo\b|was\b|welche[rnms]?\b|kann\s+ich|suche\b|kaufen\b|di\s+mana|dimana\b|beli\b|cari\b|ada\b|où\b|ou\s+puis|quel(?:le)?s?\b|puis-je|acheter\b|trouver\b|dónde\b|donde\b|qué\b|puedo\b|comprar\b|buscar\b|onde\b|posso\b|procurar\b|dove\b|comprare\b|cercare\b|nerede\b|nasıl\b|alabilirim\b)/i;
+  const MAIN_NONLATIN_QUESTION_RE = /(?:^\s*(?:أين|اين|وين|كيف|أشتري|اريد|أريد)|どこ|探す|買う|哪里|在哪|买|找|어디|찾|사)/;
+
   function isBroadCategoryOrIntentQuery(rawQ){
     const q = String(rawQ || "").trim().toLowerCase().replace(/[?!.,]+$/g, "").replace(/\s+/g, " ");
     if (!q || q.length < 2) return false;
@@ -11005,7 +11226,7 @@
       const scopedPk = getActiveIndoorPack();
       if (scopedPk && isNamedPlaceQuery(rawQ, scopedPk)) return false;
     }
-    if (/^(?:where|find|nearest|closest|any|best|good|cheap|open|i\s+need|i\s+want|looking\s+for|places?\s+to|show\s+me|get\s+me)\b/.test(q)) return true;
+    if (MAIN_MULTILANG_QUESTION_RE.test(q) || MAIN_NONLATIN_QUESTION_RE.test(q)) return true;
     const stripped = q.replace(/^(?:a|an|the|some|nearest|closest)\s+/, "");
     if (SEARCH_SYNONYMS[stripped] || SEARCH_SYNONYMS[stripped.replace(/\s+/g, "")]) return true;
     if (stripped.length >= 4 && !/\s/.test(stripped)){
@@ -11818,13 +12039,22 @@
     return names.some(n => n && SS.compactPlaceKey(String(n).replace(/\([^)]*\)/g, " ")) === key);
   }
 
-  // Generic words such as "toilet" exist all over the world, so only results near the map are useful
-  function geoResultsNearMap(q, results){
-    if (!isBroadCategoryOrIntentQuery(q)) return results;
-    const c = map && map.getCenter ? map.getCenter() : null;
-    const at = c ? { lat: c.lat, lon: c.lng } : { lat: state.lat, lon: state.lon };
-    if (!isFinite(at.lat) || !isFinite(at.lon)) return results;
-    return results.map(r => ({ r, d: CP.haversineMeters(at.lat, at.lon, r.lat, r.lon) })).filter(x => x.d <= 50000).sort((a, b) => a.d - b.d).map(x => x.r);
+  // Generic words such as "toilet" or outside-venue nearby fallbacks must stay genuinely near the venue/map (never another country!)
+  function geoResultsNearMap(q, results, opts){
+    const o = opts || {};
+    const forceNear = Boolean(o.forceNearby);
+    if (!forceNear && !isBroadCategoryOrIntentQuery(q)) return results;
+    const c = (isFinite(o.refLat) && isFinite(o.refLon))
+      ? { lat: o.refLat, lon: o.refLon }
+      : ((map && map.getCenter) ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: state.lat, lon: state.lon });
+    if (!isFinite(c.lat) || !isFinite(c.lon)) return results;
+    const capM = Number(o.maxDistM) || (forceNear ? 20000 : 50000);
+    return results
+      .filter(r => r && isFinite(r.lat) && isFinite(r.lon))
+      .map(r => ({ r, d: CP.haversineMeters(c.lat, c.lon, r.lat, r.lon) }))
+      .filter(x => x.d <= capM)
+      .sort((a, b) => a.d - b.d)
+      .map(x => Object.assign({}, x.r, { _distM: x.d }));
   }
 
   async function runSearch(raw){
@@ -12767,8 +12997,9 @@
           rowsHtml.push('<div class="ac-sec-hdr"><span aria-hidden="true">&#x1F310;</span><span>Outside ' + escapeHtml(shortVenueLabel(indPack)) + '</span></div>');
         }
         for (const m of extraGeo){
-          const sub = m.detail ? (" · " + m.detail.split(",").slice(0, 2).join(", ")) : "";
-          rowsHtml.push('<button class="ac-row" type="button" data-exact="1" data-geo="1" data-lat="' + m.lat + '" data-lon="' + m.lon + '" data-nm="' + escapeHtml(m.name) + '"><span>📍 <strong>' + highlightSearchText(m.name, v) + '</strong><small style="color:var(--muted)">' + escapeHtml(sub.slice(0, 56)) + '</small></span><span class="ac-code">OUTSIDE</span></button>');
+          const dLbl = (isFinite(m._distM) && m._distM < 2e7) ? (" · " + formatSearchDist(m._distM)) : "";
+          const sub = (m.detail ? (" · " + m.detail.split(",").slice(0, 2).join(", ")) : "") + dLbl;
+          rowsHtml.push('<button class="ac-row" type="button" data-exact="1" data-geo="1" data-lat="' + m.lat + '" data-lon="' + m.lon + '" data-nm="' + escapeHtml(m.name) + '"><span>📍 <strong>' + highlightSearchText(m.name, v) + '</strong><small style="color:var(--muted)">' + escapeHtml(sub.slice(0, 64)) + '</small></span><span class="ac-code">OUTSIDE</span></button>');
         }
       }
       const localRouteCombos = indPack ? parseScopedRouteCombinations(v, indPack, 6) : [];
@@ -12779,9 +13010,11 @@
       }
       const hasMatchRows = rowsHtml.length > 0;
       const isOutQ = Boolean(indPack && localRoomHits === 0 && looksOutdoorPlaceQuery(v));
-      if (indPack && navigator.onLine !== false && v.length >= 2 && !isOutQ && (localRoomHits === 0 || isBroadCat || /\s/.test(v))){
-        const concBtnHtml = '<button class="ac-row is-concierge" type="button" data-ai-concierge-q="' + escapeHtml(v) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(v) + '&rdquo;<small style="display:block;margin-top:2px">Find best matching room or tips inside ' + escapeHtml(shortVenueLabel(indPack)) + '</small></span><span class="ac-code">AI</span></button>';
-        if ((localRoomHits === 0 || isBroadCat) && !localRouteCombos.length) rowsHtml.unshift(concBtnHtml);
+      const topPickScore = allPicked.length > 0 ? (Number(allPicked[0].score) || 0) : 0;
+      const isQuestionOrItem = Boolean(isBroadCat || MAIN_MULTILANG_QUESTION_RE.test(v) || MAIN_NONLATIN_QUESTION_RE.test(v));
+      if (indPack && navigator.onLine !== false && v.length >= 2 && !isOutQ && (localRoomHits === 0 || isQuestionOrItem || topPickScore < 98)){
+        const concBtnHtml = '<button class="ac-row is-concierge" type="button" data-ai-concierge-q="' + escapeHtml(v) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(v) + '&rdquo;<small style="display:block;margin-top:2px">Find best matching shops &amp; floors inside ' + escapeHtml(shortVenueLabel(indPack)) + '</small></span><span class="ac-code">Ask AI &rarr;</span></button>';
+        if ((localRoomHits === 0 || isQuestionOrItem || topPickScore < 85) && !localRouteCombos.length) rowsHtml.unshift(concBtnHtml);
         else if (localRouteCombos.length) rowsHtml.splice(1, 0, concBtnHtml);
         else rowsHtml.push(concBtnHtml);
       }
@@ -12802,18 +13035,21 @@
     }
     renderAcRows(null, false);
 
-    // Live online street/station suggestions: auto-runs both outside venues AND as a clean "Outside <Venue>" fallback when 0 indoor matches exist
-    if (window.IndoorStepGeocode && navigator.onLine !== false && v.length >= 3 && localRoomHits === 0 && allPicked.length === 0 && (!indPack || !isBroadCategoryOrIntentQuery(v)) && !detectEmergencyQueryClient(v)){
+    // Live online street/station suggestions: auto-runs outside venues AND as a strictly NEARBY (<= 20 km) "Outside <Venue>" fallback when 0 indoor matches exist (never for indoor questions/product queries!)
+    const isMainQuestion = MAIN_MULTILANG_QUESTION_RE.test(v) || MAIN_NONLATIN_QUESTION_RE.test(v);
+    if (window.IndoorStepGeocode && navigator.onLine !== false && v.length >= 3 && localRoomHits === 0 && allPicked.length === 0 && (!indPack || !isBroadCategoryOrIntentQuery(v)) && (!indPack || !isMainQuestion) && !detectEmergencyQueryClient(v)){
       const mySeq = acGeoSeq;
       acGeoTimer = setTimeout(async () => {
         try {
           const isGeneric = isBroadCategoryOrIntentQuery(v);
           const biasC = (indPack && indPack.center && isFinite(indPack.center.lat))
             ? { lat: indPack.center.lat, lng: indPack.center.lon }
-            : ((isGeneric && map && map.getCenter) ? map.getCenter() : null);
-          const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(v).query : v, biasC ? { lat: biasC.lat, lon: biasC.lng, limit: 4 } : { limit: 4 });
+            : ((map && map.getCenter) ? map.getCenter() : null);
+          const geo = await window.IndoorStepGeocode.searchOnline(isGeneric ? searchIntentOf(v).query : v, biasC ? { lat: biasC.lat, lon: biasC.lng, limit: 5 } : { limit: 5 });
           if (mySeq !== acGeoSeq || $("q-in").value.trim() !== v) return;
-          const nearGeo = (geo && geo.ok && Array.isArray(geo.results)) ? geoResultsNearMap(v, geo.results) : [];
+          const nearGeo = (geo && geo.ok && Array.isArray(geo.results))
+            ? geoResultsNearMap(v, geo.results, indPack ? { forceNearby: true, refLat: biasC ? biasC.lat : state.lat, refLon: biasC ? biasC.lng : state.lon, maxDistM: 20000 } : undefined)
+            : [];
           if (nearGeo.length){
             renderAcRows(nearGeo, false);
           }
@@ -12872,6 +13108,7 @@
   function buildConciergeRequestPayload(qTxt, pk){
     const lang = (I18N && I18N.getLang) ? I18N.getLang() : "en";
     const stepFree = Boolean(state.stepFree);
+    const vpreview = (state && state.vpreviewToken) ? String(state.vpreviewToken).trim() : undefined;
     const rawSpots = (pk && Array.isArray(pk.spots)) ? pk.spots : [];
     const isHostedPack = isHostedRegistryPack(pk);
     if (isHostedPack && rawSpots.length > 250){
@@ -12879,6 +13116,7 @@
         query: qTxt,
         lang,
         stepFree,
+        vpreview,
         packId: pk.id,
         pack: { id: pk.id, name: pk.name, outages: pk.outages || null }
       };
@@ -12903,6 +13141,7 @@
       query: qTxt,
       lang,
       stepFree,
+      vpreview,
       packId: (pk && pk.id) || undefined,
       pack: { id: pk && pk.id, name: pk && pk.name, outages: (pk && pk.outages) || null, spots: slimSpots }
     };
@@ -13378,15 +13617,6 @@
       if (ui && ui.writeQrNfcPlaque) await ui.writeQrNfcPlaque();
     });
   }
-  if ($("pin-copy-inline")){
-    $("pin-copy-inline").addEventListener("click", ev => {
-      ev.stopPropagation();
-      copyText(activeCode(), state.localMode ? "10-char Local IndoorStep Code" : "15-char IndoorStep Code");
-      const btn = $("pin-copy-inline");
-      btn.classList.add("copied");
-      setTimeout(() => btn.classList.remove("copied"), 1300);
-    });
-  }
   if ($("drv-note")) $("drv-note").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.copyDeliveryNote) ui.copyDeliveryNote(); });
   if ($("drv-wo")) $("drv-wo").addEventListener("click", async () => { const ui = await ensureSecondaryUiReady(); if (ui && ui.copyCmmsWorkOrder) ui.copyCmmsWorkOrder(); });
 
@@ -13599,7 +13829,6 @@
   if ($("embed-iframe-copy")) $("embed-iframe-copy").addEventListener("click", () => copyText($("embed-iframe-in").value, "Embed HTML"));
 
   if ($("act-share")) $("act-share").addEventListener("click", () => openShareModal("link"));
-  if ($("act-qr")) $("act-qr").addEventListener("click", () => openShareModal("qr"));
 
   // PIN CARD QUICK CONTROLS (CLOSE, 1-TAP FLOORS, CUSTOM ROW, SAVE FAV)
   // Clicking × dismisses the card in place at the current map view (never history.back() teleporting to a stale pre-GPS/pre-pan Spot X!).
@@ -13982,10 +14211,11 @@
     const validGpsHeading = Number.isFinite(heading) && heading >= 0 && heading <= 360 && (
       hasSpeedNum ? speed >= 0.5 : !(speed === null && heading === 0)
     );
+    const compassFreshNav = Boolean(_compassOrientActive && state.hasCompass && Number.isFinite(state.heading) && state.compassAt && (Date.now() - state.compassAt) <= 8000);
     if (validGpsHeading){
       state.gpsMoveHeading = ((heading % 360) + 360) % 360;
       state.gpsMoveAt = Date.now();
-      if (!state.hasCompass) state.heading = state.gpsMoveHeading;
+      if (!compassFreshNav) state.heading = state.gpsMoveHeading;
       _lastGpsCourseLat = lat; _lastGpsCourseLon = lon;
     } else if (prevLat !== null && prevLon !== null){
       const stepDeltaM = CP.haversineMeters(prevLat, prevLon, lat, lon);
@@ -13994,7 +14224,7 @@
         if (cog !== null){
           state.gpsMoveHeading = cog;
           state.gpsMoveAt = Date.now();
-          if (!state.hasCompass) state.heading = cog;
+          if (!compassFreshNav) state.heading = cog;
         }
         _lastGpsCourseLat = lat; _lastGpsCourseLon = lon;
       }
@@ -14030,12 +14260,17 @@
         state.gpsMode = "indoor-locked";
         updateLiveGpsOverlay();
         renderTargetBar();
+        scheduleWfSuggestedSyncRefresh(false);
         return;
       }
     }
 
     // Smoothly project & glide live blue puck + heading cone + accuracy ring along the path on EVERY GPS fix!
-    if (isFinite(accM) && accM > 40){ updateLiveGpsOverlay(); return; } // Ignore very coarse urban-canyon/indoor drift
+    if (isFinite(accM) && accM > 40){
+      updateLiveGpsOverlay();
+      if (accM <= 80) scheduleWfSuggestedSyncRefresh(false);
+      return;
+    } // Ignore very coarse urban-canyon/indoor drift for blue dot, but still refine corridor range suggestions up to 80 m!
     state.gpsMode = "outdoor-live";
 
     const pts = buildRoutePointList();
@@ -14048,24 +14283,31 @@
     const liveSnap = projectLiveGpsOntoRoute(lat, lon, accM, pts, { activeStep, activePack });
     state.liveGpsRouteSnap = liveSnap;
     updateLiveGpsOverlay();
+    if (wfOpen) scheduleWfSuggestedSyncRefresh(false);
 
-    // Multi-stop Outdoor Auto-Arrival & Path Progression (works for both originMode === "step1" and "gps"!)
+    // Multi-stop Outdoor Auto-Arrival & Path Progression (strictly gated on outdoor U0 horizontal legs so 2D GPS NEVER skips a lift descent or declares arrival while still upstairs!)
     if (ch && Array.isArray(ch.stops) && ch.stops.length >= 2){
       const curArrIdx = (ch.originMode === "step1" && ch.arrivedIdx >= 0) ? ch.arrivedIdx : 0;
       const curStopEnd = (activeStep && isFinite(activeStep.endStopIdx)) ? activeStep.endStopIdx : (ch.stops.length - 1);
-      // 1. Check arrival at final destination or any upcoming major ground/outdoor step endpoint / entrance (<= 15 m)
+      const curStopFl = String((ch.stops[curArrIdx] && ch.stops[curArrIdx].floor) || "U0").toUpperCase();
+      const onVerticalStep = Boolean(activeStep && (activeStep.kind === "lift" || activeStep.kind === "stairs" || activeStep.kind === "escalator" || activeStep.kind === "ramp"));
+      // 1. Check arrival at upcoming ground/outdoor step endpoint or entrance (<= 15 m, strictly outdoors on U0!)
       let majorHitIdx = -1;
-      for (let k = curArrIdx + 1; k < ch.stops.length; k++){
-        const st = ch.stops[k];
-        if (!st || !isFinite(st.lat) || !isFinite(st.lon)) continue;
-        const stFl = String(st.floor || "U0").toUpperCase();
-        if (stFl !== "U0") break; // Never auto-arrive upper/basement stops from 2D GPS
-        const isFinal = k === ch.stops.length - 1;
-        const isMajor = isFinal || k === curStopEnd || st.role === "entrance" || st.role === "exit" ||
-          (state.savedTarget.smartRoute && state.savedTarget.smartRoute.twoPhase && k === state.savedTarget.smartRoute.indoorEntryIdx);
-        const dSt = CP.haversineMeters(lat, lon, st.lat, st.lon);
-        if (isMajor && dSt <= 15 && (!isFinite(accM) || accM <= 28)){
-          majorHitIdx = k;
+      if (!insideRoof && curStopFl === "U0" && !onVerticalStep){
+        const maxLookIdx = Math.min(ch.stops.length - 1, curStopEnd);
+        for (let k = curArrIdx + 1; k <= maxLookIdx; k++){
+          const st = ch.stops[k];
+          if (!st || !isFinite(st.lat) || !isFinite(st.lon)) continue;
+          const stFl = String(st.floor || "U0").toUpperCase();
+          if (stFl !== "U0") break; // Never auto-arrive upper/basement stops from 2D GPS
+          const isFinal = k === ch.stops.length - 1;
+          const isMajor = isFinal || k === curStopEnd || st.role === "entrance" || st.role === "exit" ||
+            (state.savedTarget.smartRoute && state.savedTarget.smartRoute.twoPhase && k === state.savedTarget.smartRoute.indoorEntryIdx);
+          const dSt = CP.haversineMeters(lat, lon, st.lat, st.lon);
+          if (isMajor && dSt <= 15 && (!isFinite(accM) || accM <= 28)){
+            majorHitIdx = k;
+            break;
+          }
         }
       }
       if (majorHitIdx > curArrIdx){
@@ -14602,15 +14844,16 @@
       }
     } else {
       const dirEl = $("dir-panel");
-      const dirOpen = Boolean(dirEl && dirEl.classList.contains("show") && getComputedStyle(dirEl).display !== "none");
-      const panelW = dirOpen ? Math.min(Math.round(mapW * 0.44), Math.max(420, Math.round(dirEl.getBoundingClientRect().width + 52))) : 88;
+      const dirOpen = Boolean(document.body.classList.contains("has-dir-mode") || (dirEl && dirEl.classList.contains("show") && getComputedStyle(dirEl).display !== "none"));
+      const dirW = (dirEl && dirEl.getBoundingClientRect().width) || 392;
+      const panelW = dirOpen ? Math.min(Math.round(mapW * 0.48), Math.max(496, Math.round(dirW + 96))) : 88;
       const qrEl = $("desk-phone-qr");
       const qrOpen = Boolean(qrEl && qrEl.classList.contains("is-ready") && !qrEl.classList.contains("is-collapsed") && getComputedStyle(qrEl).display !== "none");
       const farSidePad = qrOpen ? 182 : 76;
       leftPad = isRtlDoc ? farSidePad : panelW;
       rightPad = isRtlDoc ? panelW : farSidePad;
       topPad = 82;
-      bottomPad = 80;
+      bottomPad = 92;
     }
     // Use closed-form Mercator zoom + easeTo (NEVER map.fitBounds with pitch > 0 or tall mobile sheets, which can underflow zoom to city scale!)
     const midLon = (minLon + maxLon) * 0.5, midLat = (minLat + maxLat) * 0.5;
@@ -14618,8 +14861,9 @@
     const spanLon = Math.max(minSpanDeg, (maxLon - minLon) + padLon * 2);
     const spanLat = Math.max(minSpanDeg, (maxLat - minLat) + padLat * 2);
     const cosLat = Math.max(0.2, Math.cos(midLat * Math.PI / 180));
-    const effW = Math.max(140, mapW - leftPad - rightPad);
-    const effH = Math.max(140, mapH - topPad - bottomPad);
+    const pitchScale = (typeof map.getPitch === "function" && map.getPitch() > 20) ? 0.85 : 1.0;
+    const effW = Math.max(140, (mapW - leftPad - rightPad) * pitchScale);
+    const effH = Math.max(140, (mapH - topPad - bottomPad) * pitchScale);
     const zLon = Math.log2((effW * 360) / (512 * spanLon));
     const zLat = Math.log2((effH * 360 * cosLat) / (512 * spanLat));
     const minIndoorZ = spanM <= 1200 ? 15.2 : 12.5;
@@ -14751,24 +14995,6 @@
     ensureSecondaryUiReady().then(loaded => { if (loaded && loaded.applyHubDirectory) loaded.applyHubDirectory(hub, fromQrScan, viaOverride); }).catch(() => {});
   }
 
-  function restorePrevTarget(){
-    if (!state.prevTarget) return;
-    const oldCur = state.savedTarget;
-    state.savedTarget = state.prevTarget;
-    state.prevTarget = (oldCur && oldCur.code !== state.savedTarget.code) ? oldCur : null;
-    persistTarget();
-    persistPrevTarget();
-    renderTargetBar();
-    updateMapOverlays(false);
-    if (typeof syncCompassOrientationListener === "function") syncCompassOrientationListener();
-    if (state.layer === "radar") drawRadar();
-    toast("↩ Restored target: " + (state.savedTarget.note || state.savedTarget.spot || state.savedTarget.code));
-    if ($("wayfind-modal").classList.contains("show") && state.lastScan) openWayfindModal();
-  }
-  if ($("wf-prev-btn")) $("wf-prev-btn").addEventListener("click", () => {
-    if (typeof switchWayfindTo2dDirections === "function") switchWayfindTo2dDirections();
-    else { closeWayfindModal({ restoreDir: false }); openHistoryDrawer(); }
-  });
   // Hub Picker Modal & Non-Destructive Conflict Choice Modal wiring
   if ($("hub-close")) $("hub-close").addEventListener("click", () => $("hub-modal").classList.remove("show"));
   if ($("hub-stepfree")) $("hub-stepfree").addEventListener("change", e => syncStepFreeToggles(e.target.checked, true));
@@ -14883,6 +15109,9 @@
     if (trustRes && trustRes.status === "invalid"){
       cls = "danger";
       msgs.push(tr("trust_tampered"));
+    } else if (trustRes && trustRes.status === "revoked"){
+      cls = "danger";
+      msgs.push("🚫 Revoked plaque signing key (" + (trustRes.keyId || "?") + "). Do not trust this sticker — verify the permanent sign!");
     } else if (anomalyRes && anomalyRes.alert){
       cls = anomalyRes.severity === "danger" ? "danger" : "warn";
       msgs.push(tr("trust_jump", { dist: (anomalyRes.distanceM ? fmtDist(anomalyRes.distanceM) : "") }) + (I18N && I18N.getLang() === "en" ? (" (" + anomalyRes.message + ")") : ""));
@@ -14912,7 +15141,7 @@
   function evaluatePlaqueTrustAsync(rawUrl, coords, viaMethod, anomalyRes){
     if (!TRUST || !TRUST.verifyPlaqueUrl){
       const rawS = String(rawUrl || "");
-      const needsTrust = /[?&](?:sig|p)=|^https?:\/\//i.test(rawS);
+      const needsTrust = /[?&](?:v|sig|p)=|^https?:\/\//i.test(rawS);
       if (needsTrust && window.__ISTEP_CHUNKS__ && window.__ISTEP_CHUNKS__.extras){
         ensureExtrasChunkLoaded().then(ok => {
           if (ok && TRUST && TRUST.verifyPlaqueUrl){
@@ -14930,7 +15159,8 @@
     }
     TRUST.verifyPlaqueUrl(rawUrl, coords).then(tRes => {
       renderTrustBanner(tRes, anomalyRes, viaMethod);
-      if (tRes && tRes.status === "invalid") toast("🚨 Forged or tampered plaque signature detected!");
+      if (tRes && tRes.status === "revoked") toast("🚫 This venue plaque signing key has been revoked!");
+      else if (tRes && tRes.status === "invalid") toast("🚨 Forged or tampered plaque signature detected!");
       else if (anomalyRes && anomalyRes.alert) toast("⚠️ Location jump alert (" + fmtDist(anomalyRes.distanceM) + "). Verify printed sign!");
     }).catch(() => {
       if (anomalyRes && anomalyRes.alert) renderTrustBanner(null, anomalyRes, viaMethod);
@@ -15326,10 +15556,12 @@
     pdrActive: false, pdrMeters: 0, pdrSteps: 0, inspectFloor: null, activeTurnLandmarks: []
   };
   const _nav3dInitDeps = () => ({
-    $, CP, I18N, state, wf3d, tr, fmtDist, toast, setWfStepStatus,
+    $, CP, I18N, state, wf3d, tr, fmtDist, toast, setWfStepStatus, escapeHtml,
     getMap: () => map,
     getWfDrag: () => wfDrag,
     getActiveIndoorPack: (...a) => getActiveIndoorPack(...a),
+    getDecodedPackSpots: (...a) => getDecodedPackSpots(...a),
+    isPointInsideBuildingRoof: (...a) => isPointInsideBuildingRoof(...a),
     isLandmarkOnlyPack: (...a) => isLandmarkOnlyPack(...a),
     getFloorPlanNavGeometry: (...a) => getFloorPlanNavGeometry(...a),
     resolveAreaRecommendedParking: (...a) => resolveAreaRecommendedParking(...a),
@@ -15351,6 +15583,17 @@
     updateWayfindCompass: (...a) => updateWayfindCompass(...a),
     toggleWfReanchor: (...a) => toggleWfReanchor(...a),
     stopWfWalkPreview: (...a) => stopWfWalkPreview(...a),
+    onPdrAutoAdvance: (liveStep) => {
+      const ch = getActiveRouteChain();
+      if (ch && liveStep && isFinite(liveStep.endStopIdx) && liveStep.endStopIdx < ch.stops.length){
+        resetWfPdrStepCounter(true);
+        state.wfPreviewStepIdx = -1;
+        markRouteStepArrived(liveStep.endStopIdx, "pdr");
+      }
+    },
+    onPdrProgress: (_meters, immediate) => {
+      scheduleWfSuggestedSyncRefresh(Boolean(immediate));
+    },
     VUX,
     getLiveYouMarker: () => liveYouMarker
   });
@@ -15374,6 +15617,9 @@
       s.onload = () => {
         if (window.IndoorStepNav3D && typeof window.IndoorStepNav3D.init === "function"){
           _nav3dImpl = window.IndoorStepNav3D.init(_nav3dInitDeps());
+          if ($("wayfind-modal") && $("wayfind-modal").classList.contains("show")){
+            try { _nav3dImpl.refreshWfSuggestedSyncBar(null); _nav3dImpl.autoStartWfPdrIfPermitted(); } catch (_) {}
+          }
           resolve(true);
         } else {
           _nav3dLoadPromise = null;
@@ -15405,6 +15651,11 @@
   const setWf3dExpanded = (...a) => _nav3dImpl ? _nav3dImpl.setWf3dExpanded(...a) : undefined;
   const handleWf3dSlabTap = (...a) => _nav3dImpl ? _nav3dImpl.handleWf3dSlabTap(...a) : false;
   const getWfPdrInterpolatedLatLon = (...a) => _nav3dImpl ? _nav3dImpl.getWfPdrInterpolatedLatLon(...a) : null;
+  const getWfPdrState = (...a) => _nav3dImpl && _nav3dImpl.getWfPdrState ? _nav3dImpl.getWfPdrState(...a) : null;
+  const syncWfPdrToPoint = (...a) => _nav3dImpl ? _nav3dImpl.syncWfPdrToPoint(...a) : false;
+  const refreshWfSuggestedSyncBar = (...a) => _nav3dImpl && _nav3dImpl.refreshWfSuggestedSyncBar ? _nav3dImpl.refreshWfSuggestedSyncBar(...a) : undefined;
+  const scheduleWfSuggestedSyncRefresh = (...a) => _nav3dImpl && _nav3dImpl.scheduleWfSuggestedSyncRefresh ? _nav3dImpl.scheduleWfSuggestedSyncRefresh(...a) : undefined;
+  const autoStartWfPdrIfPermitted = (...a) => _nav3dImpl ? _nav3dImpl.autoStartWfPdrIfPermitted(...a) : false;
   const syncWfPdrAndDeadlineMeta = (...a) => _nav3dImpl ? _nav3dImpl.syncWfPdrAndDeadlineMeta(...a) : undefined;
   const resetWfPdrStepCounter = (...a) => _nav3dImpl ? _nav3dImpl.resetWfPdrStepCounter(...a) : undefined;
   const stopWfPdrStepCounter = (...a) => _nav3dImpl ? _nav3dImpl.stopWfPdrStepCounter(...a) : undefined;
@@ -15415,17 +15666,12 @@
       const info = CP.parseVerticalInfo(fl);
       if (info){
         if (info.kind === "floor") return info.signedValue;
-        if (info.kind === "height") return Math.round((info.meters / 3.5) * 2) / 2;
+        if (info.kind === "height") return Math.round(((Number.isFinite(info.signedValue) ? info.signedValue : Number(info.value || 0)) / 3.5) * 2) / 2;
       }
     }
     const m = String(fl).toUpperCase().match(/^([UD])(\d+(?:\.\d+)?)$/);
     if (m) return (m[1] === "D" ? -1 : 1) * parseFloat(m[2]);
     return 0;
-  }
-
-  function formatFloorTag(val){
-    if (val === 0) return "G · Ground";
-    return val > 0 ? ("Fl " + val) : ("B" + Math.abs(val));
   }
 
   function getPackFloorMeta(flCode){
@@ -15831,12 +16077,13 @@
         const safeEscName = (raw) => (raw && !/\bstairs?\b/i.test(raw)) ? raw : "";
         const safeLiftName = (raw) => (raw && !/\b(stairs?|escalators?)\b/i.test(raw)) ? raw : "";
         const safeStairName = (raw) => (raw && /\b(stairs?|stairwell|stairway|staircase|steps?)\b/i.test(raw) && !/\b(lift|elevator|escalator)\b/i.test(raw)) ? raw : "";
-        const connName = isUnverified
+        const rawConnPicked = isUnverified
           ? "Floor Access"
           : (isRamp ? (rawConnA || rawConnB || "Step-Free Ramp")
             : (isEscalator
               ? (safeEscName(rawConnA) || safeEscName(rawConnB) || "Escalator")
               : (isStair ? (safeStairName(rawConnA) || safeStairName(rawConnB) || "Stairs") : (safeLiftName(rawConnA) || safeLiftName(rawConnB) || "Lift"))));
+        const connName = rawConnPicked.replace(/\s*\(?\bto\s+(?:level|floor)\s*(?:-?\d+|b\d+|g|ground)\b\)?/gi, "").replace(/\s{2,}/g, " ").trim() || rawConnPicked;
         const absFlRaw = Math.abs(flDiff);
         const absFl = absFlRaw > 0 ? absFlRaw : 1;
         const absFlDisp = Number.isInteger(absFl) ? String(absFl) : absFl.toFixed(1).replace(/\.0$/, "");
@@ -16231,7 +16478,7 @@
     const showIdx = state.wfPreviewStepIdx >= 0 ? state.wfPreviewStepIdx : state.wfActiveStepIdx;
     const curStep = (showIdx >= 0 && showIdx < steps.length) ? steps[showIdx] : null;
     const isLiveStep = state.wfPreviewStepIdx < 0 && showIdx === state.wfActiveStepIdx;
-    if (curStep && (curStep.kind === "lift" || curStep.kind === "stairs" || curStep.kind === "escalator")){
+    if (curStep && (curStep.kind === "lift" || curStep.kind === "stairs" || curStep.kind === "escalator" || curStep.kind === "ramp")){
       const vDeg = curStep.deltaFloors < 0 ? 180 : 0;
       setContinuousRotation($("wf-arrow"), vDeg);
       $("wf-arrow").classList.add("aligned");
@@ -16277,10 +16524,17 @@
     );
     const hasLiveHeading = compassFresh || hasGpsMove;
     const userHeading = preferGpsWalking ? state.gpsMoveHeading : (compassFresh ? state.heading : (hasGpsMove ? state.gpsMoveHeading : null));
-    const rel = (hasLiveHeading && userHeading !== null) ? (((targetBrg - userHeading) % 360 + 360) % 360) : ((targetBrg % 360 + 360) % 360);
+    const inMapNav = Boolean(typeof isWfMapLibreMode === "function" && isWfMapLibreMode());
+    const camBrgFallback = (!hasLiveHeading && isOffRouteRejoin)
+      ? (inMapNav
+        ? ((map && typeof map.getBearing === "function") ? map.getBearing() : 0)
+        : ((wf3d && Number.isFinite(wf3d.yaw)) ? ((wf3d.yaw * 180) / Math.PI) : 0))
+      : 0;
+    const rel = (hasLiveHeading && userHeading !== null)
+      ? (((targetBrg - userHeading) % 360 + 360) % 360)
+      : (isOffRouteRejoin ? (((targetBrg - camBrgFallback) % 360 + 360) % 360) : ((targetBrg % 360 + 360) % 360));
     const diff = Math.min(rel, 360 - rel);
     const aligned = hasLiveHeading && diff <= 20;
-    const inMapNav = Boolean(typeof isWfMapLibreMode === "function" && isWfMapLibreMode());
     setContinuousRotation($("wf-arrow"), rel);
     $("wf-arrow").classList.toggle("aligned", aligned);
     $("wf-ring").classList.toggle("aligned", aligned);
@@ -16408,7 +16662,7 @@
       if (isLiveStep && state.liveGpsRouteSnap && state.liveGpsRouteSnap.ok && state.liveGpsRouteSnap.snapped &&
           (Date.now() - (state.liveGpsRouteSnap.at || 0)) <= 30000 &&
           String(step.floor || "U0").toUpperCase() === "U0" &&
-          step.kind !== "lift" && step.kind !== "stairs" && step.kind !== "escalator" &&
+          step.kind !== "lift" && step.kind !== "stairs" && step.kind !== "escalator" && step.kind !== "ramp" &&
           isFinite(state.liveGpsRouteSnap.remainingStepM)){
         dispMeters = Math.max(1, Math.round(state.liveGpsRouteSnap.remainingStepM));
         dispWalkSteps = Math.max(1, Math.round(dispMeters / 0.72));
@@ -16532,6 +16786,8 @@
           thenStrip.hidden = true;
         }
       }
+      // Sensor-Fused Suggested Auto-Advance & Quick-Sync Strip (GPS Range + PDR Steps + Compass + Time/Speed Envelope)
+      refreshWfSuggestedSyncBar({ step, stops, isArrived, isPreview, destName });
       if ($("wf-sf-badge")) $("wf-sf-badge").hidden = !Boolean(state.stepFree);
       // Hide Floors multi-floor stack toggle on single-floor routes so camera controls stay clean
       const wfFlSet = new Set();
@@ -16606,10 +16862,16 @@
         $("wf-voice-btn").classList.remove("speaking");
         $("wf-voice-btn").innerHTML = WF_VOICE_SVG_ON;
       }
-      if (syncMapFloor && (step.floor || step.destFloor) && getActiveIndoorPack()){
-        // R6: On vertical steps (lift/escalator/stairs/ramp), stay on the BOARDING floor (step.floor) until the user confirms they changed floors!
-        const isVertStep = step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp";
-        setIndoorFloor(isVertStep ? (step.floor || step.destFloor) : (step.destFloor || step.floor));
+      if (syncMapFloor && getActiveIndoorPack()){
+        if (step.floor || step.destFloor){
+          // R6: On vertical steps (lift/escalator/stairs/ramp), stay on the BOARDING floor (step.floor) until the user confirms they changed floors!
+          const isVertStep = step.kind === "lift" || step.kind === "stairs" || step.kind === "escalator" || step.kind === "ramp";
+          setIndoorFloor(isVertStep ? (step.floor || step.destFloor) : (step.destFloor || step.floor));
+        } else if (step.isOutdoor || step.kind === "outdoor"){
+          setIndoorFloor("U0");
+        } else if (typeof refreshIndoorThemePaint === "function"){
+          refreshIndoorThemePaint();
+        }
       } else if (typeof refreshIndoorThemePaint === "function"){
         refreshIndoorThemePaint();
       }
@@ -17122,9 +17384,13 @@
     const liveIdx = rawArrIdx >= stops.length - 1
       ? steps.length
       : Math.max(0, steps.findIndex(st => st.endStopIdx > rawArrIdx));
+    const prevLiveIdx = state.wfActiveStepIdx;
     state.wfStops = stops;
     state.wfSteps = steps;
     state.wfActiveStepIdx = liveIdx < 0 ? steps.length : liveIdx;
+    if (state.wfActiveStepIdx !== prevLiveIdx || !state.wfStepEnteredAt){
+      state.wfStepEnteredAt = Date.now();
+    }
     state.wfPreviewStepIdx = -1;
 
     const activeStep = steps[Math.min(state.wfActiveStepIdx, Math.max(0, steps.length - 1))] || null;
@@ -17342,6 +17608,7 @@
     wf3d.userPanned = false;
     wf3d.inspectFloor = null;
     if (typeof resetWfPdrStepCounter === "function") resetWfPdrStepCounter(true);
+    if (activeStep && activeStep.kind !== "outdoor" && typeof autoStartWfPdrIfPermitted === "function") autoStartWfPdrIfPermitted();
     if (!wasWfOpen){
       wf3d.scene = null; // Fresh nav session: snap 3D camera directly to user's forward POV without spinning from an earlier route!
       wf3d.preNavPitch = (hasActiveMapLibreLayer() && typeof map.getPitch === "function") ? map.getPitch() : (state.indoor3D ? 48 : 0);
@@ -17831,6 +18098,32 @@
       markRouteStepArrived(targetStopIdx, "manual");
     }
   });
+  if ($("wf-lm-sync-bar")){
+    $("wf-lm-sync-bar").addEventListener("click", (ev) => {
+      const advBtn = ev.target.closest("[data-wf-autoadv-stop]");
+      if (advBtn){
+        ev.stopPropagation();
+        const stopIdx = Number(advBtn.getAttribute("data-wf-autoadv-stop"));
+        const ch = getActiveRouteChain();
+        if (ch && isFinite(stopIdx) && stopIdx >= 0 && stopIdx < ch.stops.length){
+          resetWfPdrStepCounter(true);
+          state.wfPreviewStepIdx = -1;
+          try { if (navigator.vibrate) navigator.vibrate(20); } catch (_) {}
+          markRouteStepArrived(stopIdx, "sync-suggest");
+        }
+        return;
+      }
+      const btn = ev.target.closest("[data-wf-sync-lat]");
+      if (!btn) return;
+      ev.stopPropagation();
+      const lat = Number(btn.getAttribute("data-wf-sync-lat"));
+      const lon = Number(btn.getAttribute("data-wf-sync-lon"));
+      const lbl = btn.getAttribute("data-wf-sync-lbl") || "";
+      if (syncWfPdrToPoint(lat, lon, lbl)){
+        scheduleWfSuggestedSyncRefresh(true);
+      }
+    });
+  }
   if ($("wf-checkin-next")) $("wf-checkin-next").addEventListener("click", () => {
     stopWfWalkPreview();
     const ch = getActiveRouteChain();
@@ -18362,7 +18655,7 @@
   });
   function locateMyGps(){
     if (!navigator.geolocation){ toast("GPS not available"); return; }
-    const gpsBtns = [$("btn-gps"), $("mob-fab-gps"), $("bar-gps-btn")].filter(Boolean);
+    const gpsBtns = [$("btn-gps"), $("mob-fab-gps")].filter(Boolean);
     gpsBtns.forEach(b => b.classList.add("locating"));
     toast("Locating GPS...");
     navigator.geolocation.getCurrentPosition(async p => {
@@ -18416,25 +18709,33 @@
           }
           if (autoActivatedVenue){
             const actPk = getActiveIndoorPack();
+            const RS_LOC = window.IndoorStepRouteSession;
+            const canOverwriteHere = !state.lastScan || !(RS_LOC && typeof RS_LOC.isExplicitOrigin === "function" && RS_LOC.isExplicitOrigin(state.lastScan));
             let nearestSpot = null;
-            if (!isCoarseGps && actPk && Array.isArray(actPk.spots)){
-              let bestD = 85;
+            if (!isCoarseGps && canOverwriteHere && actPk && Array.isArray(actPk.spots)){
+              const inRoofLoc = isPointInsideBuildingRoof(p.coords.latitude, p.coords.longitude, actPk);
+              let bestScore = Math.min(35, Math.max(18, accNum || 22));
               for (const sp of actPk.spots){
                 if (!sp || !isFinite(sp.lat) || !isFinite(sp.lon) || /corridor/i.test(sp.category || "")) continue;
+                // 2D GPS must ONLY snap onto ground-level (U0) spots — never onto upper/basement floors!
+                if (String(sp.floor || "U0").toUpperCase() !== "U0") continue;
                 const d = CP.haversineMeters(p.coords.latitude, p.coords.longitude, sp.lat, sp.lon);
-                if (d < bestD){ bestD = d; nearestSpot = sp; }
+                const isDoorSp = /^(?:entrance|exit|gate|doorway|door)$/i.test(String(sp.category || ""));
+                const sc = (!inRoofLoc && isDoorSp) ? Math.max(0, d - 6) : d;
+                if (sc < bestScore && d <= 40){ bestScore = sc; nearestSpot = sp; }
               }
             }
             if (nearestSpot){
+              state.dirFromAssumed = false;
               state.lastScan = {
                 code: nearestSpot.code, urlCode: nearestSpot.urlCode || nearestSpot.code,
-                lat: nearestSpot.lat, lon: nearestSpot.lon, floor: nearestSpot.floor || "U0",
+                lat: nearestSpot.lat, lon: nearestSpot.lon, floor: "U0",
                 spot: nearestSpot.spot || "", note: nearestSpot.label || nearestSpot.spot || "",
                 visitedVia: "gps", anchoredAt: Date.now()
               };
               persistLastScan();
               closePinCard();
-              toast("🏛 Inside " + shortVenueLabel(actPk) + " · near " + (nearestSpot.label || nearestSpot.spot) + " (" + shortFloorPill(nearestSpot.floor || "U0") + ")");
+              toast("🏛 Inside " + shortVenueLabel(actPk) + " · near " + (nearestSpot.label || nearestSpot.spot) + " (" + shortFloorPill("U0") + ")");
             } else {
               closePinCard();
               toast(isCoarseGps
@@ -18446,9 +18747,15 @@
       } catch (e) {}
       if (!autoActivatedVenue){
         openPinCard();
-        if (!isCoarseGps && state.savedTarget && state.savedTarget.smartRoute && state.savedTarget.smartRoute.dynamicDirTarget && (!state.lastScan || state.lastScan.visitedVia === "gps")){
-          const gpsEnc = CP.encode(p.coords.latitude, p.coords.longitude, { floor: state.floor || "" });
-          const gpsItem = { code: gpsEnc.code, lat: p.coords.latitude, lon: p.coords.longitude, floor: state.floor || "", spot: "", note: "Outdoor GPS", visitedVia: "gps", anchoredAt: Date.now() };
+        const actPkOut = getActiveIndoorPack({ lat: p.coords.latitude, lon: p.coords.longitude });
+        const inRoofOut = isPointInsideBuildingRoof(p.coords.latitude, p.coords.longitude, actPkOut);
+        const RS_OUT = window.IndoorStepRouteSession;
+        const canWriteOut = !RS_OUT || typeof RS_OUT.canGpsOverwriteOrigin !== "function"
+          ? (!state.lastScan || state.lastScan.visitedVia === "gps")
+          : RS_OUT.canGpsOverwriteOrigin(state.lastScan, p.coords.latitude, p.coords.longitude, state.savedTarget, { maxDistM: 2500 });
+        if (!isCoarseGps && !inRoofOut && canWriteOut && state.savedTarget && state.savedTarget.smartRoute && state.savedTarget.smartRoute.dynamicDirTarget){
+          const gpsEnc = CP.encode(p.coords.latitude, p.coords.longitude, { floor: "U0" });
+          const gpsItem = { code: gpsEnc.code, lat: p.coords.latitude, lon: p.coords.longitude, floor: "U0", spot: "", note: "Outdoor GPS", visitedVia: "gps", anchoredAt: Date.now() };
           applyOptimalAreaRoute(gpsItem, state.savedTarget, false, false);
         } else {
           toast(isCoarseGps
@@ -18471,7 +18778,6 @@
   if ($("mob-fab-dir")) $("mob-fab-dir").addEventListener("click", () => openDirectionsPanel({ prefillFromSearch: true }));
   if ($("mob-fab-dir-clr")) $("mob-fab-dir-clr").addEventListener("click", clearSavedTarget);
   if ($("btn-settings-mob")) $("btn-settings-mob").addEventListener("click", () => openSettingsModal());
-  if ($("bar-gps-btn")) $("bar-gps-btn").addEventListener("click", locateMyGps);
 
   function getScreenOrientationAngleDeg(){
     if (typeof screen !== "undefined" && screen && screen.orientation && Number.isFinite(screen.orientation.angle)){
@@ -18614,6 +18920,8 @@
       window.removeEventListener("deviceorientationabsolute", handleCompassDeviceOrientation);
       window.removeEventListener("deviceorientation", handleCompassDeviceOrientation);
       _compassOrientActive = false;
+      state.hasCompass = false;
+      state.compassAt = 0;
     }
   }
   function startCompassGpsWatch(){
@@ -19620,147 +19928,6 @@
     }
   }
 
-  let poiRenderedMap = new Map();
-
-  function renderPoiPanel(){
-    const listEl = $("poi-cat-list");
-    if (!listEl) return;
-    syncActiveVenueBadge();
-    const searchIn = $("poi-search-in");
-    if (searchIn && document.activeElement !== searchIn && searchIn.value !== state.poiQuery){
-      searchIn.value = state.poiQuery || "";
-    }
-    if ($("poi-search-clr")) $("poi-search-clr").classList.toggle("show", Boolean((state.poiQuery || "").trim()));
-
-    const all = collectAllCampusPois();
-    poiRenderedMap = new Map();
-    const q = String(state.poiQuery || "").trim().toLowerCase();
-
-    if (!all.length){
-      if (state.poiFilterCat){
-        state.poiFilterCat = "";
-        state.poiNearestSpot = null;
-        if ($("poi-pill-txt")) $("poi-pill-txt").textContent = "POIs";
-        if ($("btn-poi-clr")) $("btn-poi-clr").classList.remove("show");
-      }
-      listEl.innerHTML =
-        '<div style="font-size:12.6px;color:var(--muted);padding:14px 8px;text-align:center;line-height:1.45">' +
-          'No mapped indoor POIs within ' + escapeHtml(fmtDist(1500, { precision: 1 })) + ' of this area yet.' +
-          '<div style="display:flex;gap:7px;justify-content:center;margin-top:11px;flex-wrap:wrap">' +
-            '<button type="button" class="dp-sec-btn" data-poi-submit="1">+ Submit Spot Here</button>' +
-            '<button type="button" class="dp-sec-btn" data-poi-venues="1">Browse Venues</button>' +
-          '</div>' +
-        '</div>';
-      return;
-    }
-
-    const SUB_LIMIT = 4;
-    const catBuckets = [];
-    for (const cat of POI_CATEGORY_ORDER){
-      const catAll = scoreAndSortPois(all.filter(it => roomMatchesPoiCat(it, cat)));
-      if (!catAll.length) continue;
-      const meta = POI_META[cat] || { label: cat, color: "#0284C7", svg: "" };
-      const catScore = q ? scoreSearchMatch(q, { name: meta.label, category: cat.replace(/_/g, " ") }) : 0;
-      let filtered;
-      if (!q){
-        filtered = catAll;
-      } else {
-        const scored = catAll.map(it => {
-          const itemSc = scoreSearchMatch(q, {
-            name: it.name || "", spot: it.spot || "", code: it.code || "",
-            wing: it.wing || "", category: cat.replace(/_/g, " "),
-            floorStr: "floor " + (it.shortFloor || "") + " " + (it.floor || "")
-          });
-          return { it, sc: Math.max(itemSc, catScore >= 42 ? catScore - 10 : 0) };
-        }).filter(x => x.sc > 0);
-        if (!scored.length) continue;
-        scored.sort((a, b) => (b.sc !== a.sc) ? (b.sc - a.sc) : (a.it.distM - b.it.distM));
-        filtered = scored.map(x => x.it);
-      }
-      const bestSc = q
-        ? Math.max(catScore, scoreSearchMatch(q, { name: filtered[0].name || "", spot: filtered[0].spot || "", code: filtered[0].code || "", wing: filtered[0].wing || "", category: cat.replace(/_/g, " "), floorStr: "floor " + (filtered[0].shortFloor || "") }))
-        : 0;
-      catBuckets.push({ cat, meta, filtered, bestSc, minDist: filtered[0] ? filtered[0].distM : 1e9 });
-    }
-    if (q){
-      catBuckets.sort((a, b) => (b.bestSc !== a.bestSc) ? (b.bestSc - a.bestSc) : (a.minDist - b.minDist));
-    }
-    const groupsHtml = [];
-    for (const { cat, meta, filtered } of catBuckets){
-      const sorted = filtered;
-      sorted.forEach(it => poiRenderedMap.set(it.code, it));
-      const isAct = state.poiFilterCat === cat;
-      const isExpanded = isAct || Boolean(q);
-      const best = sorted[0];
-
-      let drawerHtml = "";
-      if (isExpanded && best){
-        const showAll = Boolean(state.poiShowAllCats && state.poiShowAllCats[cat]);
-        const visible = showAll ? sorted : sorted.slice(0, SUB_LIMIT);
-        const hiddenCnt = sorted.length - visible.length;
-        const topBadgeLbl = q ? "★ Best Match" : "★ Nearest";
-        const nearestCardHtml =
-          '<div class="poi-near-card">' +
-            '<div class="poi-near-top"><span class="poi-near-badge">' + topBadgeLbl + '</span><span>' + escapeHtml(best.name) + '</span></div>' +
-            '<div class="poi-near-sub">' + escapeHtml(fmtDist(best.distM)) + ' away · Floor ' + escapeHtml(best.shortFloor) + (best.wing ? (' · ' + escapeHtml(best.wing)) : '') + '</div>' +
-            '<div class="poi-near-acts">' +
-              '<button class="dp-start-btn" type="button" data-poi-route-code="' + escapeHtml(best.code) + '" style="padding:7px 10px;font-size:12.2px">&#x25B6; ' + (q ? 'Route Here' : 'Route to Nearest') + '</button>' +
-              (isAct ? '<button class="dp-sec-btn" type="button" data-poi-clear="1" style="padding:6px 10px;font-size:12px">Clear</button>' : '') +
-            '</div>' +
-          '</div>';
-
-        const subRowsHtml = visible.map((it, idx) => {
-          const isSel = state.poiSelectedSpotCode === it.code;
-          const nearTag = idx === 0 ? ('<span class="poi-near-badge" style="font-size:9px;padding:1px 5px">' + (q ? 'Top' : 'Nearest') + '</span>') : "";
-          const flTag = it.shortFloor ? ("Fl " + it.shortFloor) : "";
-          const metaLine = fmtDist(it.distM) + (flTag ? (" · " + flTag) : "") + (it.wing ? (" · " + it.wing) : "");
-          return '<div class="poi-sub-row' + (isSel ? " is-sel" : "") + '">' +
-            '<button type="button" class="poi-sub-main" data-poi-focus-code="' + escapeHtml(it.code) + '" title="Show on map">' +
-              '<div class="poi-sub-name"><span>' + escapeHtml(it.name) + '</span>' + nearTag + '</div>' +
-              '<div class="poi-sub-meta">' + escapeHtml(metaLine) + '</div>' +
-            '</button>' +
-            '<button type="button" class="poi-sub-route" data-poi-route-code="' + escapeHtml(it.code) + '">' + DIR_DIAMOND_IC_12 + '<span>Route</span></button>' +
-          '</div>';
-        }).join("");
-
-        const showAllBtnHtml = sorted.length > SUB_LIMIT
-          ? ('<button type="button" class="poi-showall-btn" data-poi-showall="' + escapeHtml(cat) + '">' +
-              (showAll ? 'Show fewer &#x25B4;' : ('Show all ' + sorted.length + ' (+' + hiddenCnt + ' more) &#x25BE;')) +
-            '</button>')
-          : "";
-
-        drawerHtml =
-          '<div class="poi-sub-drawer">' +
-            nearestCardHtml +
-            '<div class="poi-sub-list">' + subRowsHtml + '</div>' +
-            showAllBtnHtml +
-          '</div>';
-      }
-
-      groupsHtml.push(
-        '<div class="poi-group' + (isExpanded ? " is-open" : "") + '" data-poi-group="' + escapeHtml(cat) + '">' +
-          '<button type="button" class="mm-item' + (isAct ? " active" : "") + '" data-poi-cat="' + escapeHtml(cat) + '">' +
-            '<span class="mm-item-l">' +
-              '<span class="istep-poi-ic cat-' + escapeHtml(cat) + '" style="flex-shrink:0;width:28px;height:28px;box-shadow:none;border:none;background:' + meta.color + '">' + meta.svg + '</span>' +
-              '<span>' + escapeHtml(meta.label) + '</span>' +
-            '</span>' +
-            '<span class="poi-item-r"><span class="mm-cnt">' + sorted.length + '</span><span class="poi-chev">&#x25BE;</span></span>' +
-          '</button>' +
-          drawerHtml +
-        '</div>'
-      );
-    }
-
-    if (!groupsHtml.length){
-      listEl.innerHTML =
-        '<div style="font-size:12.6px;color:var(--muted);padding:16px 8px;text-align:center">' +
-          'No POIs matching <strong>“' + escapeHtml(state.poiQuery) + '”</strong>.' +
-          '<div style="margin-top:8px"><button type="button" class="dp-sec-btn" data-poi-clr-q="1">Clear search</button></div>' +
-        '</div>';
-      return;
-    }
-    listEl.innerHTML = groupsHtml.join("");
-  }
 
   // ---- LOCATIONS / CAMPUS SWITCHER & SEARCHABLE MARKED-SPOTS DIRECTORY ----
   function resetVenuesScrollTop(){
@@ -19783,7 +19950,7 @@
     }
     setActiveMazePanel("venues");
     resetVenuesScrollTop();
-    refreshSharedRegistryPacks(true);
+    refreshSharedRegistryPacks(false);
     syncLocalDeleteButton();
     renderLocationScopeBar(nearPack);
     if ((o.focusSearch || window.innerWidth >= 761) && $("venues-spot-search")){
@@ -20486,29 +20653,6 @@
 
   // (Directions input, sheet drag & timeline click handlers moved to web/app-directions.js)
 
-  if ($("poi-search-in")){
-    $("poi-search-in").addEventListener("input", ev => {
-      state.poiQuery = ev.target.value || "";
-      renderPoiPanel();
-    });
-    $("poi-search-in").addEventListener("keydown", ev => {
-      if (ev.key === "Escape"){
-        if (state.poiQuery){
-          ev.preventDefault();
-          state.poiQuery = "";
-          $("poi-search-in").value = "";
-          renderPoiPanel();
-        } else {
-          $("poi-search-in").blur();
-        }
-      }
-    });
-  }
-  if ($("poi-search-clr")) $("poi-search-clr").addEventListener("click", () => {
-    state.poiQuery = "";
-    if ($("poi-search-in")){ $("poi-search-in").value = ""; $("poi-search-in").focus(); }
-    renderPoiPanel();
-  });
   if ($("venues-active-bar")) $("venues-active-bar").addEventListener("click", ev => {
     const aiToggle = ev.target.closest("[data-venue-ai-toggle]");
     if (aiToggle){
@@ -20561,54 +20705,6 @@
     document.body.classList.remove("has-nearby-chip");
   });
 
-  if ($("poi-cat-list")) $("poi-cat-list").addEventListener("click", ev => {
-    if (ev.target.closest("[data-poi-submit]")){
-      setActiveMazePanel("");
-      openAreaDirModal("submit");
-      return;
-    }
-    if (ev.target.closest("[data-poi-venues]")){
-      state.venuesDrill = { packId: "", wing: "" };
-      setActiveMazePanel("venues");
-      return;
-    }
-    if (ev.target.closest("[data-poi-clr-q]")){
-      state.poiQuery = "";
-      if ($("poi-search-in")) $("poi-search-in").value = "";
-      renderPoiPanel();
-      return;
-    }
-    if (ev.target.closest("[data-poi-clear]")){
-      clearPoiFilter();
-      return;
-    }
-    const routeBtn = ev.target.closest("[data-poi-route-code]");
-    if (routeBtn){
-      const it = poiRenderedMap.get(routeBtn.dataset.poiRouteCode);
-      if (it) routeToPoiItem(it);
-      return;
-    }
-    const focusBtn = ev.target.closest("[data-poi-focus-code]");
-    if (focusBtn){
-      const it = poiRenderedMap.get(focusBtn.dataset.poiFocusCode);
-      if (it){
-        state.poiSelectedSpotCode = it.code;
-        if (getActiveIndoorPack() && it.floor) setIndoorFloor(it.floor);
-        if (map && state.mapReady) map.easeTo({ center: [it.lon, it.lat], zoom: Math.max(map.getZoom(), 18.6), duration: 420 });
-        renderPoiPanel();
-      }
-      return;
-    }
-    const showAllBtn = ev.target.closest("[data-poi-showall]");
-    if (showAllBtn){
-      const cat = showAllBtn.dataset.poiShowall;
-      state.poiShowAllCats[cat] = !state.poiShowAllCats[cat];
-      renderPoiPanel();
-      return;
-    }
-    const b = ev.target.closest("[data-poi-cat]");
-    if (b) selectPoiCategory(b.dataset.poiCat);
-  });
 
   if ($("venues-crumb")) $("venues-crumb").addEventListener("click", ev => {
     if (ev.target.closest("[data-vc-root]")){
@@ -20968,10 +21064,10 @@
       if (!sharedRegistryLoaded && navigator.onLine !== false) refreshSharedRegistryPacks(false);
     };
     const fastDirNoPack = Boolean(!pidLow && (bQs.get("dir") === "1" || bQs.get("to") || bQs.get("from")));
-    const regDelayMs = fastDirNoPack ? 150 : (pidLow ? 12000 : 3200);
+    const regDelayMs = fastDirNoPack ? 150 : (pidLow ? 6000 : 700);
     setTimeout(() => {
       if (fastDirNoPack || typeof requestIdleCallback !== "function") run();
-      else requestIdleCallback(run, { timeout: 3000 });
+      else requestIdleCallback(run, { timeout: 1500 });
     }, regDelayMs);
   })();
 
@@ -21048,7 +21144,7 @@
                         return makeStandardPoint({ code: hv.code, urlCode: hv.urlCode || hv.code, lat: hv.lat, lon: hv.lon, floor: (hv.floor && hv.floor !== "U0") ? hv.floor : (v.floor || ""), spot: hv.spot || "", note: hv.label || v.note || v.spot || "" });
                       }
                       return makeStandardPoint(v);
-                    }).filter(Boolean).slice(0, 5);
+                    }).filter(Boolean).slice(0, 12);
                   }
                   computeDirectionsBetween(state.lastScan, state.savedTarget, { openPanel: true, fromHistory: true });
                   if (state.lastScan.floor) setIndoorFloor(state.lastScan.floor, { fromHistory: true });
@@ -21245,8 +21341,10 @@
         return;
       }
       const packIdParam = (qs.get("packId") || "").trim();
+      const vpreviewParam = (qs.get("vpreview") || "").trim();
+      if (vpreviewParam) state.vpreviewToken = vpreviewParam;
       if (packIdParam) state.bootTargetPackId = packIdParam.toLowerCase();
-      const hadLocalPack = Boolean(PACKS && packIdParam && launchStoredPackById(packIdParam, { fromBoot: true }));
+      const hadLocalPack = Boolean(!vpreviewParam && PACKS && packIdParam && launchStoredPackById(packIdParam, { fromBoot: true }));
       if (packIdParam && /^[a-z0-9-]{2,64}$/i.test(packIdParam) && PACKS && (location.protocol === "http:" || location.protocol === "https:")){
         const regPackId = packIdParam.toLowerCase();
         if (!hadLocalPack) state.bootPackLoading = true;
@@ -21265,10 +21363,15 @@
                 const targetHealRevBoot = (PACKS && PACKS.GRAPH_HEAL_REV) || 25;
                 if (storedLoc && !storedLoc._isMetaStub && Array.isArray(storedLoc.spots) && storedLoc.spots.length > 0 && (storedLoc.graphHealRev || 0) >= targetHealRevBoot){
                   markLivePackStatusFresh(regPackId);
-                  const stResp = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId) + "/status"), { cache: "no-store", headers: { Accept: "application/json" } });
+                  const stResp = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId) + "/status" + getVenuePreviewQuerySuffix("?")), { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
                   if (stResp && stResp.ok){
                     const stJ = await stResp.json().catch(() => null);
                     if (stJ && stJ.ok && !stJ.supersededBy){
+                      if (stJ.visibility && String(stJ.visibility).toLowerCase() !== "public"){
+                        const npMeta = { unlisted: true, visibility: String(stJ.visibility).toLowerCase(), packId: regPackId, expiresAt: null };
+                        state.privatePreviewMeta = npMeta;
+                        showPrivatePreviewBanner(npMeta);
+                      }
                       const srvVer = Number(stJ.registryVersion || stJ.version || 1);
                       const locVer = Number(storedLoc.registryVersion || storedLoc.version || 1);
                       const srvUp = stJ.updatedAt || "";
@@ -21303,10 +21406,21 @@
               j = await earlyP.promise.catch(() => null);
               if (j && (j.pack || Array.isArray(j.spots))) r = { ok: true, status: 200 };
             }
+            const bootFlFromCode = (rawC) => {
+              const mFl = String(rawC || "").toUpperCase().match(/-([UD]\d+(?:\.5)?)(?:[:\s]|$)/);
+              return mFl ? mFl[1] : "";
+            };
+            const bootWantFl = ((qs.get("dir") === "1" || qs.get("nav") === "1") ? bootFlFromCode(qs.get("from")) : "")
+              || String(qs.get("fl") || "").trim().toUpperCase().replace(/[^UD0-9.]/g, "")
+              || bootFlFromCode(qs.get("from"))
+              || bootFlFromCode(qs.get("to"));
+            const bootFlSuffix = (bootWantFl && /^[UD]\d+(?:\.5)?$/.test(bootWantFl)) ? ("&floor=" + encodeURIComponent(bootWantFl)) : "";
             if (!r){
-              r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId) + "?manifest=1"), { headers: { Accept: "application/json" } });
+              const vpAmp = getVenuePreviewQuerySuffix("&");
+              const vpQ = getVenuePreviewQuerySuffix("?");
+              r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId) + "?manifest=1" + bootFlSuffix + vpAmp), { credentials: "same-origin", headers: { Accept: "application/json" } });
               if (!r.ok){
-                r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId)), { headers: { Accept: "application/json" } });
+                r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(regPackId) + vpQ), { credentials: "same-origin", headers: { Accept: "application/json" } });
               }
             }
             if (!r.ok){
@@ -21323,7 +21437,7 @@
                       String(it.id).toLowerCase().replace(/-v\d+(?=-public$|$)/i, "").replace(/-public$/i, "") === baseSlug
                     ));
                     if (hit && hit.id){
-                      r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(hit.id) + "?manifest=1"), { headers: { Accept: "application/json" } });
+                      r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(hit.id) + "?manifest=1" + bootFlSuffix), { headers: { Accept: "application/json" } });
                       if (!r.ok) r = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(hit.id)), { headers: { Accept: "application/json" } });
                       if (r.ok){
                         try {
@@ -21356,7 +21470,7 @@
             let wasSupersededRedirect = false;
             if (rawPack.supersededBy && rawPack.isDefault === false && /^[a-z0-9-]{2,64}$/i.test(String(rawPack.supersededBy))){
               const nextId = String(rawPack.supersededBy).toLowerCase();
-              const rNext = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(nextId) + "?manifest=1"), { headers: { Accept: "application/json" } });
+              const rNext = await fetch(appApiUrl("/v1/packs/" + encodeURIComponent(nextId) + "?manifest=1" + bootFlSuffix + vpAmp), { credentials: "same-origin", headers: { Accept: "application/json" } });
               if (rNext.ok){
                 const jNext = await rNext.json().catch(() => null);
                 const nextPack = jNext && (jNext.pack || jNext);
@@ -21391,6 +21505,11 @@
             }
             state.bootTargetPackId = String(rawPack.id || regPackId).toLowerCase();
             markLivePackStatusFresh(rawPack.id || regPackId);
+            const nonPubVis = (rawPack._venuePreview && rawPack._venuePreview.unlisted)
+              ? rawPack._venuePreview
+              : ((String(rawPack.visibility || "public").toLowerCase() !== "public")
+                ? { unlisted: true, visibility: String(rawPack.visibility).toLowerCase(), packId: rawPack.id || regPackId, expiresAt: null }
+                : null);
             await processRawPackPayload(rawPack, {
               sourceUrl: location.origin + "/v1/packs/" + encodeURIComponent(rawPack.id || regPackId),
               sourceHost: location.host,
@@ -21399,6 +21518,7 @@
               focusIndoor: true,
               openDirectoryAfter: false,
               fromBoot: true,
+              privatePreview: nonPubVis,
               autoTargetCode: (state.hasBootPin && !state.autoDirOnBoot && !state.autoWayfindOnBoot && !state.bootDeepLinkPending && !(state.savedTarget && state.savedTarget.chain) && state.enc) ? state.enc.code : ""
             });
             state.bootPackLoading = false;
@@ -21511,7 +21631,7 @@
     ];
     const MODAL_ONLY = OVERLAYS.filter(o => o.kind === "modal");
     const MANAGED_NAV_PARAMS = ["packId", "demo", "pack", "fl", "pin", "code", "n", "note", "label", "dir", "nav", "from", "to", "fn", "tn", "vias", "sf", "q", "cat"];
-    const PRESERVED_PARAMS = ["embed", "kiosk", "verify", "lang", "tier", "debug", "preview", "t", "park", "pn", "pnote", "sl", "sn"];
+    const PRESERVED_PARAMS = ["embed", "kiosk", "verify", "lang", "tier", "debug", "preview", "t", "vpreview", "park", "pn", "pnote", "sl", "sn"];
     const INITIAL_BOOT_PATH = location.pathname || "/app";
     const INITIAL_BOOT_SEARCH = location.search || "";
     const HAS_BOOT_DEEP_LINK_PATH = /\/(?:v[1-9]\d*\/)?[A-Z0-9]{5}-?[NS]\d/i.test(INITIAL_BOOT_PATH);
@@ -22128,7 +22248,7 @@
           return;
         }
 
-        const viaRawCodes = viasParam ? viasParam.split("|").map(s => s.trim()).filter(Boolean).slice(0, 5) : [];
+        const viaRawCodes = viasParam ? viasParam.split("|").map(s => s.trim()).filter(Boolean).slice(0, 12) : [];
         const parkParam = String(qs.get("park") || "").trim();
         if ((codeNeedsCityAtlas(fromParam) || codeNeedsCityAtlas(toParam) || codeNeedsCityAtlas(parkParam) || viaRawCodes.some(codeNeedsCityAtlas)) && !o._atlasRetried){
           ensureAnchorsForCodeAsync([fromParam, toParam, parkParam].concat(viaRawCodes).join(" ")).then(loaded => {
@@ -22284,10 +22404,13 @@
                 const byCode = resolveHealedPackSpot(pt.code, effectivePkForDeep, pt.note);
                 if (byCode) return byCode;
                 if (Array.isArray(effectivePkForDeep.spots) && isFinite(pt.lat) && isFinite(pt.lon)){
+                  const ptFl = String(pt.floor || "").trim().toUpperCase();
                   const wantTag = String(pt.spot || pt.note || "").toUpperCase().replace(/[^A-Z0-9]+/g, "");
                   let best = null, bestD = isPersonalBootPk ? 3.0 : 2.2;
                   for (const sp of effectivePkForDeep.spots){
                     if (!sp || !isFinite(sp.lat) || !isFinite(sp.lon)) continue;
+                    const spFl = String(sp.floor || "U0").trim().toUpperCase();
+                    if (ptFl && spFl !== ptFl) continue;
                     const d = CP.haversineMeters(pt.lat, pt.lon, sp.lat, sp.lon);
                     const tagBonus = (wantTag && sp.label && String(sp.label).toUpperCase().replace(/[^A-Z0-9]+/g, "").startsWith(wantTag.slice(0, 6))) ? -0.6 : 0;
                     if (d + tagBonus < bestD){ bestD = d + tagBonus; best = sp; }
@@ -22322,7 +22445,7 @@
                     });
                   }
                   return makeStandardPoint(v);
-                }).filter(Boolean).slice(0, 5);
+                }).filter(Boolean).slice(0, 12);
               }
             }
             computeDirectionsBetween(state.lastScan, state.savedTarget, { openPanel: true, fromHistory: true });
@@ -22512,15 +22635,9 @@
       if (!ok) launchHospitalIndoorDemo();
     });
     if ($("fwb-mall")) $("fwb-mall").addEventListener("click", () => { hideBar(); launchMallIndoorDemo(); });
-    const qs = new URLSearchParams(location.search);
-    const hasIntent = Boolean(
-      IS_EMBED_MODE || IS_KIOSK_MODE ||
-      state.hasBootPin || state.indoorPack ||
-      qs.get("demo") || qs.get("pack") || qs.get("packId") || qs.get("preview") || qs.get("shared") ||
-      qs.get("dir") === "1" || qs.get("nav") === "1" || qs.get("pin") || qs.get("cat") || qs.get("q") ||
-      (location.hash && location.hash.length > 2)
-    );
-    if (!hasIntent){ bar.classList.add("show"); syncFloatingBannerPriority(); }
+    // Keep first-time /app launch uncluttered (no bottom welcome strip competing over the map canvas).
+    bar.classList.remove("show");
+    syncFloatingBannerPriority();
   })();
 
   // 3. External Blue-Dot Indoor Positioning System (IPS) Bridge
@@ -22673,6 +22790,7 @@
       if (!packId || !eventType || navigator.onLine === false) return;
       if (/^area-/i.test(String(packId))) return;
       if (isBuiltinDemoPackId(packId)) return;
+      if (isNonPublicPackClient(getActiveIndoorPack()) || (state.privatePreviewMeta && state.privatePreviewMeta.unlisted)) return;
       if (location.protocol !== "http:" && location.protocol !== "https:") return;
       const dedupeKey = packId + ":" + eventType + ":" + String((payload && (payload.destination || payload.query || payload.label)) || "");
       if (eventType !== "open" && _sentTelemetryKeys.has(dedupeKey)) return;
@@ -23315,7 +23433,11 @@
       return;
     }
     if (map && !state.mapReady){
-      try { map.setStyle(getOnlineStyleUrl()); } catch (e) {}
+      lastAppliedOnlineStyleUrl = getOnlineStyleKey();
+      try {
+        const onlineSpec = await resolveOnlineStyleForTheme();
+        map.setStyle(onlineSpec, { diff: false });
+      } catch (e) {}
       return;
     }
     mapBootInFlight = true;

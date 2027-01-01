@@ -3042,6 +3042,7 @@
         if (stepFree && nd._acc && nd._acc.state === "blocked") {
           const r = nd._acc.reason;
           const isStairLanding = nd.kind === "stairs" || nd.kind === "escalator";
+          if (nd.kind === "steps") return true;
           if (!(r === "stairs" || r === "escalator" || (isStairLanding && (r === "not-step-free" || r === "label-blocked")))) return true;
         }
         return false;
@@ -3138,7 +3139,8 @@
       if (!isEnd && !isTierPermitted(nd.accessTier)) return true;
       if (isEnd) return false;
       if (stepFree && nd._acc && nd._acc.state === "blocked") {
-        // Walking PAST a stairwell landing along a flat corridor is allowed; climbing stairs is blocked at the edge!
+        // Outdoor/pedestrian steps nodes are strictly blocked in step-free mode; only indoor stairwell/escalator landings along a flat corridor may be passed horizontally
+        if (nd.kind === "steps") return true;
         const r = nd._acc.reason;
         const isStairLanding = nd.kind === "stairs" || nd.kind === "escalator";
         if (r === "stairs" || r === "escalator" || (isStairLanding && (r === "not-step-free" || r === "label-blocked"))) {
@@ -3440,7 +3442,8 @@
       if (!em) {
         const rawEtype = String(e.type || "").toLowerCase();
         const ekind0 = String(e.kind || (e.accessibility && e.accessibility.kind) || "").toLowerCase();
-        const etype0 = rawEtype || (ekind0 === "passenger_lift" || ekind0 === "platform_lift" || ekind0 === "lift" ? "lift" : (ekind0 === "escalator" || ekind0 === "stairs" || ekind0 === "ramp" ? ekind0 : "corridor"));
+        const normRawEtype = (rawEtype === "elevator" || rawEtype === "passenger_lift" || rawEtype === "platform_lift") ? "lift" : rawEtype;
+        const etype0 = normRawEtype || (ekind0 === "elevator" || ekind0 === "passenger_lift" || ekind0 === "platform_lift" || ekind0 === "lift" ? "lift" : (ekind0 === "escalator" || ekind0 === "stairs" || ekind0 === "steps" || ekind0 === "ramp" ? ekind0 : "corridor"));
         const crosses0 = a.floor !== b.floor;
         const eAcc0 = classifyAccessibility(ignoreStaticBlocks ? withoutStaticBlock(e) : e, { isOfficial: graphOfficial, isGraphEdge: true });
         const rawH0 = haversineMeters(a.lat, a.lon, b.lat, b.lon);
@@ -3485,7 +3488,7 @@
           if (isDiagonalDuplicate || isImplausibleDiagonalLift) continue;
         }
       }
-      const endpointIsNonSfVert = (a.kind === "escalator" || a.kind === "stairs" || b.kind === "escalator" || b.kind === "stairs");
+      const endpointIsNonSfVert = (a.kind === "escalator" || a.kind === "stairs" || a.kind === "steps" || b.kind === "escalator" || b.kind === "stairs" || b.kind === "steps");
       if (stepFree) {
         if (etype === "stairs" || etype === "escalator" || etype === "steps" || ekind === "stairs" || ekind === "escalator" || ekind === "steps" || eAcc.state === "blocked") continue;
         // Cross-floor transitions in Step-Free mode MUST use a passenger lift, ramp, or step-free skybridge: never escalators, stairs, or mislabeled shafts!
@@ -3581,8 +3584,8 @@
             ? (nodeTrustPen + (dstNode._acc.autoDoor === false ? 12 : 0))
             : 0;
           const rampPen = etype === "ramp" ? 8 : 0;
-          // NEVER route wheelchair/step-free users horizontally through a staircase or escalator landing when a public corridor exists!
-          const isMidNonSfLanding = Boolean(dstNode.id !== endSnap.node.id && (dstNode.kind === "escalator" || dstNode.kind === "stairs"));
+          // NEVER route wheelchair/step-free users horizontally through a staircase, steps, or escalator landing when a public corridor exists!
+          const isMidNonSfLanding = Boolean(dstNode.id !== endSnap.node.id && (dstNode.kind === "escalator" || dstNode.kind === "stairs" || dstNode.kind === "steps"));
           const sfHardDelta = hardDelta + (isMidNonSfLanding && hasCorridorByFl[dstNode.floor] ? 1 : 0);
           const landingAvoidPen = isMidNonSfLanding ? 65 : 0;
           // Apply accessibility trustPenalty to vertical/portal transitions (lifts/ramps/doors), NEVER +60m per corridor polyline vertex!
@@ -3608,7 +3611,9 @@
       const strictAvoidAB = costAB.hardDelta > 0;
       const strictAvoidBA = costBA.hardDelta > 0;
       adj[e.from].push({ to: e.to, type: etype, kind: ekind, environment: edgeEnv, isOutdoor: isOutdoorEdge, crossesFloor: crossesFloor, meters: distM, cost: costAB.scalarCost, effCost: costAB.effCost, hardDelta: costAB.hardDelta, unvDelta: costAB.unvDelta, offBandDelta: costAB.offBandDelta, label: e.label || "", unverifiedConnector: Boolean(e.unverifiedConnector || ekind === "unverified_connector"), unverifiedBridge: isUnvBridge, inferredShaft: isInfShaft, acc: eAcc, strictAvoid: strictAvoidAB });
-      if (!e.oneWay && e.bidirectional !== false) adj[e.to].push({ to: e.from, type: etype, kind: ekind, environment: edgeEnv, isOutdoor: isOutdoorEdge, crossesFloor: crossesFloor, meters: distM, cost: costBA.scalarCost, effCost: costBA.effCost, hardDelta: costBA.hardDelta, unvDelta: costBA.unvDelta, offBandDelta: costBA.offBandDelta, label: e.label || "", unverifiedConnector: Boolean(e.unverifiedConnector || ekind === "unverified_connector"), unverifiedBridge: isUnvBridge, inferredShaft: isInfShaft, acc: eAcc, strictAvoid: strictAvoidBA });
+      // Pedestrians ALWAYS walk bidirectionally on outdoor roads, footpaths & campus walkways (never apply vehicle one-way restrictions!)
+      const allowReverseEdge = Boolean((isOutdoorEdge && etype !== "escalator" && ekind !== "escalator") || (!e.oneWay && e.bidirectional !== false));
+      if (allowReverseEdge) adj[e.to].push({ to: e.from, type: etype, kind: ekind, environment: edgeEnv, isOutdoor: isOutdoorEdge, crossesFloor: crossesFloor, meters: distM, cost: costBA.scalarCost, effCost: costBA.effCost, hardDelta: costBA.hardDelta, unvDelta: costBA.unvDelta, offBandDelta: costBA.offBandDelta, label: e.label || "", unverifiedConnector: Boolean(e.unverifiedConnector || ekind === "unverified_connector"), unverifiedBridge: isUnvBridge, inferredShaft: isInfShaft, acc: eAcc, strictAvoid: strictAvoidBA });
     }
 
     // Runtime Wall-Free Nearest-Doorway Attachment for badly-wired indoor endpoints (e.g. L-shaped corner stores like Ibox
@@ -4708,7 +4713,7 @@
           instruction: (isTwoPhaseEntry ? "Outdoor Approach: Walk " : "Walk ") + formatDist(navIn.horizontalMeters, units) + " " + navIn.compassDirection + " to " + (firstNode.label || firstNode.id)
         });
       }
-      const isVertType = function (et) { return et === "lift" || et === "stairs" || et === "escalator"; };
+      const isVertType = function (et) { return et === "lift" || et === "elevator" || et === "stairs" || et === "steps" || et === "escalator"; };
       const vertBaseLbl = function (raw) {
         return String(raw || "")
           .replace(/\s*\([^)]*\)\s*/g, " ")
@@ -4791,8 +4796,8 @@
         const nd = res.nodes[idxN];
         const role = (idxN === 0 && !gStops.length) ? "origin"
           : (!isTwoPhaseExit && idxN === res.nodes.length - 1 && nd.code === targetObj.code) ? "target"
-          : (nd.kind === "lift" || nd.kind === "stairs" || nd.kind === "escalator" || nd.kind === "ramp") ? "connector"
-          : (nd.kind === "entrance" || nd.kind === "gate") ? "entrance" : "waypoint";
+          : (nd.kind === "lift" || nd.kind === "elevator" || nd.kind === "stairs" || nd.kind === "steps" || nd.kind === "escalator" || nd.kind === "ramp") ? "connector"
+          : (nd.kind === "entrance" || nd.kind === "gate" || nd.kind === "doorway" || nd.kind === "door") ? "entrance" : "waypoint";
         gStops.push({ code: nd.code, label: nd.label || nd.id, floor: nd.floor || "", lat: nd.lat, lon: nd.lon, category: nd.kind || "", role: role, accState: nd.accState || "unknown" });
       }
       for (let i = 0; i < mergedSteps.length; i++) {
@@ -4917,10 +4922,15 @@
       const g = graphs[i];
       const res = solveVenueMaze(g, fromObj.code, targetObj.code, mazeExtraOpts);
       const gOfficial = String(g.status || "official").toLowerCase() === "official";
-      const rawDoorNodes = g.nodes.filter(function (n) {
+      const primaryDoorNodes = g.nodes.filter(function (n) {
         const k = String(n.kind || "").toLowerCase();
         return (k === "entrance" || k === "gate" || k === "exit") && !isEmergencyExitItem(n);
       });
+      const doorwayFallbackNodes = g.nodes.filter(function (n) {
+        const k = String(n.kind || "").toLowerCase();
+        return (k === "doorway" || k === "door") && n.isExterior !== false && !isEmergencyExitItem(n);
+      });
+      const rawDoorNodes = primaryDoorNodes.length ? primaryDoorNodes : doorwayFallbackNodes;
       const allEntNodes = rawDoorNodes.filter(function (n) {
         if (isPortalBlockedBase(n)) return false;
         if (stepFree) {

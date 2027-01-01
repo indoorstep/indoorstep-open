@@ -290,7 +290,7 @@
       }
     }
     if (typeof syncFloorRailArrows === "function") requestAnimationFrame(syncFloorRailArrows);
-    if (isDir && window.innerWidth < 920){
+    if (isDir){
       const pts = buildRoutePointList();
       if (pts.length >= 2 && !isLongDistanceRoutePts(pts)){
         setTimeout(() => fitRouteBounds(pts.map(p => [p.lon, p.lat])), 80);
@@ -872,41 +872,76 @@
   let dirGeoTimer = null;
   let dirGeoSeq = 0;
   let dirGeoLoadingKey = "";
+  let dirConciergeSeq = 0;
+  let dirConciergeAbortCtrl = null;
   const dirGeoCache = new Map();
   function cancelPendingDirInputWork(){
     if (dirInputDebounceTimer){ clearTimeout(dirInputDebounceTimer); dirInputDebounceTimer = null; }
     if (dirDeferredClearTimer){ clearTimeout(dirDeferredClearTimer); dirDeferredClearTimer = null; }
     if (dirGeoTimer){ clearTimeout(dirGeoTimer); dirGeoTimer = null; }
+    if (dirConciergeAbortCtrl){ try { dirConciergeAbortCtrl.abort(); } catch (_) {} dirConciergeAbortCtrl = null; }
+    dirConciergeSeq++;
     dirGeoSeq++;
     dirGeoLoadingKey = "";
   }
-  function makeDirGeoKey(q){
-    return String(q || "").trim().toLowerCase() + "|" + (isFinite(state.lat) ? state.lat.toFixed(2) : "0") + "," + (isFinite(state.lon) ? state.lon.toFixed(2) : "0");
+  const DIR_NEARBY_MAX_M = 20000; // Strict 20 km radius for "Nearby & Streets" inside a venue (never another city/country!)
+  const DIR_EVERYWHERE_NEAR_M = 25000; // Split "Nearby & Streets" (<=25 km) vs "Other Places" (>25 km) in Everywhere mode
+  function getDirGeoAnchor(){
+    const scopedPk = getActiveScopedPack();
+    if (scopedPk && scopedPk.center && isFinite(scopedPk.center.lat) && isFinite(scopedPk.center.lon)){
+      return { lat: scopedPk.center.lat, lon: scopedPk.center.lon };
+    }
+    return { lat: state.lat, lon: state.lon };
+  }
+  const DIR_MULTILANG_QUESTION_RE = /^(?:where|what|which|how|can\s+i|do\s+you|is\s+there|are\s+there|looking\s+for|i\s+need|i\s+want|need|want|buy|get|find|wo\b|was\b|welche[rnms]?\b|kann\s+ich|suche\b|kaufen\b|di\s+mana|dimana\b|beli\b|cari\b|ada\b|où\b|ou\s+puis|quel(?:le)?s?\b|puis-je|acheter\b|trouver\b|dónde\b|donde\b|qué\b|puedo\b|comprar\b|buscar\b|onde\b|posso\b|procurar\b|dove\b|comprare\b|cercare\b|nerede\b|nasıl\b|alabilirim\b)/i;
+  const DIR_NONLATIN_QUESTION_RE = /(?:^\s*(?:أين|اين|وين|كيف|أشتري|اريد|أريد)|どこ|探す|買う|哪里|在哪|买|找|어디|찾|사)/;
+  function isIndoorQuestionOrItemQuery(rawQ){
+    const q = String(rawQ || "").trim();
+    if (!q) return false;
+    if (typeof isBroadCategoryOrIntentQuery === "function" && isBroadCategoryOrIntentQuery(q)) return true;
+    return DIR_MULTILANG_QUESTION_RE.test(q) || DIR_NONLATIN_QUESTION_RE.test(q);
+  }
+  function makeDirGeoKey(q, nearbyOnly){
+    const anc = getDirGeoAnchor();
+    return (nearbyOnly ? "near|" : "all|") + String(q || "").trim().toLowerCase() + "|" + (isFinite(anc.lat) ? anc.lat.toFixed(2) : "0") + "," + (isFinite(anc.lon) ? anc.lon.toFixed(2) : "0");
   }
   function scheduleDirLiveGeocode(field, rawQ, opts){
     const o = opts || {};
     const qTrim = String(rawQ || "").trim();
     if (qTrim.length < 2 || navigator.onLine === false || !window.IndoorStepGeocode || !window.IndoorStepGeocode.searchOnline) return;
-    const key = makeDirGeoKey(qTrim);
+    const nearbyOnly = Boolean(o.nearbyOnly);
+    const key = makeDirGeoKey(qTrim, nearbyOnly);
     if (dirGeoCache.has(key) || dirGeoLoadingKey === key) return;
     if (dirGeoTimer){ clearTimeout(dirGeoTimer); dirGeoTimer = null; }
     const mySeq = ++dirGeoSeq;
     dirGeoLoadingKey = key;
+    const anc = getDirGeoAnchor();
     const runFetch = async () => {
       dirGeoTimer = null;
       try {
-        const geo = await window.IndoorStepGeocode.searchOnline(qTrim, { lat: state.lat, lon: state.lon, limit: 5 });
+        const geo = await window.IndoorStepGeocode.searchOnline(qTrim, { lat: anc.lat, lon: anc.lon, limit: 6 });
         if (mySeq !== dirGeoSeq) return;
         dirGeoLoadingKey = "";
-        const hits = (geo && geo.ok && Array.isArray(geo.results))
-          ? geo.results.filter(m => m && isFinite(m.lat) && isFinite(m.lon)).map(m => ({
-              kind: "geo",
-              name: m.name || qTrim,
-              sub: m.detail ? m.detail.split(",").slice(0, 2).join(", ").trim() : "Address / Place",
-              tag: "OUTSIDE",
-              item: { code: "", lat: m.lat, lon: m.lon, floor: "", spot: "", note: m.name || qTrim }
-            }))
+        const rawHits = (geo && geo.ok && Array.isArray(geo.results))
+          ? geo.results.filter(m => m && isFinite(m.lat) && isFinite(m.lon)).map(m => {
+              const distM = (isFinite(anc.lat) && isFinite(anc.lon)) ? CP.haversineMeters(anc.lat, anc.lon, m.lat, m.lon) : Infinity;
+              const detailStr = m.detail ? m.detail.split(",").slice(0, 2).join(", ").trim() : "Address / Place";
+              const distLbl = (isFinite(distM) && distM < 2e7) ? formatSearchDist(distM) : "";
+              return {
+                kind: "geo",
+                name: m.name || qTrim,
+                sub: distLbl ? (distLbl + " · " + detailStr) : detailStr,
+                tag: "OUTSIDE",
+                _distM: distM,
+                _isFarOutside: isFinite(distM) && distM > DIR_EVERYWHERE_NEAR_M,
+                item: { code: "", lat: m.lat, lon: m.lon, floor: "", spot: "", note: m.name || qTrim }
+              };
+            })
           : [];
+        rawHits.sort((a, b) => (a._distM || Infinity) - (b._distM || Infinity));
+        const hits = nearbyOnly
+          ? rawHits.filter(h => isFinite(h._distM) && h._distM <= DIR_NEARBY_MAX_M)
+          : rawHits;
         if (dirGeoCache.size >= 40) dirGeoCache.delete(dirGeoCache.keys().next().value);
         dirGeoCache.set(key, hits);
         if (state.dirPickOpen){
@@ -1202,7 +1237,8 @@
         const vertSec = isStair ? Math.max(15, flSpan * 18) : (isEsc ? Math.max(16, 10 + flSpan * 8) : Math.max(18, 12 + flSpan * 7));
         totalSeconds += vertSec;
         const safeStairLeg = (raw) => (raw && /\b(stairs?|stairwell|stairway|staircase|steps?)\b/i.test(raw) && !/\b(lift|elevator|escalator)\b/i.test(raw)) ? raw : "";
-        const connName = isEsc ? (cleanLandmarkName(a, "Escalator") || "Escalator") : (isStair ? (safeStairLeg(cleanLandmarkName(a, "")) || safeStairLeg(cleanLandmarkName(b, "")) || "Stairs") : (cleanLandmarkName(a, "Lift") || "Lift"));
+        const _rawCn = isEsc ? (cleanLandmarkName(a, "Escalator") || "Escalator") : (isStair ? (safeStairLeg(cleanLandmarkName(a, "")) || safeStairLeg(cleanLandmarkName(b, "")) || "Stairs") : (cleanLandmarkName(a, "Lift") || "Lift"));
+        const connName = _rawCn.replace(/\s*\(?\bto\s+(?:level|floor)\s*(?:-?\d+|b\d+|g|ground)\b\)?/gi, "").replace(/\s{2,}/g, " ").trim() || _rawCn;
         legs.push({
           kind: isEsc ? "escalator" : (isStair ? "stairs" : "lift"),
           floor: fb, lat: b.lat, lon: b.lon,
@@ -2437,13 +2473,17 @@
     const rawList = gatherDirCandidates(qTrim, field);
     const list = (isMobPicker && !qTrim) ? rawList.slice(0, 6) : rawList.slice();
     const indoorMatchCount = list.length;
-    // Smooth auto-blend: when typing >= 3 chars inside a venue with < 3 indoor matches, automatically fetch nearby streets/stations too!
+    const topIndoorScore = indoorMatchCount > 0 ? (Number(list[0]._score) || 0) : 0;
+    const isIndoorQuestion = Boolean(scopedPack && !state.dirIncludeOutside && qTrim.length >= 2 && isIndoorQuestionOrItemQuery(qTrim));
+    // Smooth auto-blend: when typing >= 3 chars inside a venue with < 3 indoor matches, automatically fetch strictly NEARBY (<= 20 km) streets/stations too — NEVER for indoor product/question queries like "jeans" or "where to buy jeans"!
     const autoBlendOutside = Boolean(
       scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount < 3 &&
+      !isIndoorQuestion &&
       navigator.onLine !== false && !(typeof detectEmergencyQueryClient === "function" && detectEmergencyQueryClient(qTrim))
     );
     const allowOutsideGeo = Boolean(((!scopedPack || state.dirIncludeOutside) && qTrim.length >= 2) || autoBlendOutside);
-    const geoKey = allowOutsideGeo ? makeDirGeoKey(qTrim) : "";
+    const geoNearbyOnly = Boolean(autoBlendOutside);
+    const geoKey = allowOutsideGeo ? makeDirGeoKey(qTrim, geoNearbyOnly) : "";
     let blendedOutsideCount = 0;
     if (allowOutsideGeo && dirGeoCache.has(geoKey)){
       const geoHits = dirGeoCache.get(geoKey) || [];
@@ -2456,7 +2496,7 @@
         blendedOutsideCount++;
       }
     } else if (allowOutsideGeo && !o.skipGeoTrigger && qTrim.length >= 3){
-      scheduleDirLiveGeocode(field, qTrim, { immediate: Boolean(o.immediateGeo) });
+      scheduleDirLiveGeocode(field, qTrim, { immediate: Boolean(o.immediateGeo), nearbyOnly: geoNearbyOnly });
     }
     ac._items = list;
     const rows = [];
@@ -2529,23 +2569,35 @@
     const unifiedOutsideBtn = (scopedPack && !state.dirIncludeOutside && qTrim.length >= 2 && blendedOutsideCount === 0)
       ? ('<button type="button" class="dp-ac-row is-escape" data-dp-outside-search="1"><span><strong>' + uiIcon("globe", 13) + ' Search everywhere for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</strong><span class="dp-ac-sub">Streets, stations, addresses &amp; other places</span></span><span class="dp-ac-tag">OUTSIDE</span></button>')
       : "";
+    const canAskConcierge = Boolean(scopedPack && !state.dirIncludeOutside && qTrim.length >= 2 && !isOutQuery && navigator.onLine !== false);
+    const conciergeProminentTop = Boolean(canAskConcierge && (indoorMatchCount === 0 || isIndoorQuestion || topIndoorScore < 85));
+    const conciergeCardHtml = canAskConcierge
+      ? ('<button type="button" class="dp-ac-row is-concierge" data-dp-concierge="' + escapeHtml(qTrim) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(qTrim) + '&rdquo;<span class="dp-ac-sub">Find best matching shops &amp; floors inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></span><span class="dp-ac-tag">Ask AI &rarr;</span></button>')
+      : "";
+    let renderedConciergeCard = false;
     if (isOutQuery && unifiedOutsideBtn){
       rows.push(unifiedOutsideBtn);
-    } else if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && indoorMatchCount === 0 && blendedOutsideCount === 0 && navigator.onLine !== false){
-      rows.push('<button type="button" class="dp-ac-row is-concierge" data-dp-concierge="' + escapeHtml(qTrim) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(qTrim) + '&rdquo;<span class="dp-ac-sub">Find matching shop, service, or facility inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></span><span class="dp-ac-tag">AI</span></button>');
+    } else if (conciergeProminentTop && conciergeCardHtml){
+      rows.push(conciergeCardHtml);
+      renderedConciergeCard = true;
     } else if (!list.length && qTrim && scopedPack && !state.dirIncludeOutside && dirGeoLoadingKey !== geoKey){
       rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No direct match for &ldquo;' + escapeHtml(qTrim) + '&rdquo; inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
     }
-    const showGroupHeaders = Boolean(scopedPack && qTrim && blendedOutsideCount > 0);
-    let drewIndoorHdr = false, drewOutsideHdr = false;
+    const hasGeoRows = list.some(it => Boolean(it._isOutsideBlend || it.kind === "geo"));
+    const showGroupHeaders = Boolean(qTrim && hasGeoRows);
+    let drewIndoorHdr = false, drewNearbyHdr = false, drewOtherHdr = false;
     list.forEach((it, idx) => {
       const isOutRow = Boolean(it._isOutsideBlend || it.kind === "geo");
-      if (showGroupHeaders && !isOutRow && !drewIndoorHdr){
+      const isFarRow = Boolean(isOutRow && it._isFarOutside);
+      if (showGroupHeaders && !isOutRow && scopedPack && !drewIndoorHdr){
         drewIndoorHdr = true;
         rows.push('<div class="dp-ac-sec-hdr"><span class="scope-pill-dot" aria-hidden="true"></span><span>Inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></div>');
-      } else if (showGroupHeaders && isOutRow && !drewOutsideHdr){
-        drewOutsideHdr = true;
+      } else if (showGroupHeaders && isOutRow && !isFarRow && !drewNearbyHdr){
+        drewNearbyHdr = true;
         rows.push('<div class="dp-ac-sec-hdr"><span aria-hidden="true">&#x1F310;</span><span>Nearby &amp; Streets</span></div>');
+      } else if (showGroupHeaders && isFarRow && !drewOtherHdr){
+        drewOtherHdr = true;
+        rows.push('<div class="dp-ac-sec-hdr"><span aria-hidden="true">&#x1F30D;</span><span>Other Places</span></div>');
       }
       const hTag = it.hoursHtml ? (" " + it.hoursHtml) : "";
       const leadIc = it.kind === "geo" ? "&#x1F4CD; " : "";
@@ -2566,11 +2618,12 @@
               '<div class="ac-shimmer-row"><span class="ac-shimmer-dot"></span><span class="ac-shimmer-lines"><span class="ac-shimmer-bar" style="width:58%"></span><span class="ac-shimmer-bar is-sm" style="width:36%"></span></span></div>' +
             '</div>')
       );
-    } else if (allowOutsideGeo && !list.length && qTrim.length >= 2 && dirGeoCache.has(geoKey)){
-      rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No matching place found for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</span></div>');
+    } else if (allowOutsideGeo && !list.length && qTrim.length >= 2 && dirGeoCache.has(geoKey) && !renderedConciergeCard){
+      rows.push('<div class="dp-ac-row" style="cursor:default;color:var(--muted)"><span>No nearby street or place found for &ldquo;' + escapeHtml(qTrim) + '&rdquo;</span></div>');
     }
-    if (scopedPack && !state.dirIncludeOutside && qTrim.length >= 3 && list.length > 0 && /\s/.test(qTrim) && navigator.onLine !== false){
-      rows.push('<button type="button" class="dp-ac-row is-concierge" data-dp-concierge="' + escapeHtml(qTrim) + '"><span>' + uiIcon("sparkles", 13) + ' <strong>Ask Indoor Concierge</strong>: &ldquo;' + escapeHtml(qTrim) + '&rdquo;<span class="dp-ac-sub">Find matching shop, service, or facility inside ' + escapeHtml(shortVenueLabel(scopedPack)) + '</span></span><span class="dp-ac-tag">AI</span></button>');
+    if (canAskConcierge && !renderedConciergeCard && qTrim.length >= 3 && topIndoorScore < 98){
+      rows.push(conciergeCardHtml);
+      renderedConciergeCard = true;
     }
     if (unifiedOutsideBtn && !isOutQuery){
       rows.push(unifiedOutsideBtn);
@@ -2723,6 +2776,15 @@
     }
     const scopedPk = getActiveScopedPack();
     const cands = gatherDirCandidates(q, field);
+    const isQNeed = Boolean(scopedPk && !state.dirIncludeOutside && isIndoorQuestionOrItemQuery(q));
+    if (isQNeed && navigator.onLine !== false && (!cands.length || (Number(cands[0]._score) || 0) < 85)){
+      renderDirAutocomplete(field, q, { skipGeoTrigger: true });
+      const autoConcBtn = $("dp-ac") && $("dp-ac").querySelector("[data-dp-concierge]");
+      if (autoConcBtn){
+        autoConcBtn.click();
+        return;
+      }
+    }
     if (cands.length && (cands[0].kind === "room" || cands[0].kind === "spot" || cands[0].kind === "hist")){
       applyDirFieldPick(field, cands[0].item);
       return;
@@ -2954,9 +3016,14 @@
       }
       if (ev.target.closest("[data-dp-concierge]")){
         const btn = ev.target.closest("[data-dp-concierge]");
+        if (btn.disabled) return;
         const qTxt = btn.dataset.dpConcierge || "";
         const pk = getActiveScopedPack();
         if (!pk || !qTxt) return;
+        if (dirConciergeAbortCtrl){ try { dirConciergeAbortCtrl.abort(); } catch (_) {} }
+        dirConciergeAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        const myConcSeq = ++dirConciergeSeq;
+        const origBtnHtml = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '<span>&#x2728; <strong style="color:#4C1D95">Asking Indoor Concierge&hellip;</strong></span><span class="dp-ac-tag">AI</span>';
         const shEl = document.createElement("div");
@@ -2971,9 +3038,12 @@
             const resp = await fetch(appApiUrl("/v1/ai/concierge"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(buildConciergeRequestPayload(qTxt, pk))
+              body: JSON.stringify(buildConciergeRequestPayload(qTxt, pk)),
+              signal: dirConciergeAbortCtrl ? dirConciergeAbortCtrl.signal : undefined
             });
+            if (myConcSeq !== dirConciergeSeq || !state.dirPickOpen) return;
             const j = await resp.json().catch(() => null);
+            if (myConcSeq !== dirConciergeSeq || !state.dirPickOpen) return;
             const srvRoutes = (j && Array.isArray(j.routes) && j.routes.length)
               ? j.routes
               : (j && j.route && j.route.from && j.route.to ? [j.route] : []);
@@ -2987,11 +3057,11 @@
                 $("dp-ac").innerHTML =
                   renderEmergencyFastPathBannerHtml(emBannerDp) +
                   '<div class="dp-ac-tip"><span>' + escapeHtml((j && j.answer) || ("Safety guidance inside " + shortVenueLabel(pk))) + '</span><button type="button" class="dp-ac-done" data-dp-done="1" aria-label="Hide place list"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg><span>Hide</span></button></div>';
-                btn.disabled = false;
                 return;
               }
               toast((j && (j.answer || j.error)) || "Concierge found no match inside " + shortVenueLabel(pk));
               btn.disabled = false;
+              btn.innerHTML = origBtnHtml;
               return;
             }
             const items = matchesList.map(m => ({
@@ -3005,14 +3075,16 @@
             $("dp-ac")._items = items;
             $("dp-ac").innerHTML =
               renderEmergencyFastPathBannerHtml(emBannerDp) +
-              '<div class="dp-ac-tip"><span>&#x2728; ' + escapeHtml(j.answer || "Concierge matches") + '</span><button type="button" class="dp-ac-done" data-dp-done="1" aria-label="Hide place list"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg><span>Hide</span></button></div>' +
+              '<div class="dp-ac-tip is-concierge-ans"><span>&#x2728; ' + escapeHtml(j.answer || "Concierge matches") + '</span><button type="button" class="dp-ac-done" data-dp-done="1" aria-label="Hide place list"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg><span>Hide</span></button></div>' +
               renderRouteComboRowsHtml(mergedRoutes, "data-dp-route-combo", shortVenueLabel(pk), "dp-ac-row") +
               items.map((it, idx) =>
                 '<button type="button" class="dp-ac-row" data-dp-idx="' + idx + '"><span><strong>' + escapeHtml(it.name) + '</strong><span class="dp-ac-sub">' + escapeHtml(it.sub) + '</span></span><span class="dp-ac-tag">' + escapeHtml(it.tag) + '</span></button>'
               ).join("");
           } catch (e) {
+            if (myConcSeq !== dirConciergeSeq || (e && e.name === "AbortError")) return;
             toast("Concierge unavailable. Check connection.");
             btn.disabled = false;
+            btn.innerHTML = origBtnHtml;
           } finally {
             if (shEl && shEl.parentNode) shEl.remove();
           }

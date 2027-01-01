@@ -185,6 +185,246 @@
    * Suppresses nested sub-zone shell outlines and giant conflicting OSM parking/compound-backdrop polygons
    * so 2D and 3D floorplans stay crisp and clutter-free.
    */
+  function clampBoxOfRing(r) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    if (Array.isArray(r) && r.length >= 4) {
+      for (const p of r) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+      return [x0, x1, y0, y1];
+    }
+    return [-Infinity, Infinity, -Infinity, Infinity];
+  }
+  function clampToLL(lo, la, cb) {
+    return [Number(Math.max(cb[0], Math.min(cb[1], lo)).toFixed(6)), Number(Math.max(cb[2], Math.min(cb[3], la)).toFixed(6))];
+  }
+  function buildTightPaddedHull(lonLatPts, padM, clampRing) {
+    if (!Array.isArray(lonLatPts) || lonLatPts.length < 3) return null;
+    const bx = clampBoxOfRing(lonLatPts);
+    if (!isFinite(bx[0])) return null;
+    const cLon = (bx[0] + bx[1]) * 0.5, cLat = (bx[2] + bx[3]) * 0.5;
+    const mLat = 111319.49, mLon = mLat * (Math.cos((cLat * Math.PI) / 180) || 1);
+    const pts = lonLatPts.filter(p => p && isFinite(p[0]) && isFinite(p[1])).map(p => [(p[0] - cLon) * mLon, (p[1] - cLat) * mLat]);
+    if (pts.length < 3) return null;
+    pts.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+    const uniq = pts.filter((q, i) => !i || Math.abs(q[0] - pts[i - 1][0]) > 0.15 || Math.abs(q[1] - pts[i - 1][1]) > 0.15);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const q of uniq) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let i = uniq.length - 1; i >= 0; i--) { const q = uniq[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    lo.pop(); hi.pop();
+    const hull = lo.concat(hi), pad = Math.max(0.5, Number(padM) || 3.5), cb = clampBoxOfRing(clampRing);
+    let outXY;
+    if (hull.length >= 3) {
+      outXY = hull.map((p1, i) => {
+        const p0 = hull[(i - 1 + hull.length) % hull.length], p2 = hull[(i + 1) % hull.length];
+        const e1x = p1[0] - p0[0], e1y = p1[1] - p0[1], l1 = Math.hypot(e1x, e1y) || 1;
+        const e2x = p2[0] - p1[0], e2y = p2[1] - p1[1], l2 = Math.hypot(e2x, e2y) || 1;
+        const n1x = e1y / l1, n1y = -e1x / l1, n2x = e2y / l2, n2y = -e2x / l2;
+        let rx = n1x + n2x, ry = n1y + n2y; const rl = Math.hypot(rx, ry);
+        if (rl < 1e-4) return [p1[0] + n1x * pad, p1[1] + n1y * pad];
+        rx /= rl; ry /= rl;
+        const sc = Math.min(pad * 1.65, pad / Math.max(0.35, rx * n1x + ry * n1y));
+        return [p1[0] + rx * sc, p1[1] + ry * sc];
+      });
+    } else {
+      const pLo = pad / mLon, pLa = pad / mLat;
+      outXY = [[bx[0] - pLo, bx[2] - pLa], [bx[1] + pLo, bx[2] - pLa], [bx[1] + pLo, bx[3] + pLa], [bx[0] - pLo, bx[3] + pLa]]
+        .map(q => [(q[0] - cLon) * mLon, (q[1] - cLat) * mLat]);
+    }
+    const ring = outXY.map(xy => clampToLL(cLon + xy[0] / mLon, cLat + xy[1] / mLat, cb));
+    if (ring.length < 3) return null;
+    ring.push(ring[0].slice());
+    return ring;
+  }
+
+  function buildOrthogonalRoomUnionLoops(archPolys, spotPts, clampRing) {
+    if (!Array.isArray(archPolys) || archPolys.length < 3) return null;
+    const allP = spotPts ? spotPts.slice() : [];
+    for (const poly of archPolys) for (const q of poly) allP.push(q);
+    const bx = clampBoxOfRing(allP);
+    if (!isFinite(bx[0])) return null;
+    const cLon = (bx[0] + bx[1]) * 0.5, cLat = (bx[2] + bx[3]) * 0.5;
+    const mLat = 111319.49, mLon = mLat * (Math.cos((cLat * Math.PI) / 180) || 1);
+    const sW = (bx[1] - bx[0]) * mLon, sH = (bx[3] - bx[2]) * mLat;
+    if (sW < 15 && sH < 15) return null;
+    const cell = Math.max(3.5, Math.max(sW, sH) / 64), mrg = Math.max(12, cell * 3.5);
+    const x0 = -sW * 0.5 - mrg, y0 = -sH * 0.5 - mrg;
+    const W = Math.ceil((sW + mrg * 2) / cell) + 2, H = Math.ceil((sH + mrg * 2) / cell) + 2;
+    if (W < 6 || H < 6 || W * H > 12000) return null;
+    const grid = new Uint8Array(W * H);
+    const padM = Math.max(2.8, cell * 0.85), padSq = padM * padM;
+    for (const rawP of archPolys) {
+      const poly = rawP.map(q => [(q[0] - cLon) * mLon, (q[1] - cLat) * mLat]);
+      const pb = clampBoxOfRing(poly);
+      const gx0 = Math.max(1, Math.floor((pb[0] - padM - x0) / cell)), gx1 = Math.min(W - 2, Math.ceil((pb[1] + padM - x0) / cell));
+      const gy0 = Math.max(1, Math.floor((pb[2] - padM - y0) / cell)), gy1 = Math.min(H - 2, Math.ceil((pb[3] + padM - y0) / cell));
+      for (let gy = gy0; gy <= gy1; gy++) {
+        const cy = y0 + (gy + 0.5) * cell;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          if (grid[gy * W + gx]) continue;
+          const cx = x0 + (gx + 0.5) * cell;
+          if (ptInRing2D(cx, cy, poly)) { grid[gy * W + gx] = 1; continue; }
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const ax = poly[j][0], ay = poly[j][1], dx = poly[i][0] - ax, dy = poly[i][1] - ay, l2 = dx * dx + dy * dy;
+            const t = l2 > 0 ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / l2)) : 0;
+            const qx = ax + t * dx - cx, qy = ay + t * dy - cy;
+            if (qx * qx + qy * qy <= padSq) { grid[gy * W + gx] = 1; break; }
+          }
+        }
+      }
+    }
+    const sp = Math.max(4.5, cell * 1.25), sp2 = sp * sp;
+    for (const q of (spotPts || [])) {
+      const sx = (q[0] - cLon) * mLon, sy = (q[1] - cLat) * mLat;
+      for (let gy = Math.max(1, Math.floor((sy - sp - y0) / cell)), gy1 = Math.min(H - 2, Math.ceil((sy + sp - y0) / cell)); gy <= gy1; gy++)
+        for (let gx = Math.max(1, Math.floor((sx - sp - x0) / cell)), gx1 = Math.min(W - 2, Math.ceil((sx + sp - x0) / cell)); gx <= gx1; gx++)
+          if (!grid[gy * W + gx] && (x0 + (gx + 0.5) * cell - sx) ** 2 + (y0 + (gy + 0.5) * cell - sy) ** 2 <= sp2) grid[gy * W + gx] = 1;
+    }
+    const morph = (g, d) => {
+      const o = new Uint8Array(W * H);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        let h = d ? 0 : 1;
+        for (let dy = -2; dy <= 2 && (d ? !h : h); dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx >= 0 && xx < W && yy >= 0 && yy < H && (d ? g[yy * W + xx] : !g[yy * W + xx])) { h = d ? 1 : 0; break; }
+        }
+        o[y * W + x] = h;
+      }
+      return o;
+    };
+    const closed = morph(morph(grid, 1), 0), ext = new Uint8Array(W * H), q = [0];
+    ext[0] = 1;
+    for (let qi = 0; qi < q.length; qi++) {
+      const idx = q[qi], gx = idx % W, gy = (idx / W) | 0;
+      for (const ni of [gx > 0 ? idx - 1 : -1, gx + 1 < W ? idx + 1 : -1, gy > 0 ? idx - W : -1, gy + 1 < H ? idx + W : -1]) {
+        if (ni >= 0 && !ext[ni] && !closed[ni]) { ext[ni] = 1; q.push(ni); }
+      }
+    }
+    for (let i = 0; i < W * H; i++) closed[i] = ext[i] ? 0 : 1;
+    const edges = new Map(), addE = (ax, ay, ex, ey) => { const k = ax + "," + ay; (edges.get(k) || edges.set(k, []).get(k)).push([ex, ey]); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (closed[y * W + x]) {
+      if (!y || !closed[(y - 1) * W + x]) addE(x, y, x + 1, y);
+      if (x === W - 1 || !closed[y * W + x + 1]) addE(x + 1, y, x + 1, y + 1);
+      if (y === H - 1 || !closed[(y + 1) * W + x]) addE(x + 1, y + 1, x, y + 1);
+      if (!x || !closed[y * W + x - 1]) addE(x, y + 1, x, y);
+    }
+    const cb = clampBoxOfRing(clampRing), used = new Set(), outRings = [];
+    for (const [sk, list] of edges) for (const fn of list) {
+      const fk = sk + "->" + fn[0] + "," + fn[1]; if (used.has(fk)) continue;
+      const [sx, sy] = sk.split(",").map(Number), loop = [[sx, sy]];
+      let px = sx, py = sy, nx = fn[0], ny = fn[1]; used.add(fk);
+      while (!(nx === sx && ny === sy) && loop.length < 3000) {
+        loop.push([nx, ny]);
+        const cands = edges.get(nx + "," + ny) || [], dxi = nx - px, dyi = ny - py;
+        let pick = null, bs = -9;
+        for (const c of cands) {
+          if (used.has(nx + "," + ny + "->" + c[0] + "," + c[1])) continue;
+          const t = dxi * (c[1] - ny) - dyi * (c[0] - nx), sc = t < 0 ? 3 : (t === 0 ? 2 : 1);
+          if (sc > bs) { bs = sc; pick = c; }
+        }
+        if (!pick) break;
+        used.add(nx + "," + ny + "->" + pick[0] + "," + pick[1]);
+        px = nx; py = ny; nx = pick[0]; ny = pick[1];
+      }
+      const simp = loop.filter((b, i) => {
+        const a = loop[(i - 1 + loop.length) % loop.length], c = loop[(i + 1) % loop.length];
+        return (b[0] - a[0]) * (c[1] - b[1]) !== (b[1] - a[1]) * (c[0] - b[0]);
+      });
+      if (simp.length < 3) continue;
+      const sm = [];
+      for (let i = 0; i < simp.length; i++) {
+        const a = simp[(i - 1 + simp.length) % simp.length], b = simp[i], c = simp[(i + 1) % simp.length];
+        const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+        if (l1 <= 1.5 && l2 <= 1.5) sm.push([(a[0] + 2 * b[0] + c[0]) * 0.25, (a[1] + 2 * b[1] + c[1]) * 0.25]);
+        else sm.push(b);
+      }
+      const ring = sm.map(g => clampToLL(cLon + (x0 + g[0] * cell) / mLon, cLat + (y0 + g[1] * cell) / mLat, cb));
+      ring.push(ring[0].slice());
+      if (ringAreaM2(ring) > 80) outRings.push(ring);
+    }
+    if (outRings.length > 1) outRings.sort((a, b) => ringAreaM2(b) - ringAreaM2(a));
+    return outRings.length ? outRings : null;
+  }
+
+  function tightenSyntheticFallbackShell(shellRing, floorRooms, allFloors, isUnofficialAi) {
+    if (!isAxisAlignedSyntheticRect(shellRing)) return shellRing;
+    const shArea = ringAreaM2(shellRing);
+    if (shArea <= 3000) return shellRing;
+    const sb = clampBoxOfRing(shellRing);
+    const mLat = 111319.49, mLon = mLat * (Math.cos(((sb[2] + sb[3]) * 0.5 * Math.PI) / 180) || 1);
+    const inS = q => q && q[0] >= sb[0] && q[0] <= sb[1] && q[1] >= sb[2] && q[1] <= sb[3];
+    const archPolys = [], archPts = [], fbPts = [];
+    const scan = (rList) => {
+      for (const rm of (rList || [])) {
+        if (!rm) continue;
+        const cat = String(rm.category || "room").toLowerCase();
+        if (cat === "shell") continue;
+        if (Array.isArray(rm.polygon) && rm.polygon.length >= 4 && !isPointOnlyRoomVisual(rm, isUnofficialAi) && cat !== "parking") {
+          const ins = rm.polygon.filter(inS);
+          for (const q of ins) archPts.push(q);
+          if (ins.length >= 3) archPolys.push(rm.polygon);
+        } else if (Array.isArray(rm.centroid) && inS(rm.centroid)) fbPts.push(rm.centroid);
+        else if (Array.isArray(rm.polygon)) for (const q of rm.polygon) if (inS(q)) fbPts.push(q);
+      }
+    };
+    if (Array.isArray(allFloors) && allFloors.length) allFloors.forEach(f => f && scan(f.rooms));
+    else scan(floorRooms);
+    const cPts = archPts.length >= 6 ? archPts.concat(fbPts) : fbPts;
+    if (cPts.length < 3) return shellRing;
+    const cb = clampBoxOfRing(cPts);
+    const bleeds = [(cb[0] - sb[0]) * mLon, (sb[1] - cb[1]) * mLon, (cb[2] - sb[2]) * mLat, (sb[3] - cb[3]) * mLat].filter(b => b > 10).length;
+    if (bleeds < 2 && (Math.max(1, (cb[1] - cb[0]) * mLon) * Math.max(1, (cb[3] - cb[2]) * mLat) / shArea) >= 0.72) return shellRing;
+    if (archPolys.length >= 3) {
+      const loops = buildOrthogonalRoomUnionLoops(archPolys, fbPts, shellRing);
+      if (loops && loops.length) {
+        const ta = loops.reduce((a, r) => a + ringAreaM2(r), 0);
+        if (ta > 100 && ta < shArea * 0.92) return loops.length === 1 ? loops[0] : loops;
+      }
+    }
+    const tight = buildTightPaddedHull(cPts, 3.5, shellRing);
+    return (tight && tight.length >= 4 && ringAreaM2(tight) > 100 && ringAreaM2(tight) < shArea * 0.94) ? tight : shellRing;
+  }
+
+  // Lightweight micro-jitter cleanup on dense AI/CAD outer shells (drops <0.25 m collinear wobble while keeping architectural corners crisp)
+  function simplifyShellMicroJitter(ring) {
+    if (!Array.isArray(ring) || ring.length < 15) return ring;
+    const lat0 = Number(ring[0] && ring[0][1]) || 0;
+    const mLat = 111320;
+    const mLon = 111320 * Math.max(0.2, Math.cos((lat0 * Math.PI) / 180));
+    const validRing = ring.filter(q => Array.isArray(q) && q.length >= 2 && isFinite(q[0]) && isFinite(q[1]));
+    if (validRing.length < 15) return ring;
+    const closed = validRing[0][0] === validRing[validRing.length - 1][0] && validRing[0][1] === validRing[validRing.length - 1][1];
+    if (!closed) return ring;
+    const pts = validRing.slice(0, -1);
+    const kept = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const cur = pts[i];
+      const next = pts[(i + 1) % n];
+      const ax = (prev[0] - cur[0]) * mLon, ay = (prev[1] - cur[1]) * mLat;
+      const bx = (next[0] - cur[0]) * mLon, by = (next[1] - cur[1]) * mLat;
+      const abx = (next[0] - prev[0]) * mLon, aby = (next[1] - prev[1]) * mLat;
+      const abLen = Math.hypot(abx, aby);
+      if (abLen < 0.15) continue;
+      const perpDist = Math.abs(ax * by - ay * bx) / abLen;
+      if (perpDist < 0.24 && Math.hypot(ax, ay) < 12 && Math.hypot(bx, by) < 12) continue;
+      kept.push(cur);
+    }
+    if (kept.length < 3) return ring;
+    kept.push(kept[0].slice());
+    return kept;
+  }
+
+  function softenZoneHex(hex, tr, tg, tb, mix) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return "";
+    let h = m[1];
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const n = parseInt(h, 16);
+    const bl = (c, t) => Math.round(c * (1 - mix) + t * mix).toString(16).padStart(2, "0");
+    return "#" + bl((n >> 16) & 255, tr) + bl((n >> 8) & 255, tg) + bl(n & 255, tb);
+  }
+
   function buildFloorGeoJsonBundle(floorObj, opts) {
     const o = opts || {};
     const isUnofficialAi = Boolean(o.isUnofficialAi);
@@ -198,13 +438,15 @@
 
     // Pre-collect vectorized retail unit centroids so giant outdated OSM parking slabs or
     // rogue floor-wide compound SVG paths can never draw on top of real indoor shops.
+    const OUTDOOR_FLAT_CATS = new Set(["footpath", "road", "campus_road", "pavement", "greenspace", "lawn", "water", "pond", "courtyard", "plaza", "garden", "park", "outdoor", "play", "playground"]);
+    const CORR_FLAT_CATS = new Set(["corridor", "walkway", "hallway", "concourse"]);
     const vecUnitCentroids = [];
     for (let i = 0; i < rooms.length; i++) {
       const rm = rooms[i];
       if (!rm) continue;
       const cat = String(rm.category || "room").toLowerCase();
-      if (cat === "shell" || cat === "corridor" || cat === "parking") continue;
-      if ((rm.geometrySource === "vectorized_floorplan" || rm.geometrySource === "interactive_map_json") &&
+      if (cat === "shell" || CORR_FLAT_CATS.has(cat) || OUTDOOR_FLAT_CATS.has(cat) || cat === "parking") continue;
+      if (hasRealUnitPolygon(rm, isUnofficialAi) &&
           Array.isArray(rm.centroid) && rm.centroid.length >= 2 && isFinite(rm.centroid[0]) && isFinite(rm.centroid[1])) {
         vecUnitCentroids.push({ id: String(rm.id || ("rm_" + i)), cen: rm.centroid });
       }
@@ -245,8 +487,11 @@
       }
 
       if (hasPoly && !suppressRoomPoly) {
+        const isOutdoorGroundPoly = OUTDOOR_FLAT_CATS.has(cat) || rm.outdoor === true || String(rm.environment || "").toLowerCase() === "outdoor";
         const isSurfaceParking = cat === "parking" && !/\b(?:multi[-\s]?stor(?:e)?y|garage|deck|tower|underground|basement|covered|parkade|structured|mscp)\b/i.test(String(rm.name || ""));
-        const effHeight = isSurfaceParking ? 0.15 : (isFinite(rm.height) ? rm.height : 3.2);
+        const rawH = (typeof rm.height === "number" && isFinite(rm.height)) ? rm.height : NaN;
+        const effHeight = isSurfaceParking ? 0.15 : (rawH > 0 ? rawH : 3.2);
+        const polyGeom = cat === "shell" ? simplifyShellMicroJitter(rm.polygon) : rm.polygon;
         const feat = {
           type: "Feature",
           id: fid,
@@ -256,13 +501,14 @@
             category: cat,
             height: effHeight,
             lodTier: lodTier,
-            ...(rm.zoneColor ? { zoneColor: rm.zoneColor } : {}),
+            ...(rm.zoneColor ? { zoneColor: rm.zoneColor, zoneWallLight: softenZoneHex(rm.zoneColor, 247, 244, 238, 0.58), zoneWallDark: softenZoneHex(rm.zoneColor, 30, 38, 51, 0.50) } : {}),
+            ...(extractNumberedRoomCode(rm) ? { roomCode: extractNumberedRoomCode(rm) } : {}),
             selected: 0
           },
-          geometry: { type: "Polygon", coordinates: [rm.polygon] }
+          geometry: { type: "Polygon", coordinates: [polyGeom] }
         };
-        if (cat === "shell") rawShells.push({ feat, ring: rm.polygon, area: ringAreaM2(rm.polygon) });
-        else if (cat === "corridor") {
+        if (cat === "shell") rawShells.push({ feat, ring: polyGeom, area: ringAreaM2(polyGeom) });
+        else if (CORR_FLAT_CATS.has(cat)) {
           // Skip oversized blank-canvas rectangular SVG artboard corridor slabs (e.g. >100m x 100m & >20,000 m2,
           // or >80m x 80m & >9,000 m2 with dense rectangular fill >0.34) so they never paint giant white sheets over roads!
           // Genuine narrow concourse loops (e.g. Westfield Central Concourse, ~0.21 bbox fill) are preserved.
@@ -278,9 +524,9 @@
           const cH = (cY1 - cY0) * 111320;
           const cRectRatio = (cW * cH > 1) ? (cArea / (cW * cH)) : 0;
           const isArtboardSlab = (cW > 100 && cH > 100 && cArea > 20000) || (cW > 80 && cH > 80 && cArea > 9000 && cRectRatio > 0.34) || (cW > 65 && cH > 65 && cArea > 4500 && cRectRatio > 0.45);
-          if (!isArtboardSlab) corrFeats.push(feat);
+          if (!isArtboardSlab && !isOutdoorGroundPoly) corrFeats.push(feat);
         }
-        else roomFeats.push(feat);
+        else if (!isOutdoorGroundPoly) roomFeats.push(feat);
       }
 
       if (cat !== "shell" && cat !== "corridor" && Array.isArray(rm.centroid) && rm.centroid.length >= 2 &&
@@ -309,6 +555,30 @@
       }
     }
 
+    // Tighten oversized axis-aligned 5-point fallback shells (generated when OSM footprint was unavailable)
+    // to a snug +3.5 m convex hull around the building rooms so slabs never bleed over surrounding streets.
+    const allFloorsOpt = Array.isArray(o.allFloors) ? o.allFloors : null;
+    const origShellLen = rawShells.length;
+    for (let i = 0; i < origShellLen; i++) {
+      const s = rawShells[i];
+      const tightRes = tightenSyntheticFallbackShell(s.ring, rooms, allFloorsOpt, isUnofficialAi);
+      if (tightRes && tightRes !== s.ring) {
+        const isMulti = Array.isArray(tightRes[0]) && Array.isArray(tightRes[0][0]);
+        if (isMulti) {
+          s.ring = tightRes[0];
+          s.area = tightRes.reduce((a, r) => a + ringAreaM2(r), 0);
+          s.feat = Object.assign({}, s.feat, { geometry: { type: "MultiPolygon", coordinates: tightRes.map(r => [r]) } });
+          for (let mi = 1; mi < tightRes.length; mi++) {
+            rawShells.push({ ring: tightRes[mi], area: ringAreaM2(tightRes[mi]), feat: null });
+          }
+        } else {
+          s.ring = tightRes;
+          s.area = ringAreaM2(tightRes);
+          s.feat = Object.assign({}, s.feat, { geometry: { type: "Polygon", coordinates: [tightRes] } });
+        }
+      }
+    }
+
     // Suppress nested sub-zone shell outlines (e.g. a promenade box sitting inside the main building shell)
     // so inner sub-wings don't slice dark perimeter lines across the middle of the active floorplate.
     for (let i = 0; i < rawShells.length; i++) {
@@ -317,12 +587,13 @@
       for (let j = 0; j < rawShells.length; j++) {
         if (i === j) continue;
         const other = rawShells[j];
+        if (!other.feat) continue;
         if (other.area > s.area * 1.15 && isRingMostlyInside(s.ring, other.ring)) {
           nestedInLarger = true;
           break;
         }
       }
-      if (!nestedInLarger) shellFeats.push(s.feat);
+      if (!nestedInLarger && s.feat) shellFeats.push(s.feat);
     }
 
     // Tag whether each POI point lies inside a building shell so Floor Focus can hide stray outside-shell dots
@@ -757,7 +1028,21 @@
       || null;
     const initialCode = initialFloorObj ? String(initialFloorObj.floor || "U0").toUpperCase() : "";
 
-    const stubFloors = floors.map(fl => {
+    const minLazyBytes = Number(o.minLazyBytes) > 0 ? Number(o.minLazyBytes) : 0;
+    let shouldLazyFloors = floors.length > 1;
+    if (shouldLazyFloors && minLazyBytes > 0) {
+      let otherBytes = 0;
+      for (let i = 0; i < floors.length; i++) {
+        const fl = floors[i];
+        const flCode = String(fl && fl.floor || "U0").toUpperCase();
+        if (flCode === initialCode) continue;
+        try { otherBytes += JSON.stringify(fl).length; } catch (_) { otherBytes += 20000; }
+        if (otherBytes >= minLazyBytes) break;
+      }
+      if (otherBytes < minLazyBytes) shouldLazyFloors = false;
+    }
+
+    const stubFloors = shouldLazyFloors ? floors.map(fl => {
       const flCode = String(fl.floor || "U0").toUpperCase();
       if (flCode === initialCode) return fl;
       const roomCnt = Array.isArray(fl.rooms) ? fl.rooms.filter(r => r && r.category !== "shell" && r.category !== "corridor").length : 0;
@@ -776,13 +1061,15 @@
         roomCount: roomCnt,
         rooms: shellRooms
       };
-    });
+    }) : floors;
 
     const hasGraph = Array.isArray(pack.venueGraphs) && pack.venueGraphs.length > 0;
     const deferGraph = Boolean(o.deferGraph && hasGraph);
     const out = Object.assign({}, pack, {
-      lazyFloors: floors.length > 1,
-      loadedFloors: initialCode ? [initialCode] : [],
+      lazyFloors: shouldLazyFloors,
+      loadedFloors: shouldLazyFloors
+        ? (initialCode ? [initialCode] : [])
+        : floors.map(f => String(f && f.floor || "U0").toUpperCase()),
       indoorFloors: stubFloors
     });
     if (deferGraph) {
@@ -832,6 +1119,8 @@
     ringAreaM2,
     scoreMajorLandmark,
     selectFloorMajorLandmarks,
+    buildTightPaddedHull,
+    tightenSyntheticFallbackShell,
     buildFloorGeoJsonBundle,
     selectVisibleIndoorLabels,
     paginateSpotItems,
