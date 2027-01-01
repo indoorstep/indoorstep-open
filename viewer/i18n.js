@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep Global i18n Module (12 Global Languages + Arabic RTL + Cultural Floor Labels + Offline Voice)
  * Architecture:
  *   - Wire IndoorStep codes (FRPAR-N055-W398-82-D2:C42) ALWAYS remain universal ASCII (dir="ltr")

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep Anti-Tamper & Plaque Trust Engine (Zero-Dependency, 100% Offline)
  * Implements all 4 physical & cryptographic defenses against fake QR stickers ("quishing"):
  *   Layer 1: Physical/Visual anti-tamper plaque registration frame + security footer rules

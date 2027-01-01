@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /**
  * IndoorStep Location-Scoped Search, Amenity Chips, >2 km Handoff & "Search this area" Module
  * Shared between browser (web/app.html, mobile-offline.html) and Node unit tests.

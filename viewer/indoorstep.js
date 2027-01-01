@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /**
  * IndoorStep v2.4 (Frozen Public Standard 1.0) — Open, Offline Fixed-Length 3D Location Standard
  * Unified Domain: https://indoorstep.org  |  API: https://api.indoorstep.org

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 // Package indoorstep implements the IndoorStep v1.0 (Engine v2.4.1) open, offline,
 // fixed-length (15-char) human-readable location standard with zero third-party dependencies.
 //

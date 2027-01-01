@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+# Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 """
 IndoorStep v2.2 (Frozen Public Standard 1.0) — Zero-Dependency Python 3 Reference Port
 Domain: https://indoorstep.org  |  API: https://api.indoorstep.org

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /**
  * IndoorStep Lazy Secondary UI Controllers (Level 2 Offline Streets Drawer,
  * Visitor Feedback + AI Sign Photo Assist, and 60-Min Live Meet Card).

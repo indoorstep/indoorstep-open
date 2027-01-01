@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /**
  * IndoorStep Settings Storage, Cache & Memory Manager Module
  * Extracted from web/app-main.js for cleaner modularity.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep v4.6.149 Frozen Standard 1.0 Offline PWA Service Worker (indoorstep.org)
  * Level 2 True Offline Streets + MazeMap-Grade Indoor/Outdoor Routing + Skybridge Campus Packs + Free UK Postcodes:
  *   - Lean ~3.2 MB precache (app.html + core offline engine + vendored MapLibre/PMTiles/jsQR + fonts)

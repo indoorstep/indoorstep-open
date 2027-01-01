@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep Shared Brand Emblems & ISO 18004 ECC-Q (V2-V15) Branded QR Renderer
  * Supports 3 crisp vector icon options (opt1, opt2, opt3) sized safely inside
  * the 25% ECC-Q damage-recovery envelope (~3.8% module area -> >20% physical scratch margin).

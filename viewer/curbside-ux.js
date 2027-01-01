@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep Curbside Pickup/Drop-Off, Realistic Exit ETA, Landmark Directions & Food Grouping
  * Zero-hallucination rule: Never claims a plain pedestrian gate is a verified cab bay;
  * distinguishes verified pickup bays, drop-off-only porches, auto stands, bike-taxis, and unlabelled exits.

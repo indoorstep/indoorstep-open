@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /**
  * IndoorStep Directions Panel, Autocomplete, Route Timeline & Mobile Sheet Drag
  * Extracted from web/app-main.js for cleaner modularity.

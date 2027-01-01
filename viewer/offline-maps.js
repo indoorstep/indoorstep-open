@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /* IndoorStep Level 2. True Offline Streets Engine (OPFS + IndexedDB + Cache Storage)
  * Supports BOTH:
  *   1) One-tap Regional City Vector Packs (OpenFreeMap Liberty vector tiles + sprites + Noto Sans glyphs,

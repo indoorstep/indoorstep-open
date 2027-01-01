@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /*
  * IndoorStep Dynamic Level-of-Detail (LOD), Spatial Hash Culling & Adaptive Performance Budget
  * Zero-dependency UMD module shared by web/app.html, web/mobile-offline.html, and Node unit tests.

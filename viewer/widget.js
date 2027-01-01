@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2025-2026 INDOTEC LIMITED (https://indoorstep.org)
+// Copyright (c) 2025-2027 INDOTEC LIMITED (https://indoorstep.org)
 /*!
  * IndoorStep Drop-In E-Commerce Checkout Widget (<indoorstep-input>) v1.0.0
  * Zero dependencies · 100% offline GF(32) validation, typo healing, GPS & interactive 3.33 m picker.
